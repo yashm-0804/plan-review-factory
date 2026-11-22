@@ -8,8 +8,8 @@ office = 0.5       # corridor H1 with rooms on both sides
 shop = 0.5         # shop row with suites: inner rooms are reached through another room
 
 [dials]
-px_per_m = [20, 24]
-corridor_width_cm = 200
+px_per_m = [20, 30]
+corridor_width_cm = 220
 room_width_cm = [400, 650]
 building_width_cm = [2400, 4400]
 south_depth_cm = [500, 600]

@@ -14,6 +14,10 @@ from factory.config import Dials
 from factory.ids import corridor_id, room_id
 from factory.scene.model import Rect, Space
 
+class Retry(Exception):
+    """This random draw cannot make a good plan; the pipeline tries again with the next draw."""
+
+
 STEP = 50  # all room sizes are multiples of 50 cm
 
 

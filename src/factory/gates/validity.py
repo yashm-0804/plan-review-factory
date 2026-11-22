@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 from factory.geometry.graph import trapped_rooms
+from factory.render.plan import INTERIOR_PX
 from factory.scene.doors import axis
 from factory.scene.model import OUTSIDE, Scene
 
@@ -21,9 +22,13 @@ def check_scene(scene: Scene) -> list[str]:
     if area != (fp.x1 - fp.x0) * (fp.y1 - fp.y0):
         p.append("spaces do not tile the footprint exactly")
     corridors = [s for s in scene.spaces if s.kind == "corridor"]
-    if len(corridors) != 1 or min(corridors[0].rect_cm.x1 - corridors[0].rect_cm.x0,
-                                  corridors[0].rect_cm.y1 - corridors[0].rect_cm.y0) < 180:
-        p.append("need exactly one corridor, at least 1.8 m wide")
+    if len(corridors) != 1:
+        p.append("need exactly one corridor")
+    else:  # clear width is measured between wall faces, so take off one interior wall thickness
+        r = corridors[0].rect_cm
+        clear = min(r.x1 - r.x0, r.y1 - r.y0) - INTERIOR_PX * 100 / scene.sheet.px_per_m
+        if clear < 180:
+            p.append(f"corridor clear width {clear:.0f} cm is under 1.8 m")
     for s in scene.rooms:
         r = s.rect_cm
         if min(r.x1 - r.x0, r.y1 - r.y0) < 300:

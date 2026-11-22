@@ -16,8 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class Dials(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    px_per_m: tuple[int, int] = (20, 24)  # at 20 px/m an 0.8 m door is 16 px, the minimum
-    corridor_width_cm: int = Field(200, ge=180)
+    px_per_m: tuple[int, int] = (20, 30)  # the plan is drawn at the largest scale that fits; at 20 px/m an 0.8 m door is 16 px
+    corridor_width_cm: int = Field(220, ge=200)  # centre-line width; clear width is about 20 cm less
     room_width_cm: tuple[int, int] = (400, 650)
     building_width_cm: tuple[int, int] = (2400, 4400)
     south_depth_cm: tuple[int, int] = (500, 600)

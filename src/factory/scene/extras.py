@@ -11,7 +11,7 @@ import random
 
 from factory.config import Dials
 from factory.scene.doors import axis
-from factory.scene.layout import Layout
+from factory.scene.layout import Layout, Retry
 from factory.scene.model import Door, RuleBox, RuleItem, ScaleBar, Sheet, TitleBlock, Wall, Window
 
 PLAN_X0, PLAN_W = 72, 880  # plan area on the sheet, in pixels
@@ -58,7 +58,16 @@ def make_rule_box(rng: random.Random, dials: Dials) -> RuleBox:
         fs2_limit_m=limit, sprinkler_note=sprinklered)
 
 
-def make_sheet(rng: random.Random, dials: Dials, ppm: int, lay: Layout, index: int, seed: int) -> Sheet:
+def fit_ppm(dials: Dials, lay: Layout) -> int:
+    """The largest whole px-per-metre that fits the plan area, within the dial; Retry if even the smallest does not."""
+    fp = lay.footprint
+    ppm = min(dials.px_per_m[1], PLAN_W * 100 // fp.x1, PLAN_H * 100 // fp.y1)
+    if ppm < dials.px_per_m[0]:
+        raise Retry("building too large for the sheet")
+    return ppm
+
+
+def make_sheet(ppm: int, lay: Layout, index: int, seed: int) -> Sheet:
     fp = lay.footprint
     wpx, hpx = fp.x1 * ppm // 100, fp.y1 * ppm // 100
     ox = PLAN_X0 + (PLAN_W - wpx) // 2
