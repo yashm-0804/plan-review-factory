@@ -26,3 +26,14 @@ def test_prf_generate_default_config(tmp_path):
         assert (d / "plan.png").exists() and (d / "legibility.json").exists()
     assert any(p["locked_doors"] for p in run["plans"])
     assert any(p["locked_doors"] == 0 for p in run["plans"])
+
+
+def test_run_records_traps_and_two_hop_suite_trap_occurs(tmp_path):
+    from factory.config import load_config
+    from factory.pipeline import generate_run
+    cfg = load_config(ROOT / "config/default.toml")
+    run = generate_run(cfg, tmp_path, {"seed": cfg.seed})
+    t = run["totals"]
+    assert t["two_hop_traps"] >= 1  # a room trapped although its own doors are open
+    assert 0 < t["locks_trapping_nobody"] <= t["locked_doors"]
+    assert all("locks_trapping_nobody" in p and "two_hop_traps" in p for p in run["plans"])

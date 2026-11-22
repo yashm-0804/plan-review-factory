@@ -11,10 +11,11 @@ import random
 
 from factory.config import Dials
 from factory.ids import door_id, exit_id
-from factory.scene.layout import Layout
+from factory.scene.layout import Layout, Retry
 from factory.scene.model import OUTSIDE, Door, Wall
 
 MARGIN_CM = 30  # clear wall between a door and a wall end or another door
+CORRIDOR_END_CM = 100  # clear wall at each end of a room's corridor door
 LINK_MIN_WALL_CM = 250
 
 
@@ -27,7 +28,8 @@ def axis(w: Wall) -> tuple[bool, int, int]:
 
 def _pick(rng: random.Random, wall: Wall, width: int, taken: list[tuple[int, int]]) -> int | None:
     _, lo, hi = axis(wall)
-    cands = [c for c in range(lo + MARGIN_CM + width // 2, hi - MARGIN_CM - width // 2 + 1, 5)
+    m = CORRIDOR_END_CM if "H1" in wall.spaces else MARGIN_CM  # keep corridor doors apart so labels stay unambiguous
+    cands = [c for c in range(lo + m + width // 2, hi - m - width // 2 + 1, 5)
              if all(abs(c - tc) >= (width + tw) // 2 + MARGIN_CM for tc, tw in taken)]
     return rng.choice(cands) if cands else None
 
@@ -57,7 +59,7 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
         assert wall is not None, f"{room} does not touch {parent}"
         into = room if rng.random() < 0.65 else parent
         if not add(wall, [room, parent], rng.choice([80, 90, 100, 110, 120]), into):
-            raise ValueError(f"no space for the door of {room}")
+            raise Retry(f"no space for the door of {room}")
     rooms = [s.id for s in lay.spaces if s.kind == "room"]  # 2. extra doors that make loops
     for i, a in enumerate(rooms):
         for b in rooms[i + 1:]:
@@ -81,6 +83,11 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
             d.exit_id = exit_id(n_exit)
     if rng.random() < dials.lock_plan_prob:  # 4. locks (never on an exit)
         inner = [d for d in doors if not d.is_exit]
-        for d in rng.sample(inner, min(len(inner), rng.randint(1, dials.max_locks))):
+        picks = rng.sample(inner, min(len(inner), rng.randint(1, dials.max_locks)))
+        parents = set(lay.parents.values())  # rooms that have a room behind them (suites)
+        fronts = [d for d in inner if d.between[0] in parents and lay.parents.get(d.between[0]) == d.between[1]]
+        if fronts and rng.random() < 0.5:  # sometimes lock a suite's front door: the rooms behind it get trapped (two hops)
+            picks[0] = rng.choice(fronts)
+        for d in picks:
             d.locked = True
     return doors

@@ -5,9 +5,9 @@ This file is the **only thing the generator and the independent pixel checker sh
 ## 1. The sheet
 
 - PNG, RGB, 1344 x 896, no metadata. Drawn at 2688 x 1792, then shrunk with LANCZOS, so edges are anti-aliased grey.
-- White background, black ink. Plan scale is 20 to 24 px per metre (an integer per plan), so 1 m = `px_per_m` px. The scale is only given by the scale bar (section 6); no ratio such as "1:200" is printed.
+- White background, black ink. Plan scale is 20 to 30 px per metre (an integer per plan, the largest that fits the plan area), so 1 m = `px_per_m` px. The scale is only given by the scale bar (section 6); no ratio such as "1:200" is printed.
 - North is up. A north arrow with the letter N is printed in the right panel.
-- Layout: the building sits in the left area (x from about 72 to 952, y from about 60 to 760). The right panel (x 1036 to 1324) holds, top to bottom: legend, safety rules box, north arrow, title block. The scale bar sits under the plan (y about 815).
+- Layout: the building sits in the left area (x from about 72 to 952, y from about 60 to 760; the plan is scaled up to fill it). The right panel (x 1036 to 1324) holds, top to bottom: legend, safety rules box, north arrow, title block. The scale bar sits under the plan (y about 815).
 
 ## 2. Label alphabet
 
@@ -55,19 +55,22 @@ Wall ends are square and extend half a thickness past the wall end, so corners a
 
 ## 5. Labels, dots, halos
 
-- Every label sits on a **white halo**: a white outline of 3 px around the glyphs, painted before the glyphs. The halo may clip nearby ink, so labels are placed at least 5 px from walls.
+- Every label sits on a **white halo**: a white outline of 3 px around the glyphs, painted before the glyphs. The halo may clip nearby ink, so labels are placed at least 5 px from walls, and the generator rejects any sheet where a halo touches a wall, door leaf, arc or lock bar. Each door label is within 50 px of its own opening (exit labels 80 px) and at least 1.25 times closer to it than to any other opening.
 - **Room label:** the label `R#` is centred horizontally just above a **black dot** (radius 3 px). The text baseline is 7 px above the dot centre. The dot is the room's reference point (the "dot under the label"); it lies inside the room, at least one door width plus 25 cm from every door of that room.
 - **Corridor label:** `H1` is centred (no dot) at the point on the corridor centre line farthest from any corridor door.
 - Rule labels `FS1`, `FS2` are printed at the left of the rule box, each followed by its sentence (not a label).
 
 ## 6. Scale bar
 
-- Under the plan. Always 20 m long, so 400 to 480 px (never under 300 px). Four 5 m segments, alternating black and white, outlined in black.
+- Under the plan. Always 20 m long, so 400 to 600 px (never under 300 px). Four 5 m segments, alternating black and white, outlined in black.
 - Numbers `0 5 10 15 20` below the ticks and `m` at the right end. Distance in metres = pixels / `px_per_m`, where `px_per_m` = scale-bar length in px / 20.
 
 ## 7. Rule box, legend, title block
 
-- **Rule box** ("SAFETY RULES"): lists the rules that apply, each with its ID at the left. FS1: every exit door opens in the direction of escape. FS2: no point is more than **L** m from an exit, walking through door centres, with L = **30** (text ends "not sprinklered") or **45** (text ends "fully sprinklered building"). The limit changes between sheets, so it must be read from the sheet.
+- **Rule box** ("SAFETY RULES"): lists the rules that apply, each with its ID at the left, followed by its sentence, printed exactly as:
+  - FS1: "Every exit door opens in the direction of escape."
+  - FS2: "No point is more than 30 m from an exit, walking through door centres (not sprinklered)." or "No point is more than 45 m from an exit, walking through door centres (fully sprinklered building)."
+  The text wraps over several lines. The limit changes between sheets, so it must be read from the sheet.
 - **Legend:** one row per symbol: wall, window, door with arc, locked door, room dot, and the letters R H D E FS.
 - **Title block:** four lines: "GROUND FLOOR PLAN", the occupancy (BUSINESS or MERCANTILE BUILDING), "SHEET nn", "PROJECT nnnn". These are plain text.
 - **North arrow:** a filled arrowhead pointing up, with N above it.
@@ -75,7 +78,7 @@ Wall ends are square and extend half a thickness past the wall end, so corners a
 ## 8. Generator constraints the checker relies on
 
 1. Every exterior door is an exit, with an `E#` label outside. There are **no other gaps** in the exterior wall (windows are not gaps).
-2. There is one corridor, `H1`, at least **1.8 m** clear width. All spaces are axis-aligned rectangles; every room is convex.
+2. There is one corridor, `H1`, at least **1.8 m** clear width, measured between wall faces (centre-line width minus one interior wall thickness; the generator uses 2.2 m centre to centre). All spaces are axis-aligned rectangles; every room is convex.
 3. Door width is **0.8 to 1.2 m** (exit doors 1.0 to 1.2 m). A door is never closer than 25 cm to the end of its wall or 20 cm to another door.
 4. No clutter within 1.2 door widths of any door. Door labels sit at the fixed offset in section 4.
 5. A locked door is wall to the checker. Locks are never on exits.

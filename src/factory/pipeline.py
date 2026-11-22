@@ -13,6 +13,7 @@ from typing import Any
 
 from factory import jsonio, seeds
 from factory.config import Config
+from factory.gates.clearance import check_clearance, check_door_labels
 from factory.gates.legibility import legibility
 from factory.gates.validity import check_scene
 from factory.geometry.graph import compute_derived
@@ -20,6 +21,7 @@ from factory.ids import check_labels
 from factory.render.draw import H, W, save_png
 from factory.render.sheet import render_scene
 from factory.scene.generate import generate_scene, pick_archetype
+from factory.scene.layout import Retry
 
 
 def make_plan(cfg: Config, index: int) -> tuple[Any, Any, dict[str, Any], int]:
@@ -30,7 +32,7 @@ def make_plan(cfg: Config, index: int) -> tuple[Any, Any, dict[str, Any], int]:
     for attempt in range(1, cfg.max_attempts + 1):
         try:
             scene = generate_scene(rng, cfg, index, archetype)
-        except ValueError as e:
+        except Retry as e:
             last = [str(e)]
             continue
         last = check_scene(scene)
@@ -38,7 +40,7 @@ def make_plan(cfg: Config, index: int) -> tuple[Any, Any, dict[str, Any], int]:
             continue
         scene.derived = compute_derived(scene)
         img, labels = render_scene(scene)
-        last = check_labels(labels, (W, H))
+        last = check_labels(labels, (W, H)) + check_clearance(scene, labels) + check_door_labels(scene, labels)
         rec = legibility(scene, labels)
         if not last and rec["passes"]:
             return scene, img, rec, attempt
@@ -56,12 +58,19 @@ def generate_run(cfg: Config, out_dir: Path, raw_config: dict[str, Any]) -> dict
         jsonio.write_json(pdir / "scene.json", scene.model_dump(mode="json"))
         save_png(img, pdir / "plan.png")
         jsonio.write_json(pdir / "legibility.json", rec)
+        locked_ids = [d.id for d in scene.doors if d.locked]
         plans.append({
+            "two_hop_traps": sum(1 for r in scene.derived.trapped
+                                 if not any(d.locked and r in d.between for d in scene.doors)),
+            "locks_trapping_nobody": sum(1 for i in locked_ids if i not in scene.derived.critical_doors),
             "plan_id": scene.plan.plan_id, "archetype": scene.plan.archetype, "attempts": attempts,
             "rooms": len(scene.rooms), "locked_doors": sum(d.locked for d in scene.doors),
             "trapped": scene.derived.trapped, "fs2_limit_m": scene.rule_box.fs2_limit_m, "legible": rec["passes"],
         })
     summary = {"run_id": rid, "config": raw_config, "plans": plans,
+               "totals": {"locked_doors": sum(p["locked_doors"] for p in plans),
+                          "locks_trapping_nobody": sum(p["locks_trapping_nobody"] for p in plans),
+                          "two_hop_traps": sum(p["two_hop_traps"] for p in plans)},
                "by_archetype": dict(sorted(Counter(p["archetype"] for p in plans).items()))}
     jsonio.write_json(run_dir / "run.json", summary)
     return summary
