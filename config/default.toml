@@ -1,0 +1,25 @@
+# Settings for `prf generate`. Every number here can be changed; the run ID changes with it.
+seed = 7            # the run seed: the same seed and settings always give the same plans
+count = 24          # how many plans to write
+max_attempts = 40   # tries per plan before giving up (a try fails a quality gate)
+
+[archetype_mix]    # relative weights of the two layouts
+office = 0.5       # corridor H1 with rooms on both sides
+shop = 0.5         # shop row with suites: inner rooms are reached through another room
+
+[dials]
+px_per_m = [20, 30]
+corridor_width_cm = 220
+room_width_cm = [400, 650]
+building_width_cm = [2400, 4400]
+south_depth_cm = [500, 600]
+north_depth_cm = 1200
+suite_prob = 0.6
+deep_suite_prob = 0.4
+two_exit_prob = 0.7
+link_door_prob = 0.25
+lock_plan_prob = 0.6
+max_locks = 2
+sprinkler_prob = 0.4
+window_prob = 0.85
+bad_exit_swing_prob = 0.0

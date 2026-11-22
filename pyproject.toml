@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "A task factory that generates commercial floor plans, questions with verified answers, and evaluates multimodal models on them (Innodata AI Hackathon, Track 2)."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "networkx>=3.7",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+]
 
 [project.scripts]
 prf = "factory.cli:main"
