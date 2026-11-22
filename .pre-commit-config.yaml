@@ -1,0 +1,10 @@
+# Runs before every commit. If gitleaks finds anything that looks like a secret,
+# the commit is blocked. Install once per clone with: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (block secrets)
+        entry: gitleaks git --pre-commit --staged --redact --verbose
+        language: system
+        pass_filenames: false

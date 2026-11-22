@@ -1,0 +1,26 @@
+"""Checks that the `prf` command starts and lists every stage."""
+
+import subprocess
+import sys
+
+from factory.cli import STAGES, main
+
+
+def test_help_lists_every_stage(capsys):
+    assert main([]) == 0
+    out = capsys.readouterr().out
+    for stage in STAGES:
+        assert stage in out
+
+
+def test_unbuilt_stage_says_so_honestly(capsys):
+    assert main(["generate"]) == 2
+    assert "not built yet" in capsys.readouterr().out
+
+
+def test_prf_runs_as_a_module():
+    result = subprocess.run(
+        [sys.executable, "-m", "factory.cli", "--help"], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0
+    assert "Plan Review Factory" in result.stdout

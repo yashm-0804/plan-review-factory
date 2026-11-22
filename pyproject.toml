@@ -1,0 +1,23 @@
+[project]
+name = "plan-review-factory"
+version = "0.1.0"
+description = "A task factory that generates commercial floor plans, questions with verified answers, and evaluates multimodal models on them (Innodata AI Hackathon, Track 2)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+prf = "factory.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/factory"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
