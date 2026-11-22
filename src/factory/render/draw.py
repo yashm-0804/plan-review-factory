@@ -63,6 +63,10 @@ class Canvas:
         x0, y0, x1, y1 = self.d.textbbox((0, 0), s, font=self.font, anchor="ls")
         return ((x1 - x0) / S, (y1 - y0) / S)
 
+    def text_box(self, xy: tuple[float, float], s: str, anchor: str = "mm") -> Box:
+        x0, y0, x1, y1 = self.d.textbbox(self._s(*xy), s, font=self.font, anchor=anchor)
+        return (x0 / S, y0 / S, x1 / S, y1 / S)
+
     def text(self, xy: tuple[float, float], s: str, anchor: str = "mm", halo: bool = True) -> Box:
         """Draw text (optionally on a white halo) and return its glyph box at 1x."""
         kw = {"stroke_width": HALO_PX * S, "stroke_fill": WHITE} if halo else {}
