@@ -23,15 +23,13 @@ def wall_px(w: Wall) -> int:
 
 
 def swing_normal(scene: Scene, d: Door, w: Wall) -> tuple[int, int]:
-    """Pixel unit vector pointing from the wall into the space the door swings into (or away from the building)."""
+    """Pixel unit vector from the wall into the space the door swings into (away from the building for OUTSIDE)."""
     vertical, _, _ = axis(w)
-    inside = scene.space(w.spaces[0])
-    target = inside if d.swings_into != OUTSIDE else None
-    if target is None:
-        target = scene.space(d.swings_into) if d.swings_into in w.spaces else inside
+    outside = d.swings_into == OUTSIDE
+    target = scene.space(w.spaces[0] if outside else d.swings_into)
     c = (target.rect_cm.cx, target.rect_cm.cy)
     sign = (1 if c[0] > w.a_cm[0] else -1) if vertical else (-1 if c[1] > w.a_cm[1] else 1)  # screen y is flipped
-    if d.swings_into == OUTSIDE:
+    if outside:
         sign = -sign
     return (sign, 0) if vertical else (0, sign)
 
