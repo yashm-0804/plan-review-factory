@@ -2,7 +2,7 @@
 
 A task factory for the Innodata AI Hackathon, Track 2 (Visual Task Factory). It generates commercial floor plans, asks the questions a plan reviewer asks (doors, escape routes, simplified fire-safety rules from NBC 2016 Part 4), computes every answer from the building data, checks each answer a second way from the pixels alone, and measures how well multimodal AI models read the drawings.
 
-**Status:** early setup (2026-11-22). Only the command skeleton exists; every stage says "not built yet" until it is.
+**Status:** 2026-11-22. `prf generate` writes seeded floor plans (scene.json + plan.png); the other stages say "not built yet" until they are.
 
 ## Setup
 
@@ -13,6 +13,8 @@ uv sync
 uv run prf --help
 uv run pytest
 ```
+
+Generate plans: `uv run prf generate --config config/default.toml --out out` (writes `out/<run_id>/plans/<plan_id>/`).
 
 Model keys are optional and go in a `.env` file copied from `.env.example`. Never commit `.env`.
 

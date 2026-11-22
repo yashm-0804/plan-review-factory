@@ -36,8 +36,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="stage", metavar="STAGE")
     for name, (job, _item) in STAGES.items():
-        sub.add_parser(name, help=job, description=job)
+        sp = sub.add_parser(name, help=job, description=job)
+        if name == "generate":
+            sp.add_argument("--config", default="config/default.toml", help="settings file (default: config/default.toml)")
+            sp.add_argument("--out", default="out", help="folder for the run (default: out)")
     return parser
+
+
+def _generate(config_path: str, out: str) -> int:
+    import tomllib
+    from pathlib import Path
+
+    from factory.config import load_config
+    from factory.pipeline import generate_run
+
+    cfg = load_config(Path(config_path))
+    raw = tomllib.loads(Path(config_path).read_text())
+    summary = generate_run(cfg, Path(out), raw)
+    counts = ", ".join(f"{n}: {c}" for n, c in summary["by_archetype"].items())
+    print(f"run {summary['run_id']}: wrote {len(summary['plans'])} plans ({counts}) to {Path(out) / summary['run_id']}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage is None:
         parser.print_help()
         return 0
+    if args.stage == "generate":
+        return _generate(args.config, args.out)
     job, item = STAGES[args.stage]
     print(f"'{args.stage}' is not built yet. It will: {job.lower()}. Checklist item: {item}.")
     return 2

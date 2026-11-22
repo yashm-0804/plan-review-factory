@@ -14,7 +14,7 @@ def test_help_lists_every_stage(capsys):
 
 
 def test_unbuilt_stage_says_so_honestly(capsys):
-    assert main(["generate"]) == 2
+    assert main(["validate"]) == 2
     assert "not built yet" in capsys.readouterr().out
 
 
