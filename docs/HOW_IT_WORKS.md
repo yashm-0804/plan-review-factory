@@ -57,3 +57,9 @@ One section per part of the factory, written for the team so that at least two o
 **Reads and writes.** Reads a plan; returns the "derived" facts that are stored inside scene.json. The renderer never writes these.
 
 **Why.** This is how the "who is trapped" answers are computed: from the building data, never from a model.
+
+## The clearance gates (`src/factory/gates/clearance.py`)
+
+**What it does.** After a plan is drawn, two checks run. First, no label (with its white halo) or room dot may touch a wall, a door's swing or a lock bar, because the halo would rub that ink out. Second, every door label must be clearly closest to its own door opening. The drawing code already tries several spots for each door label; the gate rejects the plan if none was clean.
+
+**Reads and writes.** Reads the plan and the label boxes; writes nothing, only a list of problems. A plan with problems is thrown away and redrawn.
