@@ -69,14 +69,15 @@ def draw_doors(cv: Canvas, tr: Transform, scene: Scene) -> None:
         t = wall_px(w)
         hx, hy = ((t + 2) / 2, wpx / 2) if vertical else (wpx / 2, (t + 2) / 2)
         cv.rect(cx - hx, cy - hy, cx + hx, cy + hy, fill=WHITE)  # cut the opening
+        if d.locked:  # the bar alone: no leaf, no arc, so "locked" is unmistakable
+            bx, by = ((t) / 2, wpx / 2) if vertical else (wpx / 2, t / 2)
+            cv.rect(cx - bx, cy - by, cx + bx, cy + by, fill=RED)
+            continue
         tip = (hinge[0] + n[0] * wpx, hinge[1] + n[1] * wpx)
         cv.line(hinge, tip, LEAF_PX)
         a_c, a_n = math.degrees(math.atan2(closed[1], closed[0])), math.degrees(math.atan2(n[1], n[0]))
         start, end = (a_c, a_n) if round((a_n - a_c) % 360) == 90 else (a_n, a_c)
         cv.arc(hinge, wpx, start, end, LEAF_PX)
-        if d.locked:  # solid bar across the opening, as thick as the wall
-            bx, by = ((t) / 2, wpx / 2) if vertical else (wpx / 2, t / 2)
-            cv.rect(cx - bx, cy - by, cx + bx, cy + by, fill=RED)
 
 
 def draw_labels(cv: Canvas, tr: Transform, scene: Scene) -> list[tuple[str, Box]]:

@@ -48,7 +48,7 @@ def draw_legend(cv: Canvas) -> None:
     x0, y0 = PANEL_X0, 20
     cv.rect(x0, y0, PANEL_X1, y0 + 250, outline=BLACK, width=2)
     cv.text((x0 + 12, y0 + 16), "LEGEND", anchor="lm", halo=False)
-    rows = ["Wall", "Window", "Door; arc shows swing", "Locked door", "Dot: room point",
+    rows = ["Wall", "Window", "Door; arc shows swing", "Locked door: red bar", "Dot: room point",
             "R room  H corridor", "D door  E exit  FS rule"]
     for i, label in enumerate(rows):
         y = y0 + 44 + i * 28

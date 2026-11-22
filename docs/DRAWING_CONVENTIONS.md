@@ -35,7 +35,7 @@ This file is the **only thing the generator and the independent pixel checker sh
 | Window | fill (200,200,200), outline black 2 px | a band exactly as thick as its wall (7 px, outer walls only); fill is therefore about 3 px |
 | Door leaf | black | 2 px line, length = door width |
 | Door arc | black | 2 px, a quarter circle, radius = door width |
-| Lock bar | dark red (176,0,0) | solid bar across the opening, as thick as the wall (5 px interior) |
+| Lock bar | dark red (176,0,0) | solid bar across the opening, as thick as the wall (5 px interior); a locked door is drawn as this bar only |
 | Room dot | black | filled circle, radius 3 px |
 | Text | black | 16 px font |
 | Scale bar | black and white segments, black 2 px outline | height 8 px |
@@ -48,9 +48,9 @@ Wall ends are square and extend half a thickness past the wall end, so corners a
 - A door is a **gap** in a wall: the wall is cut for the door width (80 to 120 cm, so 16 to 29 px; at the smallest scale an 80 cm opening is 16 px). The opening is the width of the cut.
 - The **leaf** is drawn open at 90 degrees: a 2 px line from the hinge end of the opening, perpendicular to the wall, into the space the door swings into. The **arc** is a quarter circle centred on the hinge, running from the leaf tip to the far jamb. The swing side is the side where the leaf and arc are drawn. A leaf and arc touch the opening, never the wall away from it.
 - The hinge is at either end of the opening (low or high end along the wall).
-- **Locked door:** the usual leaf and arc are drawn, and a dark red bar fills the opening, as thick as the wall. To the checker the bar is wall, so it blocks routes. The legend shows the symbol. A locked door has the same label as any other door.
+- **Locked door:** drawn as the dark red bar **only**: the wall is cut for the opening and the bar fills it, as thick as the wall. **No leaf and no arc are drawn**, so a locked door shows no swing and swing questions are only asked about unlocked doors. To the checker the bar is wall, so it blocks routes. The legend shows the symbol. A locked door has the same label as any other door.
 - **Exit door:** an exterior door. The leaf and arc are drawn outside the building (FS1-compliant) unless the sheet is a deliberate FS1 violation, in which case they are drawn inside. Exits are never locked.
-- **Door label `D#`:** centred on the opening along the wall, on the side **opposite the swing**, with its box 5 px clear of the wall edge. **Exit label `E#`:** centred on the opening, outside the building, 8 px beyond the end of the swing (door width plus 8 px from the wall line).
+- **Door label `D#`:** centred on the opening along the wall, on the side **opposite the swing** (for a locked door, the side opposite its data swing side, which is not visible, so match labels to openings by distance, not by side), with its box 5 px clear of the wall edge. **Exit label `E#`:** centred on the opening, outside the building, 8 px beyond the end of the swing (door width plus 8 px from the wall line).
 - Clutter: no furniture or other symbols are drawn within 1.2 door widths of any door. Version 1 draws no furniture at all.
 
 ## 5. Labels, dots, halos
