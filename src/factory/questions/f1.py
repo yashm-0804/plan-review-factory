@@ -1,6 +1,6 @@
 """F1 door reading: which door connects two spaces, which door is drawn locked, which side a door opens into.
 
-What this does: makes candidate questions about single doors, each with 3 plausible wrong doors or spaces printed on the same sheet.
+What this does: makes candidate questions about single doors, each with plausible wrong doors printed on the same sheet (swing has the two sides as its 2 options).
 What it reads: a Scene, a random stream, the [questions] settings, and the doors the plan's F2 answers depend on.
 What it writes: nothing; it returns Candidates.
 """
@@ -32,7 +32,7 @@ def _connects(scene: Scene, rng: random.Random, q: QuestionDials, priority: set[
         a, b = _order(*d.between)
         same = {x.id for x in scene.doors if set(x.between) == {a, b}}
         prefer = [x.id for s in (a, b) for x in scene.doors if s in x.between]
-        wrong = door_distractors(scene, d.id, same, prefer)
+        wrong = door_distractors(scene, d.id, same, prefer, rng, named=[a, b])
         out.append(Candidate(
             plan_id=scene.plan.plan_id, qtype="f1_connects", question=f"Which door connects {a} to {b}?",
             targets={"space_a": a, "space_b": b}, values=[d.id, *wrong], answer=d.id, tag="read", depends=[d.id],
@@ -58,7 +58,8 @@ def _locked(scene: Scene, rng: random.Random, q: QuestionDials, priority: set[st
             room = rooms[0] if len(rooms) == 1 else rng.choice(rooms)
             question, targets = f"Which door of {room} is drawn locked?", {"room": room}
             scope = [x.id for x in scene.doors if room in x.between]
-        wrong = door_distractors(scene, d.id, all_locked, [x for x in scope if x != d.id])
+        wrong = door_distractors(scene, d.id, all_locked, [x for x in scope if x != d.id], rng,
+                                  named=[targets["room"]] if targets else None)
         where = f" of {targets['room']}" if targets else ""
         out.append(Candidate(
             plan_id=scene.plan.plan_id, qtype="f1_locked", question=question, targets=targets,
@@ -73,26 +74,17 @@ def _swing(scene: Scene, rng: random.Random, q: QuestionDials) -> list[Candidate
     for _ in range(q.f1_swing_per_plan):
         if not pool:
             break
-        want = rng.randrange(2)  # which of the two joined spaces the door should open into (keeps both answers common)
-        fits = [d for d in pool if d.between.index(d.swings_into) == want] or pool
-        d = rng.choice(fits)
+        want_high = rng.random() < 0.5  # should the answer have the higher number? (keeps "pick the highest ID" at chance)
+        fits = [d for d in pool if (natural_key(d.swings_into)[1] > natural_key(next(s for s in d.between if s != d.swings_into))[1]) == want_high]
+        d = rng.choice(fits or pool)
         pool.remove(d)
-        a, b = d.between
-        others = [s.id for s in scene.spaces if s.id not in d.between]
-        near = sorted(others, key=lambda s: (_dist(scene, s, d.center_cm), natural_key(s)))[:2]
+        a, b = d.between if rng.random() < 0.5 else d.between[::-1]
         out.append(Candidate(
             plan_id=scene.plan.plan_id, qtype="f1_swing", targets={"door": d.id, "space_a": a, "space_b": b},
             question=f"Door {d.id} is between {a} and {b}. Which side does it open into?",
-            values=[a, b, *near], answer=d.swings_into, tag="read", depends=[d.id],
+            values=[a, b], answer=d.swings_into, tag="read", depends=[d.id],
             explanation=f"The leaf and arc of {d.id} are drawn inside {d.swings_into}.", dials=base_dials(scene)))
     return out
-
-
-def _dist(scene: Scene, space_id: str, pt: tuple[int, int]) -> float:
-    r = scene.space(space_id).rect_cm
-    dx = max(r.x0 - pt[0], 0, pt[0] - r.x1)
-    dy = max(r.y0 - pt[1], 0, pt[1] - r.y1)
-    return (dx * dx + dy * dy) ** 0.5
 
 
 def f1_candidates(scene: Scene, rng: random.Random, q: QuestionDials, priority: set[str]) -> list[Candidate]:

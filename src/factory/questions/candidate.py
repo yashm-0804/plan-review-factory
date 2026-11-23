@@ -8,6 +8,9 @@ What it writes: nothing; build.py turns surviving candidates into the item files
 from __future__ import annotations
 
 import math
+import random
+import re
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -51,14 +54,27 @@ def base_dials(scene: Scene) -> dict[str, Any]:
             "two_hop": two_hop, "px_per_m": scene.sheet.px_per_m}
 
 
-def door_distractors(scene: Scene, answer: str, exclude: set[str], prefer: list[str], n: int = 3) -> list[str]:
-    """n door IDs other than the answer: the preferred ones first, then the doors nearest the answer on the sheet."""
+def door_distractors(scene: Scene, answer: str, exclude: set[str], prefer: list[str], rng: random.Random | None = None,
+                     n: int = 3, named: list[str] | None = None) -> list[str]:
+    """n door IDs other than the answer: the preferred ones first, then the doors nearest the answer on the sheet.
+
+    With `rng`, the answer's door number is placed at a random rank among the options, so "pick the lowest/highest
+    number" carries no signal.
+    """
     centre = {d.id: d.center_cm for d in scene.doors}
     near = sorted((d for d in centre if d != answer), key=lambda k: (math.dist(centre[k], centre[answer]), k))
-    out: list[str] = []
+    order: list[str] = []
     for k in prefer + near:
-        if k != answer and k not in exclude and k not in out and k in centre:
-            out.append(k)
-        if len(out) == n:
-            break
-    return out
+        if k != answer and k not in exclude and k not in order and k in centre:
+            order.append(k)
+    if rng is None:
+        return order[:n]
+    pool, a = order[:14], int(answer[1:])
+    digits = Counter("".join(re.sub(r"\D", "", x) for x in named or []))  # wrong doors that share digits with the named ID come first
+    pool.sort(key=lambda k: -sum((Counter(k[1:]) & digits).values()))
+    low, high = [k for k in pool if int(k[1:]) < a], [k for k in pool if int(k[1:]) > a]
+    t = rng.randint(0, n)  # how many wrong doors have a lower number than the answer
+    take_high = min(n - min(t, len(low)), len(high))
+    out = low[: min(n - take_high, len(low))] + high[:take_high]
+    out += [k for k in order if k not in out][: n - len(out)]
+    return out[:n]

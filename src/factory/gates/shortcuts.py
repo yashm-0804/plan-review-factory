@@ -1,0 +1,85 @@
+"""The options-only gate: answer-blind heuristics must not beat chance by much on any question type.
+
+What this does: runs six simple guesses that look only at the printed options (longest set, shortest set, always ALL CLEAR, lowest ID number, highest ID number, most digits shared with the named ID) and scores each against chance.
+What it reads: the kept item dictionaries (options, targets, answer). No image and no model.
+What it writes: nothing; it returns accuracy per question type and heuristic, and whether every one is within chance plus the allowed margin.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from typing import Any
+
+from factory.questions.candidate import ALL_CLEAR
+
+HEURISTICS = ("longest_set", "shortest_set", "always_all_clear", "lowest_id", "highest_id", "digit_share")
+
+
+def _ids(v: Any) -> list[str]:
+    return [] if v == ALL_CLEAR else (v if isinstance(v, list) else [v])
+
+
+def _nums(v: Any) -> list[int]:
+    return [int(re.sub(r"\D", "", x)) for x in _ids(v)]
+
+
+def _digits(v: Any) -> Counter[str]:
+    return Counter("".join(re.sub(r"\D", "", x) for x in _ids(v)))
+
+
+def _best(scores: list[float | None], highest: bool) -> list[int]:
+    ok = [(s, i) for i, s in enumerate(scores) if s is not None]
+    if not ok:
+        return list(range(len(scores)))
+    top = max(s for s, _ in ok) if highest else min(s for s, _ in ok)
+    return [i for s, i in ok if s == top]
+
+
+def picks(vals: list[Any], targets: dict[str, str], name: str) -> list[int]:
+    """Indexes of the option values the heuristic would pick (ties are split evenly when scoring)."""
+    if name == "always_all_clear":
+        return [i for i, v in enumerate(vals) if v == ALL_CLEAR] or list(range(len(vals)))
+    if name in ("longest_set", "shortest_set"):
+        return _best([None if v == ALL_CLEAR else len(_ids(v)) for v in vals], name == "longest_set")
+    if name in ("lowest_id", "highest_id"):
+        return _best([None if v == ALL_CLEAR else (max if name == "highest_id" else min)(_nums(v)) for v in vals], name == "highest_id")
+    target = Counter()
+    for t in targets.values():
+        target += _digits(t)
+    return _best([sum((_digits(v) & target).values()) if target else 0 for v in vals], True)
+
+
+def hit(vals: list[Any], targets: dict[str, str], answer: Any, name: str) -> float:
+    """Expected score of the heuristic on one question: 1/ties if it picks the answer, else 0."""
+    p = picks(vals, targets, name)
+    return (vals.index(answer) in p) / len(p)
+
+
+def accuracy(items: list[dict[str, Any]], name: str) -> float:
+    return sum(hit([o["value"] for o in it["options"]], it["targets"], it["answer_value"], name) for it in items) / len(items)
+
+
+def trim(rows: list[tuple[list[Any], dict[str, str], Any]], limit: float) -> list[int]:
+    """Indexes of rows to drop (last first) until no heuristic beats `limit` on the rest. rows are (values, targets, answer)."""
+    keep, dropped = list(range(len(rows))), []
+    while keep:
+        acc = {h: sum(hit(*rows[i], h) for i in keep) / len(keep) for h in HEURISTICS}
+        worst = max(acc, key=lambda h: acc[h])
+        if acc[worst] <= limit:
+            break
+        victim = next((i for i in reversed(keep) if hit(*rows[i], worst) > 0), keep[-1])
+        keep.remove(victim)
+        dropped.append(victim)
+    return dropped
+
+
+def shortcut_report(items: list[dict[str, Any]], margin: float) -> dict[str, Any]:
+    """Per question type: n, chance (mean of 1 / options), each heuristic's accuracy; `pass` if all are within chance + margin."""
+    out: dict[str, Any] = {}
+    for qt in sorted({i["qtype"] for i in items}):
+        grp = [i for i in items if i["qtype"] == qt]
+        chance = sum(1 / len(i["options"]) for i in grp) / len(grp)
+        acc = {h: round(accuracy(grp, h), 4) for h in HEURISTICS}
+        out[qt] = {"n": len(grp), "chance": round(chance, 4), "accuracy": acc, "pass": all(a <= chance + margin for a in acc.values())}
+    return {"by_qtype": out, "pass": all(v["pass"] for v in out.values())}

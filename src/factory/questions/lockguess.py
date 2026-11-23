@@ -11,9 +11,9 @@ from collections.abc import Iterable
 from typing import Any
 
 from factory.ids import natural_key
+from factory.questions.candidate import ALL_CLEAR
 from factory.scene.model import Scene
 
-ALL_CLEAR = "ALL CLEAR"
 
 
 def lock_guess(scene: Scene, locked: dict[str, bool] | None = None) -> list[str]:

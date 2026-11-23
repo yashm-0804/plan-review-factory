@@ -1,25 +1,30 @@
-"""`prf validate`: runs the independent pixel checker on a finished run and fills each item's validation block.
+"""`prf validate`: runs the independent pixel checker on a finished run, and again on 65% copies, and fills each item's validation block.
 
-What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, and prints agreement per family and question type.
-What it reads: out/<run_id>/items/*.json, the plans' scene.json (only to scope named-room locked questions), and the checker's *.checker_out.json files.
-What it writes: updates validation.checker in each item file and tasks.jsonl; if the checker is missing or fails it records status "unavailable" and still finishes.
+What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, re-runs it on a 65% shrunk copy of every image (gate downscale_65, fragile items), and prints agreement per family and question type.
+What it reads: out/<run_id>/items/*.json, the plan PNGs, and the checker's *.checker_out.json files. It never reads scene data.
+What it writes: updates validation in each item file and tasks.jsonl; the 65% copies live in a temporary folder. If the checker is missing or fails it records "unavailable" and downscale_65 "not_run", and still finishes.
 """
+
 
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from factory import jsonio
-from factory.questions.stage import write_jsonl
+from PIL import Image
 
-ALL_CLEAR = "ALL CLEAR"
-UNAVAILABLE = {"status": "unavailable", "answer_value": None, "agree": None, "coverage": "none"}
+from factory import jsonio
+from factory.questions.candidate import ALL_CLEAR
+from factory.questions.stage import placeholder, write_jsonl
+
+SCALE = 0.65
 
 
 def normalise(v: Any) -> Any:
@@ -29,11 +34,8 @@ def normalise(v: Any) -> Any:
     return sorted(v) if isinstance(v, list) else [v]
 
 
-def agrees(item: dict[str, Any], got: Any, room_doors: set[str] | None) -> bool:
-    want, got = normalise(item["answer_value"]), normalise(got)
-    if item["qtype"] == "f1_locked" and room_doors is not None:  # the checker lists every locked door; look only at this room's
-        return got not in (None, ALL_CLEAR) and set(got) & room_doors == set(want)
-    return got == want
+def agrees(item: dict[str, Any], got: Any) -> bool:
+    return normalise(got) == normalise(item["answer_value"])
 
 
 def run_checker(run_dir: Path) -> tuple[bool, str]:
@@ -47,33 +49,63 @@ def run_checker(run_dir: Path) -> tuple[bool, str]:
     return p.returncode == 0, tail
 
 
-def checker_block(item: dict[str, Any], out_path: Path, run_dir: Path) -> dict[str, Any]:
+def judge(item: dict[str, Any], out_path: Path) -> dict[str, Any]:
+    """The checker's verdict on one item: agree True/False for ok and unsure, None for unsupported or missing."""
     if not out_path.exists():
-        return dict(UNAVAILABLE)
+        return placeholder("unavailable")
     out = json.loads(out_path.read_text())
     status, cov = out.get("status", "unsupported"), out.get("coverage", "none")
-    room_doors = None
-    if item["qtype"] == "f1_locked" and item["targets"].get("room"):
-        scene = json.loads((run_dir / "plans" / item["plan_id"] / "scene.json").read_text())
-        room_doors = {d["id"] for d in scene["doors"] if item["targets"]["room"] in d["between"]}
-    agree = agrees(item, out.get("answer_value"), room_doors) if status == "ok" else (False if status == "unsure" else None)
+    agree = agrees(item, out.get("answer_value")) if status == "ok" else (False if status == "unsure" else None)
     return {"answer_value": out.get("answer_value"), "status": status, "agree": agree, "coverage": "none" if status == "unsupported" else cov}
 
 
+def downscale_check(run_dir: Path, items: list[dict[str, Any]]) -> dict[str, str]:
+    """Shrink each plan PNG to 65% (LANCZOS) in a temporary run folder, run the checker there, and judge every item again.
+
+    pass: the checker still gives our answer; fail: its answer is missing, unsure or different (the item is fragile);
+    not_run: the checker does not cover this question type, or could not run.
+    """
+    with tempfile.TemporaryDirectory(prefix="prf65-") as tmp:
+        t = Path(tmp)
+        for rel in sorted({it["image"] for it in items}):
+            im = Image.open(run_dir / rel).convert("RGB")
+            small = im.resize((round(im.width * SCALE), round(im.height * SCALE)), Image.Resampling.LANCZOS)
+            (t / rel).parent.mkdir(parents=True, exist_ok=True)
+            small.save(t / rel, format="PNG")
+        (t / "items").mkdir()
+        for it in items:
+            shutil.copy(run_dir / "items" / f"{it['item_id']}.checker_in.json", t / "items")
+        ran, _ = run_checker(t)
+        if not ran:
+            return {it["item_id"]: "not_run" for it in items}
+        out = {}
+        for it in items:
+            p = t / "items" / f"{it['item_id']}.checker_out.json"
+            verdict = judge(it, p) if p.exists() else None
+            out[it["item_id"]] = "not_run" if verdict is None or verdict["status"] == "unsupported" else ("pass" if verdict["agree"] else "fail")
+        return out
+
+
 def validate_run(run_dir: Path) -> dict[str, Any]:
-    paths = sorted((run_dir / "items").glob("*.json"))
-    paths = [p for p in paths if not p.name.endswith((".checker_in.json", ".checker_out.json"))]
+    paths = sorted(p for p in (run_dir / "items").glob("*.json") if not p.name.endswith((".checker_in.json", ".checker_out.json")))
+    items = [json.loads(p.read_text()) for p in paths]
     ok, note = run_checker(run_dir)
+    down = downscale_check(run_dir, items) if ok else {}
     rows: dict[tuple[str, str], list[bool | None]] = defaultdict(list)
-    items = []
-    for p in paths:
-        item = json.loads(p.read_text())
-        item["validation"]["checker"] = checker_block(item, p.with_name(p.stem + ".checker_out.json"), run_dir) if ok else dict(UNAVAILABLE)
+    frag: dict[str, int] = defaultdict(int)
+    for p, item in zip(paths, items, strict=True):
+        v = item["validation"]
+        v["checker"] = judge(item, p.with_name(p.stem + ".checker_out.json")) if ok else placeholder("unavailable")
+        v["gates"]["downscale_65"] = down.get(item["item_id"], "not_run")
+        item["dials"].pop("fragile", None)
+        if v["gates"]["downscale_65"] == "fail":
+            item["dials"]["fragile"] = True
+            frag[item["qtype"]] += 1
         jsonio.write_json(p, item)
-        items.append(item)
-        rows[(item["family"], item["qtype"])].append(item["validation"]["checker"]["agree"])
+        rows[(item["family"], item["qtype"])].append(v["checker"]["agree"])
     write_jsonl(run_dir / "tasks.jsonl", items)
-    return {"checker_ran": ok, "note": note, "rows": {f"{f} {q}": v for (f, q), v in sorted(rows.items())}}
+    return {"checker_ran": ok, "note": note, "rows": {f"{f} {q}": v for (f, q), v in sorted(rows.items())},
+            "downscale_65": {k: sum(1 for x in down.values() if x == k) for k in ("pass", "fail", "not_run")}, "fragile_by_qtype": dict(frag)}
 
 
 def report(res: dict[str, Any]) -> str:
@@ -84,6 +116,8 @@ def report(res: dict[str, Any]) -> str:
         pct = f"{100 * sum(judged) / len(judged):.1f}%" if judged else "n/a"
         lines.append(f"  {key:<16} items {len(v):>4}  judged {len(judged):>4}  agree {sum(judged):>4}  {pct}")
         fam[key.split()[0]] += v
+    d = res["downscale_65"]
+    lines.append(f"  downscale_65 (checker on 65% copies): pass {d['pass']}, fail/fragile {d['fail']}, not run {d['not_run']}")
     for f, v in sorted(fam.items()):
         judged = [x for x in v if x is not None]
         lines.append(f"  {f} total: {sum(judged)}/{len(judged)} agree" + ("" if judged else " (no checker answers)"))

@@ -42,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--out", default="out", help="folder for the run (default: out)")
         if name == "validate":
             sp.add_argument("--run-dir", required=True, help="a finished run folder, for example out/s7-06ac583e")
+            sp.add_argument("--allow-no-checker", action="store_true", help="exit 0 even if the checker is unavailable")
     return parser
 
 
@@ -57,10 +58,12 @@ def _generate(config_path: str, out: str) -> int:
     summary = generate_run(cfg, Path(out), raw)
     counts = ", ".join(f"{n}: {c}" for n, c in summary["by_archetype"].items())
     print(f"run {summary['run_id']}: wrote {len(summary['plans'])} plans ({counts}) to {Path(out) / summary['run_id']}")
+    if not summary["questions"]["options_only_heuristics"]["pass"]:
+        print("WARNING: an options-only heuristic beats chance by more than the allowed margin (see run.json)")
     return 0
 
 
-def _validate(run_dir: str) -> int:
+def _validate(run_dir: str, allow_no_checker: bool) -> int:
     from pathlib import Path
 
     from factory.validate import report, validate_run
@@ -69,7 +72,11 @@ def _validate(run_dir: str) -> int:
     if not (d / "items").is_dir():
         print(f"no items folder in {d}; run `prf generate` first")
         return 1
-    print(report(validate_run(d)))
+    res = validate_run(d)
+    print(report(res))
+    if not res["checker_ran"] and not allow_no_checker:
+        print("checker unavailable: validation is incomplete (pass --allow-no-checker to accept this)")
+        return 3
     return 0
 
 
@@ -82,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage == "generate":
         return _generate(args.config, args.out)
     if args.stage == "validate":
-        return _validate(args.run_dir)
+        return _validate(args.run_dir, args.allow_no_checker)
     job, item = STAGES[args.stage]
     print(f"'{args.stage}' is not built yet. It will: {job.lower()}. Checklist item: {item}.")
     return 2

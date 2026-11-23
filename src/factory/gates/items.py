@@ -17,7 +17,7 @@ from factory.questions import routes
 from factory.questions.candidate import ALL_CLEAR, Candidate
 from factory.scene.model import Scene
 
-GATES = ("legibility", "margin", "unique", "balance", "downscale_65")
+GATES = ("legibility", "margin", "unique", "balance", "downscale_65")  # downscale_65 is filled by `prf validate`
 Box = tuple[float, float, float, float]
 
 
@@ -60,8 +60,8 @@ def correct_values(c: Candidate, scene: Scene) -> list[Any]:
 def gate_unique(c: Candidate, ctx: PlanCtx) -> list[str]:
     right = correct_values(c, ctx.scene)
     out = []
-    if len(c.values) != 4 or len({_key(v) for v in c.values}) != 4:
-        out.append("options are not 4 distinct values")
+    if not 2 <= len(c.values) <= 4 or len({_key(v) for v in c.values}) != len(c.values):
+        out.append("options are not 2 to 4 distinct values")
     if len(right) != 1:
         out.append(f"{len(right)} correct answers in the scene, need exactly 1")
     elif _key(right[0]) != _key(c.answer):
@@ -87,41 +87,21 @@ def gate_legibility(c: Candidate, ctx: PlanCtx) -> list[str]:
     return out + ([f"IDs not printed on the sheet: {missing}"] if missing else [])
 
 
-def gate_downscale(c: Candidate, ctx: PlanCtx, q: QuestionDials) -> list[str]:
-    """Size check on a 65% copy using the scene geometry scaled by 0.65 (not OCR). Returns what is too small."""
-    k, ppm = 0.65, ctx.scene.sheet.px_per_m
-    named = flat_ids(c.values) | flat_ids(list(c.targets.values()))
-    doors = {d.id: d for d in ctx.scene.doors}
-    problems = []
-    for text in sorted(named):
-        box = ctx.labels.get(text)
-        if box and (box[3] - box[1]) * k < q.min_cap_px_65:
-            problems.append(f"label {text} is {(box[3] - box[1]) * k:.1f} px tall at 65%")
-        if text in doors and doors[text].width_cm * ppm / 100 * k < q.min_door_px_65:
-            problems.append(f"opening of {text} is {doors[text].width_cm * ppm / 100 * k:.1f} px at 65%")
-    if c.qtype in ("f1_locked", "f2_trapped"):  # the lock bars themselves must stay visible
-        for d in ctx.scene.doors:
-            if d.locked and d.width_cm * ppm / 100 * k < q.min_door_px_65:
-                problems.append(f"locked opening {d.id} is too narrow at 65%")
-    return problems
-
-
-def run_gates(c: Candidate, ctx: PlanCtx, q: QuestionDials) -> tuple[dict[str, str], list[str], list[str]]:
-    """Returns (gate results, reasons to reject, fragile reasons). Balance is checked later, across the whole run."""
+def run_gates(c: Candidate, ctx: PlanCtx, q: QuestionDials) -> tuple[dict[str, str], list[str]]:
+    """Returns (gate results, reasons to reject). Balance is checked later across the run; downscale_65 by `prf validate`."""
     found = {"legibility": gate_legibility(c, ctx), "margin": gate_margin(c, ctx, q), "unique": gate_unique(c, ctx)}
-    frag = gate_downscale(c, ctx, q)
-    gates = {k: ("fail" if v else "pass") for k, v in found.items()} | {"balance": "pass", "downscale_65": "fail" if frag else "pass"}
-    reasons = [f"{k}: {r}" for k, v in found.items() for r in v]
-    return gates, reasons, frag
+    gates = {k: ("fail" if v else "pass") for k, v in found.items()} | {"balance": "pass", "downscale_65": "not_run"}
+    return gates, [f"{k}: {r}" for k, v in found.items() for r in v]
 
 
 def balance_report(letters: dict[str, list[str]], q: QuestionDials) -> dict[str, dict[str, Any]]:
-    """letters maps qtype -> the answer letters of its items. A group passes if no letter is hogged or starved."""
+    """letters maps "qtype/option count" -> the answer letters of its items. A group passes if no letter is hogged or starved."""
     out = {}
-    for qtype, ls in sorted(letters.items()):
-        n, cnt = len(ls), Counter(ls)
-        lo, hi = q.letter_share
-        shares = {x: cnt.get(x, 0) / n for x in "ABCD"} if n else {}
-        ok = (max(cnt.values()) - min(cnt.get(x, 0) for x in "ABCD") <= 2) if n < 12 else all(lo <= s <= hi for s in shares.values())
-        out[qtype] = {"n": n, "counts": {x: cnt.get(x, 0) for x in "ABCD"}, "pass": bool(ok)}
+    for key, ls in sorted(letters.items()):
+        n, k = len(ls), int(key.rsplit("/", 1)[1])
+        used = "ABCD"[:k]
+        cnt = Counter(ls)
+        counts = {x: cnt.get(x, 0) for x in used}
+        ok = (max(counts.values()) - min(counts.values()) <= 2) if n < 12 else all(abs(v / n - 1 / k) <= q.letter_tolerance for v in counts.values())
+        out[key] = {"n": n, "counts": counts, "pass": bool(ok)}
     return out

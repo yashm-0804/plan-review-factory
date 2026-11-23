@@ -34,7 +34,7 @@ def _harmless(scene: Scene, rng: random.Random, have: set[str], limit: int, keep
     return added
 
 
-def _simple(scene: Scene, rng: random.Random, q: QuestionDials) -> set[str] | None:
+def _simple(scene: Scene, rng: random.Random) -> set[str] | None:
     """Lock every door of one room (a room whose own doors are all locked: the shortcut guesses these)."""
     rooms = [r.id for r in scene.rooms]
     rng.shuffle(rooms)
@@ -93,7 +93,7 @@ def assign_locks(scene: Scene, rng: random.Random, q: QuestionDials) -> str:
         if kind == "harmless":
             locks = set(_harmless(scene, rng, set(), rng.randint(1, 2)))
         else:
-            locks = (_hard if kind == "hard" else _simple)(scene, rng, q) or set()
+            locks = (_hard(scene, rng, q) if kind == "hard" else _simple(scene, rng)) or set()
         if locks:
             used = kind
             break

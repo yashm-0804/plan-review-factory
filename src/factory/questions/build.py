@@ -34,21 +34,27 @@ def plan_candidates(scene: Scene, cfg: Config, pair: dict[str, Any] | None = Non
     for c in cands:
         n[c.qtype] += 1
         c.item_id = f"{c.plan_id}-{c.family}-{QTYPE_SHORT[c.qtype]}-{n[c.qtype]:02d}"
+        c.dials = c.dials | {"chance": round(1 / len(c.values), 4)}
         if pair and c.qtype == "f2_trapped":
             c.pair_id, c.pair_role = pair["id"], pair["role"]
     return cands
 
 
+def group_key(c: Candidate) -> str:
+    """Letters are balanced within each question type and option count, e.g. "f2_way_out/3"."""
+    return f"{c.qtype}/{len(c.values)}"
+
+
 def assign_letters(items: list[Candidate], seed: int) -> dict[str, str]:
-    """Answer letters in shuffled blocks of A-D per question type, so every letter is used equally often (within 1)."""
+    """Answer letters in shuffled blocks (A-B, A-C or A-D by option count) per group, so each letter is used equally often (within 1)."""
     out: dict[str, str] = {}
     groups: dict[str, list[Candidate]] = defaultdict(list)
     for c in items:
-        groups[c.qtype].append(c)
-    for qtype, group in sorted(groups.items()):
-        rng, seq = random.Random(f"{seed}:letters:{qtype}"), []
+        groups[group_key(c)].append(c)
+    for key, group in sorted(groups.items()):
+        rng, seq, letters = random.Random(f"{seed}:letters:{key}"), [], LETTERS[: len(group[0].values)]
         while len(seq) < len(group):
-            block = list(LETTERS)
+            block = list(letters)
             rng.shuffle(block)
             seq += block
         for c, letter in zip(sorted(group, key=lambda c: c.item_id), seq, strict=False):
@@ -71,7 +77,7 @@ def to_item(c: Candidate, letter: str, ctx: PlanCtx, cfg: Config, validation: di
     return {
         "schema_version": SCHEMA_VERSION, "item_id": c.item_id, "plan_id": c.plan_id, "family": c.family, "qtype": c.qtype,
         "tier": TIER[c.qtype], "tag": c.tag, "question": c.question, "targets": c.targets,
-        "options": [{"letter": L, "value": v} for L, v in zip(LETTERS, vals, strict=True)],
+        "options": [{"letter": L, "value": v} for L, v in zip(LETTERS, vals, strict=False)],
         "answer_letter": letter, "answer_value": c.answer, "answer_type": c.answer_type,
         "image": f"plans/{c.plan_id}/plan.png", "image_pixel_sha256": ctx.pixel_sha256, "seed": cfg.seed,
         "dials": c.dials, "pair_id": c.pair_id, "pair_role": c.pair_role, "links": {"probes": probes},
