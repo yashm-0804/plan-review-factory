@@ -80,3 +80,19 @@ One section per part of the factory, written for the team so that at least two o
 - *Keys stay out.* Keys come only from the environment or `.env`. The cache stores a fixed list of fields, never headers or keys, and error messages have key values removed.
 - *The fake model is labelled.* `fake/fake-1` answers from a hash of the request. It exists so the pipeline and tests run without a real model; its scores mean nothing.
 - *Strict reading of replies.* An `ANSWER: X` line is accepted first. Otherwise the last stand-alone A to D counts, marked `fallback`. Two different answers, or none, count as `unparseable`, and refusals are counted on their own, so they are never hidden inside "wrong".
+
+## The independent pixel checker (`src/checker/`)
+
+**What it does.** Looks only at the finished PNG and a small question file with no answer in it, and works out the answer again from the pixels. It covers three question types: which rooms are cut off from every exit (`f2_trapped`), which door joins two named spaces (`f1_connects`), and which doors are drawn locked (`f1_locked`). Anything else comes back as `unsupported`.
+
+**How, in plain steps.**
+1. *Ink and walls.* Dark pixels are ink. Walls are the ink that survives being thinned by a cut-off learned from the picture itself (thin strokes such as door leaves, arcs and letters are about 2 px; walls are 5 to 7 px). Window bands count as wall; red pixels are lock bars and also count as wall.
+2. *Scale.* The long black bar under the plan is 20 m, so its length divided by 20 is pixels per metre.
+3. *Door gaps.* A line 1.4 m long is slid across the wall picture to close any hole narrower than that. A door is at most 1.2 m wide and the corridor is at least 1.8 m, so doors close and corridors do not. The pixels that got filled in are the door gaps.
+4. *Regions.* Flood fill from the sheet edge gives the outside; the other enclosed areas are the spaces. A second flood fill on the original walls (gaps open, lock bars shut) tells who can walk out.
+5. *Labels.* RapidOCR (pip-only, needs no system install) reads the text. Only strings in the label alphabet (R1, H1, D12, E1 ...) are kept. Where a label is missed, the checker re-reads an enlarged crop around the door or the room dot. If OCR ever fails on a platform, the plan's fallback is Tesseract.
+6. *Matching.* A room label belongs to the region it sits in. A door label belongs to the nearest opening, but only if it is at least 1.25 times closer to that opening than to any other; otherwise the answer is `unsure`.
+
+**Reads and writes.** Reads `items/*.checker_in.json` and the PNG named in it. Writes `items/*.checker_out.json` (`ok`, `unsure` or `unsupported`, with notes and time taken). Run with `uv run python -m checker --run-dir out/<run_id>`.
+
+**Why it is independent.** It has its own constants and its own JSON reader. It never reads `scene.json`, and a test (`tests/test_checker_independence.py`) fails the build if any file in it imports `factory`, `faults` or `evaluate`. Its method also differs: the generator answers from a graph of rooms and doors, the checker from walls, gaps and walkable pixels. When both agree, that is real evidence; when they disagree, one of them is wrong. `scripts/checker_agreement.py` measures this on many generated plans, outside the checker package.
