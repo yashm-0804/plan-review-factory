@@ -3,8 +3,10 @@ What it reads: the RGB sheet; the bar is the longest horizontal run of black ink
 What it writes: a float px_per_m (bar length / 20, rounded because plans use whole pixels per metre) and the bar's x range."""
 import numpy as np
 
+from .ink import PLAN_X1, PLAN_Y1
+
 BAR_METRES = 20.0  # DRAWING_CONVENTIONS section 6: the bar is always 20 m long
-BAR_Y0, BAR_Y1 = 790, 860
+BAR_Y0, BAR_Y1 = PLAN_Y1, 860
 
 
 def longest_run(row):
@@ -20,7 +22,7 @@ def longest_run(row):
 
 def read_scale(rgb):
     """Return (px_per_m, x_start, x_end) or (None, 0, 0) when no bar is found."""
-    dark = rgb[BAR_Y0:BAR_Y1, :1020].sum(axis=2) < 3 * 128
+    dark = rgb[BAR_Y0:BAR_Y1, :PLAN_X1].sum(axis=2) < 3 * 128
     best = (0, 0)
     for row in dark:
         s, n = longest_run(row)

@@ -57,22 +57,35 @@ def f1_connects(a, targets):
 
 
 def f1_locked(a, targets):
-    """Door labels whose opening is filled by a red lock bar."""
+    """Which door is drawn locked (one bar on the sheet), or which door of room R# is (several bars)."""
     ops = a.geo.openings
     matches = a.door_match()
-    locked, claimed = set(), set()
+    locked, claimed = {}, set()
     for m in matches:
         if m["ok"]:
             claimed.add(m["op"])
             if ops[m["op"]].kind == "bar":
-                locked.add(m["text"])
+                locked[m["op"]] = m["text"]
         elif ops[m["op"]].kind == "bar" or (m["second"] >= 0 and ops[m["second"]].kind == "bar"):
             return None, "unsure", f"label {m['text']} is not clearly closest to its opening"
     unclaimed = [i for i, o in enumerate(ops) if o.kind == "bar" and i not in claimed]
     if unclaimed:
         return None, "unsure", f"{len(unclaimed)} lock bar(s) with no clear door label"
-    ans = _sorted(locked) if locked else "ALL CLEAR"
-    return ans, "ok", f"{len(ops)} openings, {sum(o.kind == 'bar' for o in ops)} lock bars"
+    note = f"{len(ops)} openings, {len(locked)} lock bars"
+    room = targets.get("room")
+    if room:
+        rid = a.label_region(room)
+        if rid is None:
+            return None, "unsure", f"could not place {room} on the sheet"
+        mine = [t for i, t in locked.items() if rid in ops[i].regions]
+        if len(mine) != 1:
+            return None, "unsure", f"{len(mine)} locked doors border {room}"
+        return mine[0], "ok", note
+    if len(locked) == 1:
+        return next(iter(locked.values())), "ok", note
+    if not locked:
+        return "ALL CLEAR", "ok", note
+    return None, "unsure", f"{len(locked)} lock bars and no room named"
 
 
 HANDLERS = {"f2_trapped": f2_trapped, "f1_connects": f1_connects, "f1_locked": f1_locked}

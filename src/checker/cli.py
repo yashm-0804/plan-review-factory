@@ -16,8 +16,18 @@ def check_item(item_path, run_dir=None):
     """Process one checker_in.json; write and return the checker_out dict."""
     item_path = Path(item_path)
     run_dir = Path(run_dir) if run_dir else item_path.parent.parent
-    spec = read_json(item_path)
     t0 = time.time()
+    out_path = item_path.with_name(item_path.name.replace(".checker_in.json", ".checker_out.json"))
+    try:
+        spec = read_json(item_path)
+        if not isinstance(spec, dict) or "item_id" not in spec or not isinstance(spec.get("image"), str):
+            raise ValueError("missing item_id or image")
+    except Exception as exc:  # malformed input: report it and let the run continue
+        out = {"schema_version": SCHEMA_VERSION, "item_id": item_path.name.split(".checker_in")[0], "answer_value": None,
+               "status": "unsure", "coverage": "none", "notes": f"unreadable checker_in: {type(exc).__name__}: {exc}",
+               "ms": int((time.time() - t0) * 1000)}
+        write_json(out_path, out)
+        return out
     out = {"schema_version": SCHEMA_VERSION, "item_id": spec["item_id"], "answer_value": None,
            "status": "unsupported", "coverage": "none", "notes": f"qtype {spec.get('qtype')} not covered"}
     handler = families.HANDLERS.get(spec.get("qtype"))
@@ -33,7 +43,7 @@ def check_item(item_path, run_dir=None):
         except Exception as exc:  # never crash a whole run on one bad image
             out.update(status="unsure", coverage="none", notes=f"checker error: {type(exc).__name__}: {exc}")
     out["ms"] = int((time.time() - t0) * 1000)
-    write_json(item_path.with_name(item_path.name.replace(".checker_in.json", ".checker_out.json")), out)
+    write_json(out_path, out)
     return out
 
 
@@ -47,7 +57,11 @@ def main(argv=None):
     files = [Path(args.item)] if args.item else sorted((Path(args.run_dir) / "items").glob("*.checker_in.json"))
     counts = {}
     for f in files:
-        out = check_item(f, args.run_dir)
+        try:
+            out = check_item(f, args.run_dir)
+        except Exception as exc:  # last resort: keep going with the other items
+            print(f"{f.name}: {exc}", file=sys.stderr)
+            out = {"status": "unsure"}
         counts[out["status"]] = counts.get(out["status"], 0) + 1
     print(f"checked {len(files)} items: {counts}")
     return 0

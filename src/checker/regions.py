@@ -27,7 +27,6 @@ class Geometry:
     walk: np.ndarray  # int label of connected walkable pixels (walls, lock bars blocked, gaps open)
     walk_outside: int
     openings: list
-    walls: np.ndarray
 
 
 def line_close(mask, length, axis):
@@ -61,7 +60,7 @@ def build(walls, bars, ppm):
             if kind == "bar":  # a bar is wall in `closed` too, so read its sides from the region image
                 ids = set(np.unique(regions[near]).tolist()) - {0}
             openings.append(Opening(kind, float(xs.mean()), float(ys.mean()), frozenset(ids)))
-    return Geometry(regions, outside, walk, walk_outside, openings, walls)
+    return Geometry(regions, outside, walk, walk_outside, openings)
 
 
 def region_at(geo, x, y, r=3):

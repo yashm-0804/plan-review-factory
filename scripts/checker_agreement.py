@@ -38,8 +38,13 @@ def truths(scene):
     out = []
     trapped = scene["derived"]["trapped"]
     out.append(("f2_trapped", {}, natural(trapped) if trapped else "ALL CLEAR"))
-    locked = [d["id"] for d in doors if d["locked"]]
-    out.append(("f1_locked", {}, natural(locked) if locked else "ALL CLEAR"))
+    locked = [d for d in doors if d["locked"]]
+    if len(locked) == 1:  # "Which door is drawn locked?"
+        out.append(("f1_locked", {}, locked[0]["id"]))
+    for room in sorted({r for d in locked for r in d["between"] if r.startswith("R")}) if len(locked) > 1 else []:
+        mine = [d["id"] for d in locked if room in d["between"]]  # "Which door of R# is drawn locked?"
+        if len(mine) == 1:
+            out.append(("f1_locked", {"room": room}, mine[0]))
     pairs = {}
     for d in doors:
         if "OUTSIDE" not in d["between"]:

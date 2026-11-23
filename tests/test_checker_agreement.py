@@ -31,10 +31,10 @@ def test_agrees_with_scene_data(run_dir):
 
 def test_picture_change_changes_the_answer(run_dir):
     """Paint every lock bar white (no scene change): the checker must stop reporting those doors as locked."""
-    for pdir in sorted((run_dir / "plans").iterdir()):
+    for pdir in sorted((run_dir / "plans").iterdir(), key=lambda p: int(p.name[1:])):
         scene = json.loads((pdir / "scene.json").read_text())
         locked = [d["id"] for d in scene["doors"] if d["locked"]]
-        if not locked:
+        if len(locked) != 1:
             continue
         rgb = np.asarray(Image.open(pdir / "plan.png").convert("RGB")).copy()
         red = (rgb[..., 0].astype(int) - rgb[..., 1:].max(axis=2) > 70)
@@ -46,9 +46,9 @@ def test_picture_change_changes_the_answer(run_dir):
         item.write_text(json.dumps({"schema_version": 1, "item_id": "edit", "family": "F1", "qtype": "f1_locked",
                                     "image": "plans/EDIT/plan.png", "targets": {}}))
         out = cli.check_item(item, run_dir)
-        assert out["answer_value"] != sorted(locked) or out["status"] != "ok"
+        assert out["answer_value"] != locked[0] or out["status"] != "ok"
         return
-    pytest.skip("no plan with locked doors")
+    pytest.skip("no plan with exactly one lock")
 
 
 def test_unsupported_qtype_and_cli(run_dir):
@@ -60,3 +60,69 @@ def test_unsupported_qtype_and_cli(run_dir):
     assert done.returncode == 0, done.stderr
     out = json.loads((run_dir / "items" / "x.checker_out.json").read_text())
     assert out["status"] == "unsupported" and out["answer_value"] is None and out["coverage"] == "none"
+
+
+def test_f1_locked_both_shapes_and_many_locks(tmp_path_factory):
+    """Single lock -> door string with targets {}; several locks -> door string per named room."""
+    rd = agree.generate(7, 24, tmp_path_factory.mktemp("lk"))
+    stats, _, _ = agree.run(rd, qtypes={"f1_locked"})
+    s = stats["f1_locked"]
+    assert s["agree"] == s["n"], s["bad"][:3]
+    shapes = {"single": 0, "room": 0, "multi_sheets": 0}
+    for pdir in (rd / "plans").iterdir():
+        sc = json.loads((pdir / "scene.json").read_text())
+        n = sum(d["locked"] for d in sc["doors"])
+        shapes["multi_sheets"] += n > 1
+    for item in (rd / "items").glob("*f1_locked*.checker_in.json"):
+        shapes["room" if json.loads(item.read_text())["targets"] else "single"] += 1
+    assert shapes["single"] and shapes["room"] and shapes["multi_sheets"], shapes
+
+
+def test_malformed_input_is_unsure_and_run_continues(run_dir):
+    items = run_dir / "items"
+    (items / "bad1.checker_in.json").write_text("{not json")
+    (items / "bad2.checker_in.json").write_text(json.dumps({"item_id": "bad2"}))
+    ok = items / "zz-ok.checker_in.json"
+    ok.write_text(json.dumps({"schema_version": 1, "item_id": "zz-ok", "family": "F2", "qtype": "f2_trapped",
+                              "image": "plans/P0001/plan.png", "targets": {}}))
+    done = subprocess.run([sys.executable, "-m", "checker", "--run-dir", str(run_dir)], cwd=ROOT,
+                          env={"PYTHONPATH": str(ROOT / "src"), "PATH": ""}, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    for stem in ("bad1", "bad2"):
+        out = json.loads((items / f"{stem}.checker_out.json").read_text())
+        assert out["item_id"] == stem and out["status"] == "unsure" and out["answer_value"] is None
+    assert json.loads((items / "zz-ok.checker_out.json").read_text())["status"] == "ok"
+
+
+def test_clean_directory_run_matches_scene(run_dir, tmp_path):
+    """Only plan.png and checker_in.json are copied; answers must match what scene.json says."""
+    import shutil
+    expected = {}
+    for pdir in sorted((p for p in (run_dir / "plans").iterdir() if (p / "scene.json").exists()),
+                       key=lambda p: int(p.name[1:]))[:4]:
+        scene = json.loads((pdir / "scene.json").read_text())
+        (tmp_path / "plans" / pdir.name).mkdir(parents=True)
+        shutil.copy(pdir / "plan.png", tmp_path / "plans" / pdir.name / "plan.png")
+        (tmp_path / "items").mkdir(exist_ok=True)
+        for n, (qt, targets, truth) in enumerate(agree.truths(scene)[:6]):
+            iid = f"{pdir.name}-{qt}-{n}"
+            (tmp_path / "items" / f"{iid}.checker_in.json").write_text(json.dumps({
+                "schema_version": 1, "item_id": iid, "family": qt[:2].upper(), "qtype": qt,
+                "image": f"plans/{pdir.name}/plan.png", "targets": targets}))
+            expected[iid] = truth
+    done = subprocess.run([sys.executable, "-m", "checker", "--run-dir", str(tmp_path)], cwd=tmp_path,
+                          env={"PYTHONPATH": str(ROOT / "src"), "PATH": ""}, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert sorted(p.name for p in tmp_path.rglob("*")) and not list(tmp_path.rglob("scene.json"))
+    for iid, truth in expected.items():
+        out = json.loads((tmp_path / "items" / f"{iid}.checker_out.json").read_text())
+        assert out["status"] == "ok" and out["answer_value"] == truth, (iid, out)
+
+
+def test_cache_follows_a_changed_png(tmp_path):
+    from checker import analyze
+    a = Image.new("RGB", (1344, 896), "white")
+    a.save(tmp_path / "p.png")
+    first = analyze.get(tmp_path / "p.png")
+    Image.new("RGB", (1344, 896), "black").save(tmp_path / "p.png")
+    assert analyze.get(tmp_path / "p.png") is not first

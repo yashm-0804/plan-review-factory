@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .ink import PLAN_X1, PLAN_Y1
+
 # DRAWING_CONVENTIONS section 2: room R, corridor H1, door D, exit E, dimension M, safety rule FS1-FS4
 ALPHABET = re.compile(r"^(?:[RDEM][1-9][0-9]{0,2}|H1|FS[1-4])$")
 _DIGIT_FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "S": "5", "B": "8", "Z": "2"})
@@ -27,6 +29,29 @@ def engine():
         from rapidocr import RapidOCR
         _engine = RapidOCR(params={"Global.log_level": "critical"})
     return _engine
+
+
+def _lines(rgb):
+    """(box, text, score) per OCR line: RapidOCR, or Tesseract only if RapidOCR cannot import or run."""
+    try:
+        res = engine()(np.ascontiguousarray(rgb))
+        return [] if res is None or res.txts is None else list(zip(res.boxes, res.txts, res.scores))
+    except Exception:
+        return _tesseract_lines(rgb)
+
+
+def _tesseract_lines(rgb):
+    """Fallback (PLAN ADR P-3). Needs pytesseract and the tesseract program; otherwise fails clearly."""
+    try:
+        import pytesseract
+        d = pytesseract.image_to_data(np.ascontiguousarray(rgb), config="--psm 11", output_type=pytesseract.Output.DICT)
+    except Exception as exc:
+        raise RuntimeError(f"RapidOCR failed and Tesseract is unavailable: {exc}") from exc
+    out = []
+    for t, x, y, w, h, c in zip(d["text"], d["left"], d["top"], d["width"], d["height"], d["conf"]):
+        if t.strip():
+            out.append((np.array([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], float), t, float(c) / 100))
+    return out
 
 
 def clean(token):
@@ -54,11 +79,8 @@ def _tokens(text, box):
 
 def read(rgb, x0=0, y0=0, scale=1):
     """OCR an image (or a crop that started at x0, y0 and was enlarged by `scale`); return alphabet labels."""
-    res = engine()(np.ascontiguousarray(rgb))
     out = []
-    if res is None or res.txts is None:
-        return out
-    for box, text, score in zip(res.boxes, res.txts, res.scores):
+    for box, text, score in _lines(rgb):
         for tok, cx, cy in _tokens(text, np.asarray(box, float)):
             t = clean(tok)
             if t:
@@ -66,7 +88,7 @@ def read(rgb, x0=0, y0=0, scale=1):
     return out
 
 
-def read_plan(rgb, plan_x1=1020, plan_y1=790):
+def read_plan(rgb, plan_x1=PLAN_X1, plan_y1=PLAN_Y1):
     """First pass: the whole plan area at its native size."""
     return read(rgb[:plan_y1, :plan_x1])
 

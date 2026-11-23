@@ -1,6 +1,8 @@
 """What this does: runs the whole pixel pipeline once per image and matches labels to rooms and door openings.
 What it reads: one plan PNG. Pipeline: ink, walls, scale bar, gaps and regions, OCR, label matching.
 What it writes: an in-memory Analysis used by families.py; results are cached per image path."""
+import os
+
 import numpy as np
 from scipy import ndimage as ndi
 
@@ -16,7 +18,7 @@ class Analysis:
     def __init__(self, path):
         self.rgb = ink.load(path)
         self.ppm, _, _ = scale.read_scale(self.rgb)
-        walls, bars, self.cut = ink.wall_mask(self.rgb)
+        walls, bars, _ = ink.wall_mask(self.rgb)
         self.geo = regions.build(walls, bars, self.ppm or 24.0) if self.ppm else None
         self.labels = ocr.read_plan(self.rgb) if self.geo else []
         self.retried = set()
@@ -110,8 +112,9 @@ class Analysis:
 
 
 def get(path):
-    """Analyse an image once and reuse the result for every question about it."""
-    key = str(path)
+    """Analyse an image once and reuse the result while the file is unchanged (path, mtime, size)."""
+    st = os.stat(path)
+    key = (str(path), st.st_mtime_ns, st.st_size)
     if key not in _cache:
         _cache[key] = Analysis(path)
     return _cache[key]
