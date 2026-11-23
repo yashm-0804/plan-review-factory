@@ -74,7 +74,7 @@ How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. I
 
 One line per (item, model, condition), sorted by item, model, then condition.
 
-`item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | fallback | unparseable | refusal), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
+`item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | fallback | unparseable | refusal), hedged (true when the reply says it cannot see or is unsure but still gives a letter), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
 
 `scores.json`: for each (family, qtype, model, condition): `n, correct, acc, wilson_lo, wilson_hi` (95%), plus `unparseable_n`.
 
