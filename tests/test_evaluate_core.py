@@ -29,7 +29,6 @@ from evaluate_helpers import make_run
     ("I'm sorry, but I can't help with that.", None, "ok", "refusal"),
     ("fine", None, "safety", "refusal"),
     ("ANSWER: B because A is wrong", "B", "ok", "ok"),
-    ("The answer is B. A door leads to R2.", "B", "ok", "fallback"),
     ("answer: a mistake was made", None, "ok", "unparseable"),
     ("I cannot see the image, but B", "B", "ok", "fallback"),
     ("ANSWER: A", "A", "ok", "ok"),

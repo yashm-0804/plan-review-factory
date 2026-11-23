@@ -150,7 +150,7 @@ def test_run_survives_transient_errors(tmp_path):
     run = make_run(tmp_path, 2)
     ad = FakeAdapter("fake-1", script=[429, None])
     s = run_eval(run, load_items(run), [FAKE_CFG], ["options_only"], "record", 20, 5.0, tmp_path / "cache", adapters={FAKE_CFG.ref: ad})
-    assert s.calls == 2 and not s.failed
+    assert s.calls == 3 and s.jobs_ok == 2 and not s.failed
     rows = [json.loads(l) for l in (run / "results/eval/responses.jsonl").read_text().splitlines()]
     assert sorted(r["attempts"] for r in rows) == [1, 2]
 
