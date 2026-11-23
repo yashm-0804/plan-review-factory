@@ -1,0 +1,83 @@
+# Task format (interface contract, version 1)
+
+This file fixes the files that pass between the factory's stages. The question builder writes them, the independent checker and the evaluator read them, and judges inspect them. Any change must update this file first. Schema version: **1**.
+
+All JSON is UTF-8, written with sorted keys and 2-space indentation. Lists of IDs are sorted by number (R2 before R10). Paths are relative to the run folder `out/<run_id>/`.
+
+## 1. Question item: `items/<item_id>.json`
+
+One file per question. `tasks.jsonl` holds the same objects, one per line, sorted by `item_id`.
+
+| Field | Type | Example | Meaning |
+|---|---|---|---|
+| `schema_version` | int | `1` | |
+| `item_id` | str | `"P0007-F2-trapped-01"` | `<plan_id>-<family>-<qtype short>-<nn>` |
+| `plan_id` | str | `"P0007"` | A pair variant has its own plan ID, for example `"P0007-v1"` |
+| `family` | str | `"F2"` | `F1` (door reading) or `F2` (escape reachability); later F3 to F5 |
+| `qtype` | str | `"f2_trapped"` | One of `f1_connects`, `f1_locked`, `f1_swing`, `f2_trapped`, `f2_way_out` |
+| `tier` | str | `"MUST"` | |
+| `tag` | str | `"derived"` | `read` or `derived` |
+| `question` | str | `"With the locked doors as drawn, which rooms can no longer reach an exit?"` | The exact text shown to models and humans |
+| `targets` | object | `{"room": "R5"}` | The printed IDs named in the question (keys: `room`, `door`, `space_a`, `space_b`), or `{}` |
+| `options` | list | `[{"letter":"A","value":["R10","R11"]}, {"letter":"B","value":"ALL CLEAR"}]` | 4 options lettered A to D. `value` is one ID string, a sorted list of IDs, or `"ALL CLEAR"` |
+| `answer_letter` | str | `"A"` | |
+| `answer_value` | str or list | `["R10","R11"]` | The same value as the correct option |
+| `answer_type` | str | `"id_set"` | `id`, `id_set` or `all_clear` |
+| `image` | str | `"plans/P0007/plan.png"` | |
+| `image_pixel_sha256` | str | | sha256 of the decoded RGB pixel bytes (not the file bytes) |
+| `seed` | int | `7` | The run seed |
+| `dials` | object | `{"archetype":"shop","rooms":12,"locked_doors":2,"two_hop":true,"px_per_m":24}` | |
+| `pair_id`, `pair_role` | str or null | `"PAIR-P0007-D10"`, `"locked"` | Minimal pairs share `pair_id`; `pair_role` is `open` or `locked` |
+| `links` | object | `{"probes":["P0007-v1-F1-locked-01"]}` | F1 items about the doors this F2 answer depends on (for attribution) |
+| `explanation` | str | `"D10 is locked. R11's only door leads into R10, so both are cut off."` | Built from the scene; shown in reports and human checks, **never to models** |
+| `validation` | object | see section 4 | Filled by the gates and the validator |
+
+## 2. Checker input: `items/<item_id>.checker_in.json`
+
+What the independent checker receives, besides the image. It deliberately contains **no answer, options, explanation or scene data**.
+
+| Field | Example |
+|---|---|
+| `schema_version` | `1` |
+| `item_id` | `"P0007-F2-trapped-01"` |
+| `family`, `qtype` | `"F2"`, `"f2_trapped"` |
+| `image` | `"plans/P0007/plan.png"` |
+| `targets` | `{"room": "R5"}` |
+
+## 3. Checker output: `items/<item_id>.checker_out.json`
+
+Written by the checker only.
+
+| Field | Example | Meaning |
+|---|---|---|
+| `schema_version` | `1` | |
+| `item_id` | | |
+| `answer_value` | `["R10","R11"]` | The checker's own answer, in the same form as `answer_value` in the item, or `null` |
+| `status` | `"ok"` | `ok`, `unsure` (it could not decide) or `unsupported` (qtype not covered yet) |
+| `coverage` | `"full"` | `full`, `partial` or `none` |
+| `notes` | `"8 regions, 14 gaps, scale 24.0 px/m"` | Short, human-readable |
+| `ms` | `2100` | Time taken |
+
+How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. It processes every `items/*.checker_in.json` and writes the matching `*.checker_out.json`. It may also take `--item <checker_in path>` for a single item. The checker package (`src/checker/`) never imports `factory`, `faults` or `evaluate`.
+
+## 4. The `validation` block in each item
+
+```
+"validation": {
+  "gates": {"legibility": "pass", "margin": "pass", "unique": "pass", "balance": "pass", "downscale_65": "pass"},
+  "checker": {"answer_value": ["R10","R11"], "status": "ok", "agree": true, "coverage": "full"},
+  "status": "kept"            // or "rejected" (then the item also goes to rejected.jsonl with the reasons)
+}
+```
+
+## 5. Model responses: `results/<eval_id>/responses.jsonl`
+
+One line per (item, model, condition), sorted by item, model, then condition.
+
+`item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | fallback | unparseable | refusal), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
+
+`scores.json`: for each (family, qtype, model, condition): `n, correct, acc, wilson_lo, wilson_hi` (95%), plus `unparseable_n`.
+
+## 6. Model reply format
+
+Every prompt ends by asking for exactly one line: `ANSWER: <letter>`. The parser accepts that line first; if it is missing, it falls back to the last standalone A to D letter (recorded as `fallback`). Anything else is `unparseable`.
