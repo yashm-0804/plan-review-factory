@@ -81,6 +81,11 @@ def _validate(run_dir: str, allow_no_checker: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    raw = sys.argv[1:] if argv is None else argv
+    if raw[:1] == ["evaluate"]:  # the evaluator has its own arguments; pass them through untouched
+        from evaluate.cli import main as evaluate_main
+
+        return evaluate_main(raw[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.stage is None:

@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from factory.config import Config, QuestionDials
-from factory.gates.items import balance_report, gate_downscale, gate_unique
+from factory.gates.items import balance_report, gate_unique
+from factory.gates.shortcuts import shortcut_report
 from factory.pipeline import generate_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,8 +36,10 @@ def test_default_run_has_enough_items_and_pairs(run):
 def test_items_follow_the_task_format(run):
     d, _, items = run
     for it in items:
-        assert [o["letter"] for o in it["options"]] == list("ABCD")
-        assert len({json.dumps(o["value"]) for o in it["options"]}) == 4
+        n = len(it["options"])
+        assert 2 <= n <= 4 and [o["letter"] for o in it["options"]] == list("ABCD")[:n]
+        assert it["dials"]["chance"] == round(1 / n, 4)
+        assert len({json.dumps(o["value"]) for o in it["options"]}) == n
         assert next(o["value"] for o in it["options"] if o["letter"] == it["answer_letter"]) == it["answer_value"]
         assert sum(o["value"] == it["answer_value"] for o in it["options"]) == 1
         assert (d / it["image"]).exists() and len(it["image_pixel_sha256"]) == 64
@@ -47,10 +50,13 @@ def test_items_follow_the_task_format(run):
 
 
 def test_lock_guess_is_at_most_45_percent_and_is_offered_as_an_option(run):
-    _, s, items = run
+    d, s, items = run
     assert s["questions"]["lock_guess_f2_trapped"]["accuracy"] <= 0.45
+    from factory.questions.lockguess import guess_value
+    from factory.scene.model import Scene
     for it in (i for i in items if i["qtype"] == "f2_trapped" and not i["dials"]["lock_guess_right"]):
-        assert len(it["options"]) == 4  # the lock-guess answer is one of the distractors (see questions/f2.py)
+        scene = Scene.model_validate_json((d / "plans" / it["plan_id"] / "scene.json").read_text())
+        assert guess_value(scene) in [o["value"] for o in it["options"]]  # the lock-guess answer is always an option
 
 
 def test_forty_percent_of_locks_trap_nobody_and_hard_traps_exist(run):
@@ -64,6 +70,38 @@ def test_way_out_items_pass_the_margin(run):
     _, _, items = run
     wo = [i for i in items if i["qtype"] == "f2_way_out"]
     assert wo and all(i["dials"]["way_out_margin"] >= 0.15 for i in wo)
+
+
+def test_way_out_options_are_only_the_rooms_own_doors(run):
+    d, _, items = run
+    for it in (i for i in items if i["qtype"] == "f2_way_out"):
+        scene = json.loads((d / "plans" / it["plan_id"] / "scene.json").read_text())
+        own = {x["id"] for x in scene["doors"] if it["targets"]["room"] in x["between"]}
+        vals = {o["value"] for o in it["options"]}
+        assert vals <= own and 2 <= len(vals) <= 4
+
+
+def test_options_only_heuristics_stay_within_chance_plus_15_points(run):
+    _, s, _ = run
+    rep = s["questions"]["options_only_heuristics"]
+    assert rep["pass"]
+    for qt, v in rep["by_qtype"].items():
+        assert max(v["accuracy"].values()) <= v["chance"] + 0.15, qt
+
+
+@pytest.mark.parametrize("seed", [8, 11])
+def test_options_only_heuristics_on_other_seeds(seed, tmp_path):
+    raw = tomllib.loads((ROOT / "config" / "default.toml").read_text()) | {"seed": seed}
+    s = generate_run(Config.model_validate(raw), tmp_path, raw)["questions"]
+    assert s["options_only_heuristics"]["pass"] and s["lock_guess_f2_trapped"]["accuracy"] <= 0.45
+
+
+def test_shortcut_gate_catches_a_longest_set_leak():
+    opts = [["R1", "R2"], ["R1"], ["R3"], "ALL CLEAR"]
+    items = [{"qtype": "f2_trapped", "targets": {}, "answer_letter": "A", "answer_value": ["R1", "R2"],
+              "options": [{"letter": L, "value": v} for L, v in zip("ABCD", opts, strict=True)]}] * 20
+    rep = shortcut_report(items, 0.15)
+    assert not rep["pass"] and rep["by_qtype"]["f2_trapped"]["accuracy"]["longest_set"] == 1.0
 
 
 def test_pairs_have_both_roles_and_variant_plan(run):
@@ -112,41 +150,51 @@ def test_gates_catch_bad_items(run):
     assert gate_unique(wrong, ctx)
     dup = Candidate(**{**good.__dict__, "values": [good.values[0]] * 4})
     assert gate_unique(dup, ctx)
-    assert gate_downscale(good, ctx, QuestionDials()) == []
-    assert gate_downscale(good, ctx, QuestionDials(min_door_px_65=99.0))
 
 
 def test_balance_gate_flags_skew():
-    assert not balance_report({"f1_swing": ["A"] * 10 + ["B"] * 2}, QuestionDials())["f1_swing"]["pass"]
-    assert balance_report({"f1_swing": list("ABCD") * 3}, QuestionDials())["f1_swing"]["pass"]
+    assert not balance_report({"f1_swing/2": ["A"] * 10 + ["B"] * 2}, QuestionDials())["f1_swing/2"]["pass"]
+    assert balance_report({"f1_swing/2": list("AB") * 6}, QuestionDials())["f1_swing/2"]["pass"]
+    assert balance_report({"f1_connects/4": list("ABCD") * 3}, QuestionDials())["f1_connects/4"]["pass"]
 
 
-def test_validate_without_checker_is_unavailable_and_with_fake_checker_counts_agreement(run, tmp_path, monkeypatch, capsys):
+def test_validate_exit_codes_without_checker_and_with_a_fake_one(run, tmp_path, monkeypatch, capsys):
     import shutil
 
     from factory.cli import main
     d = tmp_path / "run"
     shutil.copytree(run[0], d)
-    assert main(["validate", "--run-dir", str(d)]) == 0
+    import factory.validate as V
+    real = V.run_checker
+    monkeypatch.setattr(V, "run_checker", lambda p: (False, "no checker here"))
+    assert main(["validate", "--run-dir", str(d)]) != 0  # a missing checker must not look like success
+    assert main(["validate", "--run-dir", str(d), "--allow-no-checker"]) == 0
     assert "unavailable" in capsys.readouterr().out
     first = json.loads(next(iter((d / "items").glob("P0*-F1-swing-01.json"))).read_text())
-    assert first["validation"]["checker"]["status"] == "unavailable"
+    assert first["validation"]["checker"]["status"] == "unavailable" and first["validation"]["gates"]["downscale_65"] == "not_run"
     fake = tmp_path / "fake" / "checker"
     fake.mkdir(parents=True)
     (fake / "__init__.py").write_text("")
     (fake / "__main__.py").write_text(
         "import sys, json, pathlib\n"
         "d = pathlib.Path(sys.argv[sys.argv.index('--run-dir') + 1])\n"
+        "small = 'prf65-' in str(d)\n"
         "for p in sorted((d / 'items').glob('*.checker_in.json')):\n"
-        "    ci = json.loads(p.read_text()); it = json.loads((d / 'items' / (ci['item_id'] + '.json')).read_text())\n"
+        "    ci = json.loads(p.read_text())\n"
+        "    it = json.loads((pathlib.Path(__file__).parent.parent.parent / 'run' / 'items' / (ci['item_id'] + '.json')).read_text())\n"
         "    a = it['answer_value']\n"
-        "    if ci['qtype'] == 'f1_locked' and not ci['targets']: a = [a]\n"
         "    if ci['qtype'] == 'f1_swing': a = None\n"
-        "    st = 'unsupported' if a is None else 'ok'\n"
+        "    if small and ci['qtype'] == 'f1_connects': a = None\n"
+        "    st = 'unsupported' if ci['qtype'] == 'f1_swing' else ('unsure' if a is None else 'ok')\n"
         "    (d / 'items' / (ci['item_id'] + '.checker_out.json')).write_text(json.dumps({'item_id': ci['item_id'], 'answer_value': a, 'status': st, 'coverage': 'none' if a is None else 'full'}))\n")
+    monkeypatch.setattr(V, "run_checker", real)
     monkeypatch.setenv("PYTHONPATH", str(fake.parent))
     assert main(["validate", "--run-dir", str(d)]) == 0
     out = capsys.readouterr().out
-    assert "f2_trapped" in out and "100.0%" in out
-    swing = json.loads(next(iter((d / "items").glob("P0*-F1-swing-01.json"))).read_text())["validation"]["checker"]
-    assert swing["status"] == "unsupported" and swing["agree"] is None and swing["coverage"] == "none"
+    assert "f2_trapped" in out and "100.0%" in out and "fragile" in out
+    got = {p.name.split(".")[0]: json.loads(p.read_text()) for p in (d / "items").glob("*.json") if "checker" not in p.name}
+    swing = next(v for v in got.values() if v["qtype"] == "f1_swing")["validation"]
+    assert swing["checker"]["status"] == "unsupported" and swing["checker"]["agree"] is None and swing["gates"]["downscale_65"] == "not_run"
+    conn = next(v for v in got.values() if v["qtype"] == "f1_connects")
+    assert conn["validation"]["gates"]["downscale_65"] == "fail" and conn["dials"]["fragile"] is True
+    assert next(v for v in got.values() if v["qtype"] == "f2_trapped")["validation"]["gates"]["downscale_65"] == "pass"

@@ -24,3 +24,11 @@ def test_prf_runs_as_a_module():
     )
     assert result.returncode == 0
     assert "Plan Review Factory" in result.stdout
+
+
+def test_evaluate_passes_its_arguments_through(monkeypatch):
+    import evaluate.cli
+    seen = []
+    monkeypatch.setattr(evaluate.cli, "main", lambda argv=None: seen.append(argv) or 0)
+    assert main(["evaluate", "--run-dir", "x", "--model", "fake"]) == 0
+    assert seen == [["--run-dir", "x", "--model", "fake"]]

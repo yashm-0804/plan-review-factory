@@ -1,6 +1,6 @@
 """`prf validate`: runs the independent pixel checker on a finished run, and again on 65% copies, and fills each item's validation block.
 
-What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, re-runs it on a 65% shrunk copy of every image (gate downscale_65, fragile items), and prints agreement per family and question type.
+What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, re-runs it on a copy of every image shrunk to 65% and stretched back (gate downscale_65, fragile items), and prints agreement per family and question type.
 What it reads: out/<run_id>/items/*.json, the plan PNGs, and the checker's *.checker_out.json files. It never reads scene data.
 What it writes: updates validation in each item file and tasks.jsonl; the 65% copies live in a temporary folder. If the checker is missing or fails it records "unavailable" and downscale_65 "not_run", and still finishes.
 """
@@ -39,7 +39,8 @@ def agrees(item: dict[str, Any], got: Any) -> bool:
 
 
 def run_checker(run_dir: Path) -> tuple[bool, str]:
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(Path(__file__).resolve().parents[1]), os.environ.get("PYTHONPATH", "")]))
+    own = os.environ.get("PYTHONPATH", "")  # a caller's PYTHONPATH wins; this repo's src is the fallback
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in [own, str(Path(__file__).resolve().parents[1])] if p))
     try:
         p = subprocess.run([sys.executable, "-m", "checker", "--run-dir", str(run_dir)], capture_output=True, text=True,
                            env=env, timeout=3600, check=False)
@@ -60,7 +61,7 @@ def judge(item: dict[str, Any], out_path: Path) -> dict[str, Any]:
 
 
 def downscale_check(run_dir: Path, items: list[dict[str, Any]]) -> dict[str, str]:
-    """Shrink each plan PNG to 65% (LANCZOS) in a temporary run folder, run the checker there, and judge every item again.
+    """Shrink each plan PNG to 65% (LANCZOS) and stretch it back to full size (BICUBIC) in a temporary run folder, run the checker there, and judge every item again.
 
     pass: the checker still gives our answer; fail: its answer is missing, unsure or different (the item is fragile);
     not_run: the checker does not cover this question type, or could not run.
@@ -70,6 +71,9 @@ def downscale_check(run_dir: Path, items: list[dict[str, Any]]) -> dict[str, str
         for rel in sorted({it["image"] for it in items}):
             im = Image.open(run_dir / rel).convert("RGB")
             small = im.resize((round(im.width * SCALE), round(im.height * SCALE)), Image.Resampling.LANCZOS)
+            # The checker reads the sheet layout at 1344x896 (a 65% sheet gives "no scale bar found"), so the shrunk copy is
+            # stretched back to full size: the detail lost to shrinking stays lost, which is what a vendor's resize does.
+            small = small.resize(im.size, Image.Resampling.BICUBIC)
             (t / rel).parent.mkdir(parents=True, exist_ok=True)
             small.save(t / rel, format="PNG")
         (t / "items").mkdir()
