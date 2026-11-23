@@ -31,14 +31,13 @@ class FatalCallError(Exception):
 class Budget:
     def __init__(self, max_calls: int, max_cost_usd: float):
         self.max_calls, self.max_cost = max_calls, max_cost_usd
-        self.calls, self.spent, self.stopped = 0, 0.0, False
+        self.calls, self.spent = 0, 0.0
         self.lock = threading.Lock()
 
     def reserve(self, est_cost: float) -> float:
         """Count one call and its worst-case cost, or refuse it. Returns the reserved amount."""
         with self.lock:
             if self.calls + 1 > self.max_calls or self.spent + est_cost > self.max_cost:
-                self.stopped = True
                 raise BudgetExceeded(
                     f"Budget reached after {self.calls} calls and about ${self.spent:.4f} "
                     f"(limits: {self.max_calls} calls, ${self.max_cost}). Run stopped before overspending."

@@ -18,7 +18,7 @@ from evaluate import PROMPT_VERSION, RENDERER_VERSION
 from evaluate.adapters import make_adapter
 from evaluate.cache import Cache, build_record, cache_path, make_cache_key
 from evaluate.config import ModelConfig
-from evaluate.parser import parse_reply
+from evaluate.parser import is_hedged, parse_reply
 from evaluate.prompts import IMPLEMENTED, build_request, uses_image
 from evaluate.resilience import Budget, BudgetExceeded, FatalCallError, RateLimiter, call_with_retry
 from evaluate.scoring import score
@@ -44,7 +44,8 @@ class Job:
 
 @dataclass
 class Summary:
-    calls: int = 0
+    calls: int = 0  # real adapter attempts, retries and failures included
+    jobs_ok: int = 0  # distinct requests that got a reply
     cache_hits: int = 0
     misses: list = field(default_factory=list)
     failed: list = field(default_factory=list)
@@ -68,6 +69,7 @@ def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int,
         "item_id": job.item["item_id"], "model_ref": cfg.ref, "condition": job.condition, "wrong_image_of": None,
         "prompt_version": PROMPT_VERSION, "cache_key": job.key, "from_cache": from_cache, "raw_text": text,
         "parsed_letter": letter, "parsed_value": value, "parse_status": status,
+        "hedged": status in ("ok", "fallback") and is_hedged(text),
         "correct": letter is not None and letter == job.item["answer_letter"],
         "latency_ms": latency_ms, "attempts": attempts, "usage": usage,
         "est_cost_usd": usage["in_tokens"] * cfg.price_in_per_m / 1e6 + usage["out_tokens"] * cfg.price_out_per_m / 1e6,
@@ -92,7 +94,7 @@ def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str
                 req = build_request(item, cond, png, cfg.params)
                 ident = {"plan_id": item["plan_id"], "image_pixel_sha256": item["image_pixel_sha256"]} if uses_image(cond) else None
                 key = make_cache_key(cfg.adapter, cfg.model_id, cfg.params, PROMPT_VERSION, req.system, req.user_text, ident, renderer_version)
-                job = Job(item, cfg, cond, req, key, item["image_pixel_sha256"] if ident else None)
+                job = Job(item, cfg, cond, req, key, actual_hash if ident else None)
                 if mode != "live":
                     job.cached = caches[cfg.ref].get(key)
                     if job.cached and ident and job.cached.get("image_pixel_sha256") != actual_hash:
@@ -130,26 +132,33 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
         todo = []
     print(f"Plan: {len(jobs)} requests, {summary.cache_hits} from cache, {len(todo)} to call (limits: {max_calls} calls, ${max_cost_usd}).", file=sys.stderr)
     if todo:
-        rows += call_models(todo, cfgs, Budget(max_calls, max_cost_usd), caches, mode, summary, adapters or {})
+        leaders = list({j.key: j for j in reversed(todo)}.values())[::-1]  # one call per distinct request
+        done = call_models(leaders, cfgs, Budget(max_calls, max_cost_usd), caches, mode, summary, adapters or {})
+        for j in todo:  # every item sharing a request reuses the single reply
+            if j.key in done:
+                r, latency, attempts = done[j.key]
+                rows.append(make_row(j, r.text, r.usage, r.raw_status, latency, attempts, False))
+        summary.skipped = sum(1 for j in todo if j.key not in done and j.key not in {f[0] for f in summary.failed})
     rows.sort(key=lambda r: (r["item_id"], r["model_ref"], r["condition"]))
     complete = not (summary.misses or summary.failed or summary.skipped)
     out = run_dir / "results" / eval_id
     write_jsonl(out / "responses.jsonl", rows)
     write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, len(jobs) - len(rows)))
     write_json(out / "run_summary.json", {
-        "mode": mode, "calls": summary.calls, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": summary.failed,
+        "mode": mode, "calls": summary.calls, "jobs_ok": summary.jobs_ok, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": [f[1] for f in summary.failed],
         "skipped": summary.skipped, "est_cost_usd": summary.est_cost_usd, "stop_reason": summary.stop_reason,
         "warnings": summary.warnings, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version})
     return summary
 
 
-def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adapters: dict) -> list[dict]:
+def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adapters: dict) -> dict:
+    """Calls each job once. Returns {cache_key: (reply, latency_ms, attempts)}."""
     by_ref = {c.ref: c for c in cfgs}
     adapters = {ref: adapters.get(ref) or make_adapter(c.adapter, c.model_id) for ref, c in by_ref.items()}
     sems = {ref: threading.Semaphore(c.max_concurrency) for ref, c in by_ref.items()}
     limiters = {ref: RateLimiter(c.rpm, burst=c.max_concurrency) for ref, c in by_ref.items()}
     lock, stop, state = threading.Lock(), threading.Event(), {"consec": 0}
-    rows: list[dict] = []
+    done: dict = {}
 
     def work(job: Job):
         if stop.is_set():
@@ -166,7 +175,7 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
                 return
             except FatalCallError as e:
                 with lock:
-                    summary.failed.append(f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}")
+                    summary.failed.append((job.key, f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}"))
                     state["consec"] += 1
                     if "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
                         summary.stop_reason = summary.stop_reason or f"Stopped: {e}"
@@ -175,18 +184,17 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
         latency = int((time.monotonic() - t0) * 1000)
         with lock:
             state["consec"] = 0
-            summary.calls += 1
+            summary.jobs_ok += 1
         if mode == "record":
             caches[cfg.ref].append(build_record(
                 cache_key=job.key, adapter=cfg.adapter, model_id=cfg.model_id, item_id=job.item["item_id"], condition=job.condition,
                 prompt_version=PROMPT_VERSION, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
                 raw_status=reply.raw_status, latency_ms=latency, attempts=attempts))
-        row = make_row(job, reply.text, reply.usage, reply.raw_status, latency, attempts, False)
         with lock:
-            rows.append(row)
-            summary.est_cost_usd += row["est_cost_usd"]
+            done[job.key] = (reply, latency, attempts)
+            summary.est_cost_usd += cost
 
     with ThreadPoolExecutor(max_workers=max(1, sum(c.max_concurrency for c in cfgs))) as pool:
         list(pool.map(work, todo))
-    summary.skipped = len(todo) - len(rows) - len(summary.failed)  # never run because the run stopped
-    return rows
+    summary.calls = budget.calls
+    return done

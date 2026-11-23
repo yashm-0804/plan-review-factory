@@ -45,13 +45,6 @@ def load_env() -> None:
     load_dotenv(override=False)
 
 
-def get_key(env_name: str) -> str:
-    value = os.environ.get(env_name, "")
-    if not value:
-        raise SystemExit(f"Key missing: set {env_name} in .env or the environment.")
-    return value
-
-
 def load_models(path: Path | None = None) -> dict[str, ModelConfig]:
     with open(path or DEFAULT_MODELS, "rb") as f:
         raw = tomllib.load(f)

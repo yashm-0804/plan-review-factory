@@ -63,8 +63,8 @@ def main(argv: list[str] | None = None) -> int:
           f"results in {args.run_dir / 'results' / args.eval_id}")
     if summary.stop_reason:
         print(f"STOPPED EARLY: {scrub(summary.stop_reason)}", file=sys.stderr)
-    for f in summary.failed[:5]:
-        print(f"FAILED: {scrub(f)}", file=sys.stderr)
+    for f in summary.failed[:5]:  # (cache_key, message)
+        print(f"FAILED: {scrub(f[1])}", file=sys.stderr)
     if summary.misses:
         print(f"MISSING from cache: {len(summary.misses)} request(s)", file=sys.stderr)
     return 0 if not (summary.stop_reason or summary.failed) else 4

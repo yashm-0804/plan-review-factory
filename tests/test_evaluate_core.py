@@ -28,6 +28,10 @@ from evaluate_helpers import make_run
     ("Hard to say", None, "ok", "unparseable"),
     ("I'm sorry, but I can't help with that.", None, "ok", "refusal"),
     ("fine", None, "safety", "refusal"),
+    ("ANSWER: B because A is wrong", "B", "ok", "ok"),
+    ("The answer is B. A door leads to R2.", "B", "ok", "fallback"),
+    ("answer: a mistake was made", None, "ok", "unparseable"),
+    ("I cannot see the image, but B", "B", "ok", "fallback"),
     ("ANSWER: A", "A", "ok", "ok"),
 ])
 def test_parser_cases(text, status, raw, expected):
@@ -39,7 +43,7 @@ def test_parser_word_a_is_not_a_letter_inside_words():
     assert parse_reply("Banana and cat", "ok") == (None, "unparseable")
 
 
-def key(**over):
+def make_key(**over):
     base = dict(adapter="fake", model_id="m", params={"temperature": 0}, prompt_version="p1", system="s", user_text="u",
                 image={"plan_id": "P1", "image_pixel_sha256": "abc"}, renderer_version="r1")
     base.update(over)
@@ -47,8 +51,8 @@ def key(**over):
 
 
 def test_cache_key_is_stable():
-    assert key() == key()
-    assert key(params={"temperature": 0}) == key(params={"temperature": 0})
+    assert make_key() == make_key()
+    assert make_key(params={"temperature": 0}) == make_key(params={"temperature": 0})
 
 
 @pytest.mark.parametrize("over", [
@@ -57,7 +61,12 @@ def test_cache_key_is_stable():
     dict(image={"plan_id": "P1", "image_pixel_sha256": "abd"}), dict(renderer_version="r2"),
 ])
 def test_cache_key_changes_with_each_input(over):
-    assert key(**over) != key()
+    assert make_key(**over) != make_key()
+
+
+def test_cache_key_ignores_whole_number_float_difference():
+    assert make_key(params={"temperature": 0, "t": [1.0]}) == make_key(params={"temperature": 0.0, "t": [1]})
+    assert make_key(params={"temperature": 0.5}) != make_key(params={"temperature": 0})
 
 
 def test_wilson_known_values():

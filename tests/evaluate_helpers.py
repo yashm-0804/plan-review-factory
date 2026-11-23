@@ -12,7 +12,7 @@ FAKE_CFG = ModelConfig(ref="fake/fake-1", adapter="fake", model_id="fake-1", max
                        price_in_per_m=0.10, price_out_per_m=0.50)
 
 
-def make_run(root: Path, n: int = 6) -> Path:
+def make_run(root: Path, n: int = 6, same_options: bool = False) -> Path:
     run = root / "run"
     (run / "plans").mkdir(parents=True)
     lines = []
@@ -24,7 +24,7 @@ def make_run(root: Path, n: int = 6) -> Path:
         im.save(png)
         fam, qtype = ("F1", "f1_locked") if i % 2 == 0 else ("F2", "f2_trapped")
         opts = [{"letter": "A", "value": ["R10", "R11"]}, {"letter": "B", "value": "ALL CLEAR"},
-                {"letter": "C", "value": ["R2"]}, {"letter": "D", "value": "R5"}]
+                {"letter": "C", "value": ["R2"]}, {"letter": "D", "value": "R5" if same_options else f"R{50 + i}"}]
         lines.append({
             "schema_version": 1, "item_id": f"{plan}-{fam}-x-01", "plan_id": plan, "family": fam, "qtype": qtype,
             "tier": "MUST", "tag": "read", "question": f"Question {i}: which rooms are cut off?", "targets": {},
