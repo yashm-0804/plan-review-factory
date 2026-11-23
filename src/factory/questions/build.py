@@ -1,0 +1,85 @@
+"""Builds one plan's candidates, and turns surviving candidates into the item files of docs/TASK_FORMAT.md.
+
+What this does: asks F2 first (so F1 can cover the doors its answers depend on), numbers the candidates, then gives answer letters, links probes and fills every item field.
+What it reads: a Scene, the settings, and the gate results.
+What it writes: nothing itself; the pipeline writes the item dictionaries it returns.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import Counter, defaultdict
+from typing import Any
+
+from factory.config import Config
+from factory.gates.items import PlanCtx
+from factory.ids import natural_key
+from factory.questions.candidate import QTYPE_SHORT, Candidate
+from factory.questions.f1 import f1_candidates
+from factory.questions.f2 import f2_candidates
+from factory.scene.model import Scene
+
+LETTERS = "ABCD"
+SCHEMA_VERSION = 1
+TIER = {"f1_connects": "MUST", "f1_locked": "MUST", "f1_swing": "SHOULD", "f2_trapped": "MUST", "f2_way_out": "MUST"}
+
+
+def plan_candidates(scene: Scene, cfg: Config, pair: dict[str, Any] | None = None) -> list[Candidate]:
+    """pair is None, or {"id": pair id, "role": "open"|"locked", "contrast": the other plan's trapped answer}."""
+    rng = random.Random(f"{cfg.seed}:{scene.plan.plan_id}:questions")
+    f2 = f2_candidates(scene, rng, cfg.questions, pair["contrast"] if pair else None, force=pair is not None)
+    priority = {d for c in f2 for d in c.depends}
+    cands = f2 + f1_candidates(scene, rng, cfg.questions, priority)
+    n: Counter[str] = Counter()
+    for c in cands:
+        n[c.qtype] += 1
+        c.item_id = f"{c.plan_id}-{c.family}-{QTYPE_SHORT[c.qtype]}-{n[c.qtype]:02d}"
+        if pair and c.qtype == "f2_trapped":
+            c.pair_id, c.pair_role = pair["id"], pair["role"]
+    return cands
+
+
+def assign_letters(items: list[Candidate], seed: int) -> dict[str, str]:
+    """Answer letters in shuffled blocks of A-D per question type, so every letter is used equally often (within 1)."""
+    out: dict[str, str] = {}
+    groups: dict[str, list[Candidate]] = defaultdict(list)
+    for c in items:
+        groups[c.qtype].append(c)
+    for qtype, group in sorted(groups.items()):
+        rng, seq = random.Random(f"{seed}:letters:{qtype}"), []
+        while len(seq) < len(group):
+            block = list(LETTERS)
+            rng.shuffle(block)
+            seq += block
+        for c, letter in zip(sorted(group, key=lambda c: c.item_id), seq, strict=False):
+            out[c.item_id] = letter
+    return out
+
+
+def link_probes(kept: list[Candidate]) -> dict[str, list[str]]:
+    """For each F2 item, the kept F1 connects/locked items (same plan) about a door its answer depends on."""
+    f1 = [c for c in kept if c.family == "F1" and c.qtype in ("f1_connects", "f1_locked")]
+    return {c.item_id: sorted((p.item_id for p in f1 if p.plan_id == c.plan_id and p.answer in c.depends), key=natural_key)
+            for c in kept if c.family == "F2"}
+
+
+def to_item(c: Candidate, letter: str, ctx: PlanCtx, cfg: Config, validation: dict[str, Any], probes: list[str]) -> dict[str, Any]:
+    rng = random.Random(f"{cfg.seed}:options:{c.item_id}")
+    others = [v for v in c.values if v != c.answer]
+    rng.shuffle(others)
+    vals = others[: LETTERS.index(letter)] + [c.answer] + others[LETTERS.index(letter):]
+    return {
+        "schema_version": SCHEMA_VERSION, "item_id": c.item_id, "plan_id": c.plan_id, "family": c.family, "qtype": c.qtype,
+        "tier": TIER[c.qtype], "tag": c.tag, "question": c.question, "targets": c.targets,
+        "options": [{"letter": L, "value": v} for L, v in zip(LETTERS, vals, strict=True)],
+        "answer_letter": letter, "answer_value": c.answer, "answer_type": c.answer_type,
+        "image": f"plans/{c.plan_id}/plan.png", "image_pixel_sha256": ctx.pixel_sha256, "seed": cfg.seed,
+        "dials": c.dials, "pair_id": c.pair_id, "pair_role": c.pair_role, "links": {"probes": probes},
+        "explanation": c.explanation, "validation": validation,
+    }
+
+
+def checker_in(item: dict[str, Any]) -> dict[str, Any]:
+    """What the independent checker may see: no answer, options, explanation or scene data."""
+    return {"schema_version": SCHEMA_VERSION, "item_id": item["item_id"], "family": item["family"], "qtype": item["qtype"],
+            "image": item["image"], "targets": item["targets"]}

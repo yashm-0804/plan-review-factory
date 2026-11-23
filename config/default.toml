@@ -1,6 +1,6 @@
 # Settings for `prf generate`. Every number here can be changed; the run ID changes with it.
 seed = 7            # the run seed: the same seed and settings always give the same plans
-count = 24          # how many plans to write
+count = 72          # how many plans to write (each locked plan may add a -v1 minimal-pair plan)
 max_attempts = 40   # tries per plan before giving up (a try fails a quality gate)
 
 [archetype_mix]    # relative weights of the two layouts
@@ -17,9 +17,25 @@ north_depth_cm = 1200
 suite_prob = 0.6
 deep_suite_prob = 0.4
 two_exit_prob = 0.7
-link_door_prob = 0.25
+link_door_prob = 0.6    # more doors between neighbouring rooms: loops for way-out questions and room for decoy locks
 lock_plan_prob = 0.6
 max_locks = 2
 sprinkler_prob = 0.4
 window_prob = 0.85
 bad_exit_swing_prob = 0.0
+
+[questions]
+# What the locked doors do on a plan that has any (see src/factory/questions/locks.py). The weights are relative.
+lock_mix = { harmless = 0.15, simple = 0.1, hard = 0.75 }  # harmless: traps nobody; simple: a room with every door locked; hard: rooms cut off with no all-locked room
+decoy_prob = 1.0            # chance a trap plan also draws locks that trap nobody
+decoy_max = 4               # most such decoy locks on one plan
+second_cluster_prob = 0.5   # hard plans: chance of a second, separate trap
+max_cut = 3                 # most locks used to trap one group of rooms
+pair_prob = 0.4             # share of eligible plans that also get a -v1 minimal-pair plan (critical door open)
+f1_connects_per_plan = 2
+f1_swing_per_plan = 1
+wayout_candidates_per_plan = 3
+wayout_margin = 0.15        # the second-best door's route must be at least 15% longer
+letter_share = [0.15, 0.35] # allowed share of any answer letter (groups of 12 or more items)
+min_door_px_65 = 10.4       # 65% of the 16 px door opening minimum
+min_cap_px_65 = 6.8         # 65% of the label capital height minimum

@@ -33,6 +33,25 @@ class Dials(BaseModel):
     bad_exit_swing_prob: float = 0.0  # exit door swings inward (an FS1 violation); off by default
 
 
+class QuestionDials(BaseModel):
+    """Settings for the question builder and the gates (the [questions] table of config/default.toml)."""
+
+    model_config = ConfigDict(extra="forbid")
+    lock_mix: dict[str, float] = {"harmless": 0.15, "simple": 0.1, "hard": 0.75}  # what a locked plan's locks do (see questions/locks.py)
+    decoy_prob: float = Field(1.0, ge=0, le=1)  # chance a trap plan also draws locks that trap nobody
+    decoy_max: int = Field(4, ge=1)  # most such decoy locks on one plan
+    second_cluster_prob: float = Field(0.5, ge=0, le=1)  # hard plans: chance of a second, separate trap
+    max_cut: int = Field(3, ge=1)  # most locks used to trap one group of rooms
+    pair_prob: float = Field(0.4, ge=0, le=1)  # share of eligible plans that also get a "-v1" minimal-pair plan
+    f1_connects_per_plan: int = Field(2, ge=0)
+    f1_swing_per_plan: int = Field(1, ge=0)
+    wayout_candidates_per_plan: int = Field(3, ge=0)
+    wayout_margin: float = Field(0.15, ge=0)  # the second-best door's route must be this much longer
+    letter_share: tuple[float, float] = (0.15, 0.35)  # allowed share of any answer letter (groups of 12 or more)
+    min_door_px_65: float = 10.4  # 65% of the 16 px door opening minimum
+    min_cap_px_65: float = 6.8  # 65% of the label capital height minimum (11 px less 0.5 px tolerance)
+
+
 class Config(BaseModel):
     model_config = ConfigDict(extra="forbid")
     seed: int = 7
@@ -40,6 +59,7 @@ class Config(BaseModel):
     max_attempts: int = Field(40, ge=1)
     archetype_mix: dict[str, float] = {"office": 0.5, "shop": 0.5}
     dials: Dials = Dials()
+    questions: QuestionDials = QuestionDials()
 
 
 def load_config(path: Path) -> Config:
