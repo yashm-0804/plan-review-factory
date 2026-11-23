@@ -40,6 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "generate":
             sp.add_argument("--config", default="config/default.toml", help="settings file (default: config/default.toml)")
             sp.add_argument("--out", default="out", help="folder for the run (default: out)")
+        if name == "validate":
+            sp.add_argument("--run-dir", required=True, help="a finished run folder, for example out/s7-06ac583e")
     return parser
 
 
@@ -58,6 +60,19 @@ def _generate(config_path: str, out: str) -> int:
     return 0
 
 
+def _validate(run_dir: str) -> int:
+    from pathlib import Path
+
+    from factory.validate import report, validate_run
+
+    d = Path(run_dir)
+    if not (d / "items").is_dir():
+        print(f"no items folder in {d}; run `prf generate` first")
+        return 1
+    print(report(validate_run(d)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -66,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.stage == "generate":
         return _generate(args.config, args.out)
+    if args.stage == "validate":
+        return _validate(args.run_dir)
     job, item = STAGES[args.stage]
     print(f"'{args.stage}' is not built yet. It will: {job.lower()}. Checklist item: {item}.")
     return 2

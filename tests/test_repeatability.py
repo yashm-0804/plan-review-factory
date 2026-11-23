@@ -39,3 +39,16 @@ def test_different_seed_gives_different_run_id(tmp_path):
     from factory.seeds import run_id
     assert run_id(1, {"seed": 1}) != run_id(2, {"seed": 2})
     assert run_id(1, {"seed": 1}) == run_id(1, {"seed": 1})
+
+
+def test_questions_repeat_byte_for_byte_and_rejects_are_listed(tmp_path):
+    raw = {"seed": 5, "count": 12}
+    cfg = Config(seed=5, count=12)
+    a, b = generate_run(cfg, tmp_path / "a", raw), generate_run(cfg, tmp_path / "b", raw)
+    da, db = tmp_path / "a" / a["run_id"], tmp_path / "b" / b["run_id"]
+    for name in ("tasks.jsonl", "rejected.jsonl"):
+        assert (da / name).read_bytes() == (db / name).read_bytes()
+    assert (da / "tasks.jsonl").stat().st_size > 0
+    assert sorted(p.name for p in (da / "items").iterdir()) == sorted(p.name for p in (db / "items").iterdir())
+    for p in (da / "items").iterdir():
+        assert p.read_bytes() == (db / "items" / p.name).read_bytes()

@@ -63,3 +63,25 @@ One section per part of the factory, written for the team so that at least two o
 **What it does.** After a plan is drawn, two checks run. First, no label (with its white halo) or room dot may touch a wall, a door's swing or a lock bar, because the halo would rub that ink out. Second, every door label must be clearly closest to its own door opening. The drawing code already tries several spots for each door label; the gate rejects the plan if none was clean.
 
 **Reads and writes.** Reads the plan and the label boxes; writes nothing, only a list of problems. A plan with problems is thrown away and redrawn.
+
+## The questions (`src/factory/questions/`)
+
+**What it does.** For every finished plan it writes multiple-choice questions whose answers come from the building data, never from a model. **F1 (door reading):** "Which door connects R4 to H1?", "Which door is drawn locked?" (or "Which door of R4 is drawn locked?" when a plan has several locks) and "Door D3 is between R2 and H1. Which side does it open into?" (unlocked doors only, because a locked door is drawn as a red bar with no swing). **F2 (escape):** "With the locked doors as drawn, which rooms can no longer reach an exit?" (a set of room IDs, or ALL CLEAR) and "Starting at the dot under R5's label, the shortest escape route leaves the room through which door?". Every question has 4 options, and every wrong option is an ID printed on the same sheet (for doors, the nearest ones; for sets, near misses, "the rooms next to a lock", ALL CLEAR and the lock-guess answer).
+
+**Which door is locked (`locks.py`).** The generator only decides *whether* a plan has locks. This module decides which doors: a **harmless** lock that traps nobody, a **simple** trap (one room with all its doors locked), or a **hard** trap (two or three rooms joined by their own doors, with every door to the rest locked, so no single room has all its doors locked). Hard traps include two-lock traps (two neighbouring rooms) and two-hop traps (a shop's inner room behind a locked front room). Decoy locks that change nothing are added on top, so about half of all locked doors trap nobody.
+
+**The lock-guess baseline (`lockguess.py`).** The shortcut "a room is trapped when all of its own doors are drawn locked" needs no route-following. We run it on every "who is trapped" item. If it scores above 45% the question mix is wrong; the default run scores about 38% (the open copies of minimal pairs are easy for it, the rest are hard). The test suite fails above 45%.
+
+**Which way out (`routes.py`).** Door centres are joined to the other doors in the same space by straight lines (rooms are rectangles, so straight lines stay inside). The route from the dot through a door is the dot-to-door distance plus the shortest walk from that door to an exit, never coming back through the same room. An item is kept only if the second-best door is at least 15% longer.
+
+**Minimal pairs (`pairs.py`).** For a plan with a locked door that matters, the factory also draws `<plan>-v1`, identical except that door is open. The two "who is trapped" items share a `pair_id` and have roles `locked` and `open`, so a model's mistakes can be traced to that one door. Each F2 item lists, in `links.probes`, the F1 questions about the doors its answer depends on.
+
+**Reads and writes.** Reads the plans and the `[questions]` settings in `config/default.toml`. Writes `items/<id>.json`, `items/<id>.checker_in.json` (no answer), `tasks.jsonl`.
+
+## The item gates (`src/factory/gates/items.py`) and `prf validate`
+
+**What they do.** Each question is checked before it is kept. **Unique answer:** the answer is worked out again from the building data; exactly one of the 4 distinct options must match. **Margin:** way-out questions need the 15% gap. **Legibility:** the plan passed its legibility record, and every ID in the question and options is printed on the sheet. **65% size check:** using the plan's geometry scaled by 0.65 (not OCR), every named label and door opening must still be at least 65% of the minimum sizes. Items that fail are kept but tagged `fragile`. **Balance:** after the survivors get their answer letters (shuffled blocks of A to D per question type), no letter may be over- or under-used; the ALL CLEAR rate is reported. Rejected items go to `rejected.jsonl` with the reasons.
+
+**`prf validate --run-dir out/<run id>`.** Runs the independent checker as a separate process (`python -m checker --run-dir ...`), then compares its answers with ours, and prints agreement per family and question type. For "locked" and "trapped" questions the checker gives the full set, so a one-element list equals a single ID, and a question about one room's door is compared only against that room's doors. If the checker is missing or fails, every item records `unavailable` and the command still finishes.
+
+**Why.** The gates are the evidence for "questions have exactly one right answer and the picture contains it", and the rejected list shows the gates really reject things.
