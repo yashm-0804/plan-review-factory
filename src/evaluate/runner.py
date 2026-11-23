@@ -1,0 +1,200 @@
+"""Runs the evaluation: builds requests, uses the cache, calls models, writes results.
+
+What this does: for every (item, model, condition) it builds the request, looks in the cache first, and only calls the model on a miss (record and live modes); replay mode never calls a model.
+What it reads: the items, images, models config and cache; the key comes from the environment inside a vendor adapter.
+What it writes: results/<eval_id>/responses.jsonl and scores.json (deterministic) and run_summary.json (calls, cost, warnings).
+"""
+
+from __future__ import annotations
+
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from evaluate import PROMPT_VERSION, RENDERER_VERSION
+from evaluate.adapters import make_adapter
+from evaluate.cache import Cache, build_record, cache_path, make_cache_key
+from evaluate.config import ModelConfig
+from evaluate.parser import is_hedged, parse_reply
+from evaluate.prompts import IMPLEMENTED, build_request, uses_image
+from evaluate.resilience import Budget, BudgetExceeded, FatalCallError, RateLimiter, call_with_retry
+from evaluate.scoring import score
+from evaluate.util import pixel_sha256, write_json, write_jsonl
+
+MAX_CONSECUTIVE_FAILURES = 5
+
+
+class ReplayMiss(Exception):
+    pass
+
+
+@dataclass
+class Job:
+    item: dict
+    cfg: ModelConfig
+    condition: str
+    request: object
+    key: str
+    image_hash: str | None
+    cached: dict | None = None
+
+
+@dataclass
+class Summary:
+    calls: int = 0  # real adapter attempts, retries and failures included
+    jobs_ok: int = 0  # distinct requests that got a reply
+    cache_hits: int = 0
+    misses: list = field(default_factory=list)
+    failed: list = field(default_factory=list)
+    skipped: int = 0
+    warnings: list = field(default_factory=list)
+    est_cost_usd: float = 0.0
+    stop_reason: str | None = None
+
+
+def warn(summary: Summary, msg: str) -> None:
+    summary.warnings.append(msg)
+    print(f"WARNING: {msg}", file=sys.stderr)
+
+
+def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int, attempts: int, from_cache: bool) -> dict:
+    valid = "".join(o["letter"] for o in job.item["options"])
+    letter, status = parse_reply(text, raw_status, valid)
+    value = next((o["value"] for o in job.item["options"] if o["letter"] == letter), None)
+    cfg = job.cfg
+    return {
+        "item_id": job.item["item_id"], "model_ref": cfg.ref, "condition": job.condition, "wrong_image_of": None,
+        "prompt_version": PROMPT_VERSION, "cache_key": job.key, "from_cache": from_cache, "raw_text": text,
+        "parsed_letter": letter, "parsed_value": value, "parse_status": status,
+        "hedged": status in ("ok", "fallback") and is_hedged(text),
+        "correct": letter is not None and letter == job.item["answer_letter"],
+        "latency_ms": latency_ms, "attempts": attempts, "usage": usage,
+        "est_cost_usd": usage["in_tokens"] * cfg.price_in_per_m / 1e6 + usage["out_tokens"] * cfg.price_out_per_m / 1e6,
+    }
+
+
+def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str, renderer_version: str, summary: Summary):
+    jobs = []
+    for item in items:
+        png, actual_hash = None, None
+        if any(uses_image(c) for c in conditions):
+            img_path = run_dir / item["image"]
+            if img_path.exists():
+                png = img_path.read_bytes()
+                actual_hash = pixel_sha256(png)
+                if actual_hash != item["image_pixel_sha256"]:
+                    warn(summary, f"{item['item_id']}: image pixels differ from the item's image_pixel_sha256 (image changed since the item was written)")
+            else:
+                raise SystemExit(f"Image not found for {item['item_id']}: {img_path}")
+        for cfg in cfgs:
+            for cond in conditions:
+                req = build_request(item, cond, png, cfg.params)
+                ident = {"plan_id": item["plan_id"], "image_pixel_sha256": item["image_pixel_sha256"]} if uses_image(cond) else None
+                key = make_cache_key(cfg.adapter, cfg.model_id, cfg.params, PROMPT_VERSION, req.system, req.user_text, ident, renderer_version)
+                job = Job(item, cfg, cond, req, key, actual_hash if ident else None)
+                if mode != "live":
+                    job.cached = caches[cfg.ref].get(key)
+                    if job.cached and ident and job.cached.get("image_pixel_sha256") != actual_hash:
+                        warn(summary, f"{item['item_id']} [{cond}]: cached reply was recorded on different pixels than the current image; treat with care")
+                jobs.append(job)
+    return jobs
+
+
+def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditions: list[str], mode: str,
+             max_calls: int, max_cost_usd: float, cache_root: Path, allow_missing: bool = False,
+             eval_id: str = "eval", renderer_version: str = RENDERER_VERSION, adapters: dict | None = None) -> Summary:
+    bad = [c for c in conditions if c not in IMPLEMENTED]
+    if bad:
+        raise SystemExit(f"Condition(s) not available yet: {', '.join(bad)} (wrong_image arrives with AI-3).")
+    summary = Summary()
+    caches = {c.ref: Cache(cache_path(cache_root, c.adapter, c.model_id)) for c in cfgs}
+    for ref, cache in caches.items():
+        if cache.skipped_lines:
+            warn(summary, f"{ref}: skipped {cache.skipped_lines} unreadable cache line(s)")
+    jobs = prepare_jobs(items, cfgs, conditions, run_dir, caches, mode, renderer_version, summary)
+    rows: list[dict] = []
+    todo = []
+    for job in jobs:
+        if job.cached:
+            c = job.cached
+            rows.append(make_row(job, c["reply_text"], c["usage"], c.get("raw_status", "ok"), c.get("latency_ms", 0), c.get("attempts", 1), True))
+            summary.cache_hits += 1
+        else:
+            todo.append(job)
+    if mode == "replay":
+        summary.misses = [f"{j.item['item_id']} [{j.cfg.ref}, {j.condition}]" for j in todo]
+        if todo and not allow_missing:
+            raise ReplayMiss(f"Replay found {len(todo)} request(s) not in the cache, for example: {'; '.join(summary.misses[:3])}. "
+                             "Record them first, or pass --allow-missing to count them.")
+        todo = []
+    print(f"Plan: {len(jobs)} requests, {summary.cache_hits} from cache, {len(todo)} to call (limits: {max_calls} calls, ${max_cost_usd}).", file=sys.stderr)
+    if todo:
+        leaders = list({j.key: j for j in reversed(todo)}.values())[::-1]  # one call per distinct request
+        done = call_models(leaders, cfgs, Budget(max_calls, max_cost_usd), caches, mode, summary, adapters or {})
+        for j in todo:  # every item sharing a request reuses the single reply
+            if j.key in done:
+                r, latency, attempts = done[j.key]
+                rows.append(make_row(j, r.text, r.usage, r.raw_status, latency, attempts, False))
+        summary.skipped = sum(1 for j in todo if j.key not in done and j.key not in {f[0] for f in summary.failed})
+    rows.sort(key=lambda r: (r["item_id"], r["model_ref"], r["condition"]))
+    complete = not (summary.misses or summary.failed or summary.skipped)
+    out = run_dir / "results" / eval_id
+    write_jsonl(out / "responses.jsonl", rows)
+    write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, len(jobs) - len(rows)))
+    write_json(out / "run_summary.json", {
+        "mode": mode, "calls": summary.calls, "jobs_ok": summary.jobs_ok, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": [f[1] for f in summary.failed],
+        "skipped": summary.skipped, "est_cost_usd": summary.est_cost_usd, "stop_reason": summary.stop_reason,
+        "warnings": summary.warnings, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version})
+    return summary
+
+
+def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adapters: dict) -> dict:
+    """Calls each job once. Returns {cache_key: (reply, latency_ms, attempts)}."""
+    by_ref = {c.ref: c for c in cfgs}
+    adapters = {ref: adapters.get(ref) or make_adapter(c.adapter, c.model_id) for ref, c in by_ref.items()}
+    sems = {ref: threading.Semaphore(c.max_concurrency) for ref, c in by_ref.items()}
+    limiters = {ref: RateLimiter(c.rpm, burst=c.max_concurrency) for ref, c in by_ref.items()}
+    lock, stop, state = threading.Lock(), threading.Event(), {"consec": 0}
+    done: dict = {}
+
+    def work(job: Job):
+        if stop.is_set():
+            return
+        cfg = job.cfg
+        with sems[cfg.ref]:
+            t0 = time.monotonic()
+            try:
+                reply, attempts, cost = call_with_retry(adapters[cfg.ref], job.request, budget, cfg.price_in_per_m, cfg.price_out_per_m, limiters[cfg.ref])
+            except BudgetExceeded as e:
+                with lock:
+                    summary.stop_reason = summary.stop_reason or str(e)
+                stop.set()
+                return
+            except FatalCallError as e:
+                with lock:
+                    summary.failed.append((job.key, f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}"))
+                    state["consec"] += 1
+                    if "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
+                        summary.stop_reason = summary.stop_reason or f"Stopped: {e}"
+                        stop.set()
+                return
+        latency = int((time.monotonic() - t0) * 1000)
+        with lock:
+            state["consec"] = 0
+            summary.jobs_ok += 1
+        if mode == "record":
+            caches[cfg.ref].append(build_record(
+                cache_key=job.key, adapter=cfg.adapter, model_id=cfg.model_id, item_id=job.item["item_id"], condition=job.condition,
+                prompt_version=PROMPT_VERSION, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
+                raw_status=reply.raw_status, latency_ms=latency, attempts=attempts))
+        with lock:
+            done[job.key] = (reply, latency, attempts)
+            summary.est_cost_usd += cost
+
+    with ThreadPoolExecutor(max_workers=max(1, sum(c.max_concurrency for c in cfgs))) as pool:
+        list(pool.map(work, todo))
+    summary.calls = budget.calls
+    return done

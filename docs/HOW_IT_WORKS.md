@@ -63,3 +63,20 @@ One section per part of the factory, written for the team so that at least two o
 **What it does.** After a plan is drawn, two checks run. First, no label (with its white halo) or room dot may touch a wall, a door's swing or a lock bar, because the halo would rub that ink out. Second, every door label must be clearly closest to its own door opening. The drawing code already tries several spots for each door label; the gate rejects the plan if none was clean.
 
 **Reads and writes.** Reads the plan and the label boxes; writes nothing, only a list of problems. A plan with problems is thrown away and redrawn.
+
+## The evaluation runner (`src/evaluate/`, `config/models.toml`)
+
+**What it does.** It asks a model each question under up to three conditions: with the plan image, with no image, and with only the options. It reads each reply, finds the letter, checks it against the answer key, and reports accuracy with a 95% confidence interval (the range the true accuracy probably lies in; it is wide when there are few questions). Run it with `python -m evaluate --run-dir out/<run_id> --model fake/fake-1 --mode record`.
+
+**What it reads.** `tasks.jsonl` and the plan images in the run folder, and the model list in `config/models.toml`. The answer and the explanation are never put in a prompt.
+
+**What it writes.** `results/<eval_id>/responses.jsonl` (one line per question, model and condition), `scores.json` (accuracy per question type, with unparseable and refused replies counted separately) and `run_summary.json` (calls made, cost estimate, warnings). It also keeps a cache of every reply in `cache/<adapter>/<model>.jsonl`.
+
+**The three modes.** `record` calls the model only for requests it has not seen and saves each reply. `replay` uses only the saved replies, needs no key, and stops with an error if one is missing (so a result can never be quietly invented). `live` always calls and saves nothing.
+
+**Why it is built this way.**
+- *Replay is the demo.* Judges can rebuild the same scores from the saved replies with no key and no spending. The cache key is a fingerprint of everything that shaped the reply (model, settings, prompt text and version, the plan's image fingerprint), so a changed prompt or image cannot reuse an old reply.
+- *Spending is capped.* `--max-calls` and `--max-cost-usd` stop the run before it overspends; retries count too. Temporary failures (busy or rate-limited) are retried with growing waits, at most six times. A wrong key or bad request stops at once with a plain message.
+- *Keys stay out.* Keys come only from the environment or `.env`. The cache stores a fixed list of fields, never headers or keys, and error messages have key values removed.
+- *The fake model is labelled.* `fake/fake-1` answers from a hash of the request. It exists so the pipeline and tests run without a real model; its scores mean nothing.
+- *Strict reading of replies.* An `ANSWER: X` line is accepted first. Otherwise the last stand-alone A to D counts, marked `fallback`. Two different answers, or none, count as `unparseable`, and refusals are counted on their own, so they are never hidden inside "wrong".
