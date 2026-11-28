@@ -96,3 +96,13 @@ One section per part of the factory, written for the team so that at least two o
 **Reads and writes.** Reads `items/*.checker_in.json` and the PNG named in it. Writes `items/*.checker_out.json` (`ok`, `unsure` or `unsupported`, with notes and time taken). Run with `uv run python -m checker --run-dir out/<run_id>`.
 
 **Why it is independent.** It has its own constants and its own JSON reader. It never reads `scene.json`, and a test (`tests/test_checker_independence.py`) fails the build if any file in it imports `factory`, `faults` or `evaluate`. Its method also differs: the generator answers from a graph of rooms and doors, the checker from walls, gaps and walkable pixels. When both agree, that is real evidence; when they disagree, one of them is wrong. `scripts/checker_agreement.py` measures this on many generated plans, outside the checker package.
+
+## Security and provenance (`src/factory/provenance.py`, `scripts/security_*`, `SECURITY.md`, `THIRD_PARTY.md`)
+
+In plain words: we want anyone to be able to trust that the files they see are the files we made, and that no secret or licensed document slipped into the public repo.
+
+- **Manifest.** After a run, `manifest.json` lists every output file with a fingerprint (a SHA-256 hash). For pictures the fingerprint is taken from the decoded pixels, so re-saving a PNG with different compression does not count as a change, but changing one pixel does. It also records the config fingerprint, the uv.lock fingerprint, and Python and library versions. It has no dates, so the same run always gives the same manifest.
+- **Verify.** `python -m factory.provenance verify --run-dir out/<run>` recomputes every fingerprint and lists files that are CHANGED, MISSING or EXTRA. Any problem gives a non-zero exit, so it can fail a build. (`prf verify` will call this.)
+- **Security check.** `bash scripts/security_check.sh` scans the full git history for secrets, searches for the exact key values from your local `.env` (without printing them), looks for forbidden files (PDFs, NBC, CubiCasa, models, huge files), confirms every dependency name exists on PyPI, and runs pip-audit. It prints PASS or FAIL. Non-coders follow `scripts/pre_public_checklist.md` before making the repo public.
+- **What stays out.** `.gitignore` blocks `.env`, PDFs, `data/`, `third_party_local/`, live caches in `cache/`, `*.onnx`, logs and `out/`. `THIRD_PARTY.md` lists every library with its licence and says what we deliberately do not include.
+
