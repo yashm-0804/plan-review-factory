@@ -7,7 +7,6 @@ What it writes: nothing; it returns plain dictionaries, and render_md turns them
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 
 from evaluate.scoring import wilson
@@ -15,19 +14,15 @@ from evaluate.scoring import wilson
 MIN_DROP_PP = 15.0
 ACC_LOW, ACC_HIGH, LOCK_MAX = 0.30, 0.80, 0.40
 IMAGE_CONDITIONS = ("image_think_off", "image_think_on")
-# Which of the three pre-registered beat-4 pair versions a pair belongs to. The item's dials["pair_type"] wins;
-# otherwise the pair_id is read. ASSUMPTION: the question builder names them like this (see report, Integration needed).
-VERSION_PATTERNS = [("d4_two_hop", r"-D4$"), ("sprinkler_30_45", r"sprinkler|SPR"), ("fs1_swing", r"FS1")]
+# The three pre-registered beat-4 versions (PLAN.md). A pair item without a recognised dials["pair_type"] counts as d4_two_hop.
+PRE_REGISTERED = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
 
 
-def pair_version(item: dict) -> str:
+def pair_version(item: dict) -> str | None:
+    if item.get("pair_role") not in ("open", "locked"):
+        return None
     declared = (item.get("dials") or {}).get("pair_type")
-    if declared:
-        return str(declared)
-    for name, pat in VERSION_PATTERNS:
-        if re.search(pat, item.get("pair_id") or "", re.IGNORECASE):
-            return name
-    return "other"
+    return declared if declared in PRE_REGISTERED else "d4_two_hop"
 
 
 def accuracy_table(rows: list[dict], items: dict[str, dict]) -> list[dict]:
@@ -75,6 +70,8 @@ def pick_beat4(pairs: dict) -> dict:
     """The rule from PLAN.md: the largest measured open-to-locked drop, and it must be at least 15 points."""
     best = None
     for version, conds in pairs.items():
+        if version not in PRE_REGISTERED:
+            continue
         for cond, v in conds.items():
             if best is None or v["drop_pp"] > best["drop_pp"]:
                 best = {"version": version, "condition": cond, "drop_pp": v["drop_pp"], "pairs": v["pairs"]}
@@ -101,18 +98,20 @@ def lock_guess_accuracy(items: list[dict]) -> dict:
     return {"available": True, "n": len(trapped), "correct": k, "acc": k / len(trapped), "wilson_lo": lo, "wilson_hi": hi}
 
 
-def proceed_rule(table: list[dict], lock: dict) -> dict:
-    """PASS if the better image setting scores 30 to 80% overall and the lock guess is at most 40%."""
+def proceed_rule(table: list[dict], lock: dict, complete: bool = True) -> dict:
+    """INCOMPLETE if the pilot did not finish. Otherwise PASS if the better image setting scores 30 to 80% overall and the lock guess is at most 40%."""
     overall = {t["condition"]: t["acc"] for t in table if t["family"] == "ALL" and t["condition"] in IMAGE_CONDITIONS}
     best = max(overall.values()) if overall else None
     acc_ok = best is not None and ACC_LOW <= best <= ACC_HIGH
-    if not lock["available"]:
+    if not complete:
+        verdict = "INCOMPLETE"
+    elif not lock["available"]:
         verdict = "FAIL" if not acc_ok and best is not None else "INCOMPLETE"
     else:
         verdict = "PASS" if acc_ok and lock["acc"] <= LOCK_MAX else "FAIL"
     return {"verdict": verdict, "best_image_acc": best, "model_accuracy_ok": acc_ok,
             "lock_guess_ok": (lock["acc"] <= LOCK_MAX) if lock["available"] else None,
-            "rule": "best image accuracy 30-80% and lock guess at most 40%"}
+            "complete": complete, "rule": "best image accuracy 30-80% and lock guess at most 40%"}
 
 
 def render_md(rep: dict) -> str:

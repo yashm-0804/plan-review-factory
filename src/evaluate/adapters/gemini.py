@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import sys
 
 from PIL import Image
 
@@ -26,6 +27,7 @@ MAX_EDGE_PX = 1344
 # Gemini 3-family models have no "thinking off": the lowest level is MINIMAL ("near-off"). "on" = HIGH.
 THINKING_LEVELS = {"off": "MINIMAL", "on": "HIGH"}
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{20,}")
+IMAGE_TOKENS_EXPECTED = 2240  # ULTRA_HIGH per image, docs/media-resolution (checked 2026-11-28)
 SAFETY_REASONS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY", "RECITATION"}
 
 
@@ -48,10 +50,14 @@ def check_image(png: bytes, max_edge: int) -> None:
 def map_error(exc: Exception) -> AdapterError:
     code = getattr(exc, "code", None)
     msg = redact(getattr(exc, "message", None) or exc)
+    status = redact(getattr(exc, "status", None) or "")
     if isinstance(code, int):
-        if code in (400, 401, 403) and ("API key" in msg or "API_KEY" in msg or code in (401, 403)):
+        keyish = "API key" in msg or "API_KEY" in msg
+        if code == 401 or (code in (400, 403) and keyish):
             return AdapterError(401 if code != 403 else 403, KEY_HELP)
-        return AdapterError(code, f"Gemini error {code}: {msg[:300]}")
+        if code == 403:  # permission or region, not a bad key: show Google's own words
+            return AdapterError(403, f"Gemini denied access (403 {status}): {msg[:300]}. Check model access and region for this key.")
+        return AdapterError(code, f"Gemini error {code} {status}: {msg[:300]}")
     return AdapterError(None, f"Gemini connection problem ({type(exc).__name__}): {msg[:200]}")
 
 
@@ -61,6 +67,7 @@ class GeminiAdapter(Adapter):
     def __init__(self, model_id: str, client=None):
         super().__init__(model_id)
         self._client = client
+        self._checked_tokens = False
 
     def client(self):
         if self._client is None:
@@ -89,18 +96,29 @@ class GeminiAdapter(Adapter):
             thinking_config=types.ThinkingConfig(thinking_level=level))
         return [types.Content(role="user", parts=parts)], config
 
+    def check_media_resolution(self, request: Request, in_tokens: int) -> None:
+        """After the first image call, warn (never stop) if the prompt is far smaller than ULTRA_HIGH implies."""
+        if request.image_png_bytes is None or self._checked_tokens:
+            return
+        self._checked_tokens = True
+        if in_tokens < 0.6 * IMAGE_TOKENS_EXPECTED:
+            print(f"WARNING: the first image call used only {in_tokens} prompt tokens; about {IMAGE_TOKENS_EXPECTED} are expected at "
+                  "ULTRA_HIGH media resolution. The setting may have been ignored and the image downscaled. Check before trusting results.",
+                  file=sys.stderr)
+
     def answer(self, request: Request) -> Reply:
         contents, config = self.build(request)
         client = self.client()
         try:
             resp = client.models.generate_content(model=self.model_id, contents=contents, config=config)
-        except AdapterError:
-            raise
         except Exception as exc:  # SDK errors, timeouts, dropped connections
             raise map_error(exc) from None
         u = resp.usage_metadata
-        usage = {"in_tokens": int(getattr(u, "prompt_token_count", 0) or 0),
-                 "out_tokens": int((getattr(u, "response_token_count", 0) or 0) + (getattr(u, "thoughts_token_count", 0) or 0))}
+        reply_tokens = int(getattr(u, "candidates_token_count", 0) or 0)
+        thought_tokens = int(getattr(u, "thoughts_token_count", 0) or 0)
+        usage = {"in_tokens": int(getattr(u, "prompt_token_count", 0) or 0), "out_tokens": reply_tokens + thought_tokens,
+                 "reply_tokens": reply_tokens, "thought_tokens": thought_tokens}
+        self.check_media_resolution(request, usage["in_tokens"])
         status = "ok"
         block = getattr(resp.prompt_feedback, "block_reason", None)
         cands = resp.candidates or []

@@ -27,10 +27,12 @@ class Obj:
 
 
 def ok_response(text="ANSWER: B", finish="STOP", thoughts=40):
-    part = Obj(text=text, thought=False)
-    cand = Obj(finish_reason=Obj(name=finish), content=Obj(parts=[Obj(text="hidden thinking", thought=True), part]))
-    return Obj(candidates=[cand], prompt_feedback=None,
-               usage_metadata=Obj(prompt_token_count=2300, response_token_count=5, thoughts_token_count=thoughts))
+    """Built from the real google-genai 3.6.1 types, so a wrong field name in the adapter fails."""
+    from google.genai import types
+    cand = types.Candidate(finish_reason=finish, content=types.Content(role="model", parts=[
+        types.Part(text="hidden thinking", thought=True), types.Part(text=text)]))
+    return types.GenerateContentResponse(candidates=[cand], usage_metadata=types.GenerateContentResponseUsageMetadata(
+        prompt_token_count=2300, candidates_token_count=5, thoughts_token_count=thoughts))
 
 
 class FakeClient:
@@ -62,7 +64,7 @@ def test_request_shape_image_text_and_thinking():
     assert config.system_instruction == "sys prompt" and config.temperature == 0
     assert config.thinking_config.thinking_level.name == "MINIMAL"
     assert (reply.text, reply.raw_status) == ("ANSWER: B", "ok")  # thought parts are dropped
-    assert reply.usage == {"in_tokens": 2300, "out_tokens": 45}  # thinking tokens are billed as output
+    assert reply.usage == {"in_tokens": 2300, "out_tokens": 45, "reply_tokens": 5, "thought_tokens": 40}  # thinking is billed as output
 
 
 def test_thinking_on_and_no_image():
@@ -161,3 +163,63 @@ def test_models_toml_gemini_entry_is_valid():
     cfg = load_models()["gemini/gemini-3.6-flash"]
     assert cfg.adapter == "gemini" and cfg.api_key_env == "GEMINI_API_KEY" and cfg.rpm and cfg.rpm <= 10
     assert cfg.price_in_per_m == 0 and cfg.thinking == "off"
+
+
+def real_client(handler):
+    """The real google-genai client talking to a stub HTTP transport (no network, fake key)."""
+    import httpx2
+    from google import genai
+    from google.genai import types
+    http = httpx2.Client(transport=httpx2.MockTransport(handler))
+    return genai.Client(api_key="fake-key-for-tests", http_options=types.HttpOptions(httpx_client=http))
+
+
+def test_real_sdk_client_wire_format_and_usage_fields():
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        seen["url"] = str(request.url)
+        return httpx2.Response(200, json={"candidates": [{"content": {"role": "model", "parts": [{"text": "ANSWER: C"}]}, "finishReason": "STOP"}],
+                                          "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 3, "thoughtsTokenCount": 7}})
+    import httpx2
+    reply = GeminiAdapter("gemini-x", real_client(handler)).answer(req("on"))
+    assert reply.text == "ANSWER: C" and reply.usage == {"in_tokens": 10, "out_tokens": 10, "reply_tokens": 3, "thought_tokens": 7}
+    body = json.dumps(seen["body"])
+    assert "inlineData" in body and "image/png" in body and "HIGH" in body and "ULTRA_HIGH" in body and "Question text" in body
+    assert "fake-key-for-tests" not in seen["url"]
+
+
+def test_real_sdk_403_permission_denied_is_not_called_a_key_problem():
+    import httpx2
+
+    def handler(request):
+        return httpx2.Response(403, json={"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "Model not available in your region."}})
+    with pytest.raises(AdapterError) as e:
+        GeminiAdapter("m", real_client(handler)).answer(req())
+    msg = str(e.value)
+    assert e.value.status == 403 and "PERMISSION_DENIED" in msg and "region" in msg and "GEMINI_API_KEY missing" not in msg and not is_retryable(e.value)
+
+
+def test_403_that_is_a_key_problem_keeps_plain_message():
+    with pytest.raises(AdapterError) as e:
+        GeminiAdapter("m", FakeClient(error=SdkErr(403, "API key not valid"))).answer(req())
+    assert "put it in .env" in str(e.value)
+
+
+def test_media_resolution_warning_once_when_image_tokens_too_low(capsys):
+    low = ok_response()
+    low.usage_metadata.prompt_token_count = 300
+    ad = GeminiAdapter("m", FakeClient(low))
+    ad.answer(req())
+    ad.answer(req())
+    err = capsys.readouterr().err
+    assert err.count("WARNING") == 1 and "media resolution" in err.lower().replace("ULTRA_HIGH media resolution", "media resolution")
+    GeminiAdapter("m", FakeClient()).answer(req())
+    assert "WARNING" not in capsys.readouterr().err  # 2300 tokens is fine
+
+
+def test_temperature_comes_from_params():
+    client = FakeClient()
+    GeminiAdapter("m", client).answer(req(temperature=0.7))
+    assert client.calls[0][2].temperature == 0.7

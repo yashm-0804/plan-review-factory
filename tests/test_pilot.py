@@ -75,8 +75,10 @@ def test_pair_drop_beat4_rule_and_flips():
     assert pairs["d4_two_hop"]["image_think_on"]["drop_pp"] == 0.0 and pairs["d4_two_hop"]["image_think_on"]["flipped"] == []
     pick = pick_beat4(pairs)
     assert pick["chosen"] == "d4_two_hop" and pick["best"]["condition"] == "image_think_off"
-    small = {"x": {"image_think_off": {"drop_pp": 10.0, "pairs": 5}}}
+    small = {"d4_two_hop": {"image_think_off": {"drop_pp": 10.0, "pairs": 5}}}
     assert pick_beat4(small)["chosen"] is None and "below" in pick_beat4(small)["reason"]
+    unregistered = {"other": {"image_think_off": {"drop_pp": 90.0, "pairs": 5}}}  # only the three pre-registered versions may win
+    assert pick_beat4(unregistered)["chosen"] is None
     assert pick_beat4({})["chosen"] is None
 
 
@@ -173,3 +175,36 @@ def test_markdown_mentions_candidates_and_rule():
            "beat4": {"chosen": "d4_two_hop", "reason": "ok"}, "proceed": {"verdict": "PASS", "rule": "r", "best_image_acc": 0.5}}
     md = render_md(rep)
     assert "PAIR-1-D4" in md and "Beat-4 rule" in md and "PASS" in md
+
+
+def test_pair_version_defaults_and_exclusions():
+    from evaluate.pilot_report import pair_version
+    base = {"pair_role": "open", "dials": {}}
+    assert pair_version(base) == "d4_two_hop"
+    assert pair_version({**base, "dials": {"pair_type": "sprinkler_30_45"}}) == "sprinkler_30_45"
+    assert pair_version({**base, "dials": {"pair_type": "made_up"}}) == "d4_two_hop"
+    assert pair_version({"pair_role": None, "dials": {"pair_type": "fs1_swing"}}) is None
+
+
+def test_incomplete_pilot_is_never_pass():
+    items = select_pilot(pool())
+    by_id = {i["item_id"]: i for i in items}
+    table = accuracy_table(rows_for(items, lambda i: i["item_id"][-1] in "01234", "image_think_off"), by_id)
+    good_lock = {"available": True, "acc": 0.2}
+    assert proceed_rule(table, good_lock, complete=True)["verdict"] == "PASS"
+    assert proceed_rule(table, good_lock, complete=False)["verdict"] == "INCOMPLETE"
+
+
+def test_stopped_stage_stops_the_pilot_and_printed_line_matches(tmp_path, capsys):
+    from evaluate.adapters.fake import FakeAdapter
+    from evaluate.pilot import build_parser, run_pilot
+    from evaluate.config import load_models
+    run, cache = make_run_dir(tmp_path), tmp_path / "cache"
+    args = build_parser().parse_args(["--run-dir", str(run), "--cache-dir", str(cache), "--model", "fake/fake-1", "--mode", "record"])
+    items = select_pilot([json.loads(x) for x in (run / "tasks.jsonl").read_text().splitlines()])
+    always_403 = FakeAdapter("fake-1", script=[403] * 500)
+    rep = run_pilot(args, items, load_models()["fake/fake-1"], adapters={"fake/fake-1": always_403})
+    assert not rep["complete"] and rep["proceed"]["verdict"] == "INCOMPLETE"
+    assert len(rep["stops"]) == 1 and "think_off" in rep["stops"][0] and "not started" in rep["stops"][0]
+    assert always_403.calls <= 10  # the second stage never ran
+    assert not (run / "results" / "pilot" / "think_on").exists()

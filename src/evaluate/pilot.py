@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import json
 import os
 import sys
 from pathlib import Path
@@ -42,8 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def read_rows(path: Path) -> list[dict]:
-    import json
     return [json.loads(x) for x in path.read_text(encoding="ascii").splitlines() if x.strip()] if path.exists() else []
+
+
+def read_stage(args, label: str, rows: list) -> None:
+    for r in read_rows(args.run_dir / "results" / args.eval_id / label / "responses.jsonl"):
+        rows.append({**r, "condition": LABELS[(label, r["condition"])]})
 
 
 def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None) -> dict:
@@ -55,21 +60,23 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None) -> dic
         if left <= 0:
             stops.append(f"{label}: not started, the {args.max_calls}-call limit was already used")
             complete = False
-            continue
+            break
         s = run_eval(args.run_dir, items, [c], conds, args.mode, left, max(0.0, args.max_cost_usd - cost), args.cache_dir,
                      allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters)
         calls, cost = calls + s.calls, cost + s.est_cost_usd
         if s.stop_reason or s.failed or s.skipped:
             complete = False
-            stops.append(f"{label}: {scrub(s.stop_reason or '')} failed={len(s.failed)} skipped={s.skipped}".strip())
-        for r in read_rows(args.run_dir / "results" / args.eval_id / label / "responses.jsonl"):
-            rows.append({**r, "condition": LABELS[(label, r["condition"])]})
+            why = scrub(s.stop_reason or (s.failed[0][1] if s.failed else "some requests were not answered"))
+            stops.append(f"stage {label} stopped: {why} (failed={len(s.failed)}, skipped={s.skipped}); later stages were not started")
+            read_stage(args, label, rows)
+            break
+        read_stage(args, label, rows)
     by_id = {i["item_id"]: i for i in items}
     table = accuracy_table(rows, by_id)
     lock, pairs = lock_guess_accuracy(items), pair_analysis(rows, by_id)
     return {"schema_version": 1, "model": args.model, "mode": args.mode, "n_items": len(items), "calls": calls, "est_cost_usd": cost,
             "complete": complete, "stops": stops, "accuracy": table, "lock_guess": lock, "pairs": pairs, "beat4": pick_beat4(pairs),
-            "proceed": proceed_rule(table, lock), "item_ids": sorted(by_id)}
+            "proceed": proceed_rule(table, lock, complete), "item_ids": sorted(by_id)}
 
 
 def main(argv: list[str] | None = None) -> int:
