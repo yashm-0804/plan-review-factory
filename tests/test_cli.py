@@ -14,7 +14,7 @@ def test_help_lists_every_stage(capsys):
 
 
 def test_unbuilt_stage_says_so_honestly(capsys):
-    assert main(["validate"]) == 2
+    assert main(["faults"]) == 2
     assert "not built yet" in capsys.readouterr().out
 
 
@@ -24,3 +24,11 @@ def test_prf_runs_as_a_module():
     )
     assert result.returncode == 0
     assert "Plan Review Factory" in result.stdout
+
+
+def test_evaluate_passes_its_arguments_through(monkeypatch):
+    import evaluate.cli
+    seen = []
+    monkeypatch.setattr(evaluate.cli, "main", lambda argv=None: seen.append(argv) or 0)
+    assert main(["evaluate", "--run-dir", "x", "--model", "fake"]) == 0
+    assert seen == [["--run-dir", "x", "--model", "fake"]]

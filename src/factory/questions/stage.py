@@ -1,0 +1,118 @@
+"""The question stage of `prf generate`: candidates, gates, answer letters, links, and the files.
+
+What this does: builds every plan's candidate questions, runs the GATE-1 gates, assigns balanced answer letters, links F2 items to F1 probes, and writes the item files.
+What it reads: the plans the pipeline just made (scene, legibility, labels, pixel hash) and the settings.
+What it writes: items/<id>.json and .checker_in.json, tasks.jsonl and rejected.jsonl under the run folder; returns a summary for run.json.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from factory import jsonio
+from factory.config import Config
+from factory.gates.items import PlanCtx, balance_report, run_gates
+from factory.questions import lockguess
+from factory.gates import shortcuts
+from factory.questions.build import LETTERS, assign_letters, checker_in, group_key, link_probes, plan_candidates, to_item
+from factory.questions.candidate import ALL_CLEAR, Candidate
+
+
+def placeholder(status: str) -> dict[str, Any]:
+    """The checker block of an item the checker has not judged: status "not_run" (generate) or "unavailable" (validate)."""
+    return {"status": status, "answer_value": None, "agree": None, "coverage": "none"}
+
+
+def jsonl_line(obj: Any) -> str:
+    return json.dumps(obj, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(("".join(jsonl_line(r) + "\n" for r in sorted(rows, key=lambda r: r["item_id"]))).encode("ascii"))
+
+
+def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str, Any] | None]]) -> dict[str, Any]:
+    """plans: (context, pair info or None) for every plan, variants included."""
+    q = cfg.questions
+    ctx_of = {ctx.scene.plan.plan_id: ctx for ctx, _ in plans}
+    cands: list[Candidate] = [c for ctx, pair in plans for c in plan_candidates(ctx.scene, cfg, pair)]
+    kept: list[Candidate] = []
+    gates_of: dict[str, dict[str, str]] = {}
+    rejected: list[tuple[Candidate, dict[str, str], list[str]]] = []
+    for c in cands:
+        gates, reasons = run_gates(c, ctx_of[c.plan_id], q)
+        gates_of[c.item_id] = gates
+        (rejected.append((c, gates, reasons)) if reasons else kept.append(c))
+    kept = _trim_shortcuts(kept, rejected, gates_of, q)
+    letters = assign_letters(kept, cfg.seed)
+    bal = balance_report({k: [letters[c.item_id] for c in kept if group_key(c) == k] for k in sorted({group_key(c) for c in kept})}, q)
+    for c in [c for c in kept if not bal[group_key(c)]["pass"]]:  # a lopsided group is thrown out whole
+        gates_of[c.item_id]["balance"] = "fail"
+        rejected.append((c, gates_of[c.item_id], ["balance: answer letters are not spread evenly"]))
+    kept = [c for c in kept if bal[group_key(c)]["pass"]]
+    kept = _complete_pairs(kept)
+    probes = link_probes(kept)
+    items = [to_item(c, letters[c.item_id], ctx_of[c.plan_id], cfg,
+                     {"gates": gates_of[c.item_id], "checker": placeholder("not_run"), "status": "kept"}, probes.get(c.item_id, []))
+             for c in kept]
+    rej = []
+    for c, gates, reasons in rejected:
+        rej.append(to_item(c, LETTERS[0], ctx_of[c.plan_id], cfg, {"gates": gates, "checker": placeholder("not_run"), "status": "rejected",
+                                                                  "reasons": reasons}, []))
+    for it in items:
+        jsonio.write_json(run_dir / "items" / f"{it['item_id']}.json", it)
+        jsonio.write_json(run_dir / "items" / f"{it['item_id']}.checker_in.json", checker_in(it))
+    write_jsonl(run_dir / "tasks.jsonl", items)
+    write_jsonl(run_dir / "rejected.jsonl", rej)
+    return summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
+
+
+def _trim_shortcuts(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]], q: Any) -> list[Candidate]:
+    """Where "pick the lowest ID" or "most shared digits" still beats chance (door numbers follow room numbers, and way-out
+    options are only the room's own doors), drop the items that cause it until the options-only gate has room to spare.
+    The paired f2_trapped items are never dropped."""
+    gone: set[str] = set()
+    for qt in sorted({c.qtype for c in kept} - {"f2_trapped"}):
+        grp = sorted((c for c in kept if c.qtype == qt), key=lambda c: c.item_id)
+        chance = sum(1 / len(c.values) for c in grp) / len(grp)  # option counts barely change as items are dropped
+        for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance, q.shortcut_margin - 0.03):
+            gone.add(grp[i].item_id)
+            rejected.append((grp[i], gates_of[grp[i].item_id], ["shortcut: dropped to keep options-only guesses near chance"]))
+    return [c for c in kept if c.item_id not in gone]
+
+
+def _complete_pairs(kept: list[Candidate]) -> list[Candidate]:
+    """A minimal pair needs a kept item in both roles; otherwise its items lose the pair fields."""
+    roles: dict[str, set[str]] = {}
+    for c in kept:
+        if c.pair_id and c.pair_role:
+            roles.setdefault(c.pair_id, set()).add(c.pair_role)
+    for c in kept:
+        if c.pair_id and roles.get(c.pair_id) != {"open", "locked"}:
+            c.pair_id = c.pair_role = None
+    return kept
+
+
+def summarise(items: list[dict[str, Any]], rej: list[dict[str, Any]], bal: dict[str, Any], shortcuts: dict[str, Any],
+              scene_of: dict[str, Any]) -> dict[str, Any]:
+    f2t = [it for it in items if it["qtype"] == "f2_trapped"]
+    guesses = [(lockguess.guess_value(scene_of[it["item_id"]]), it["answer_value"]) for it in f2t]
+    hard_only = [(g, a) for (g, a), it in zip(guesses, f2t, strict=True) if it["pair_role"] != "open"]
+    reasons = Counter(r.split(":")[0] for it in rej for r in it["validation"]["reasons"])
+    return {
+        "items_by_qtype": dict(sorted(Counter(it["qtype"] for it in items).items())),
+        "items_by_archetype": dict(sorted(Counter(it["dials"]["archetype"] for it in items).items())),
+        "items_by_family": dict(sorted(Counter(it["family"] for it in items).items())),
+        "pairs": len({it["pair_id"] for it in items if it["pair_id"]}),
+        "pair_items_by_role": dict(sorted(Counter(it["pair_role"] for it in items if it["pair_role"]).items())),
+        "lock_guess_f2_trapped": lockguess.accuracy(guesses) | {"excluding_open_pair_variants": lockguess.accuracy(hard_only)},
+        "answer_letters": {qt: b["counts"] for qt, b in bal.items()},
+        "balance_pass": all(b["pass"] for b in bal.values()),
+        "all_clear_rate_f2_trapped": round(sum(it["answer_value"] == ALL_CLEAR for it in f2t) / len(f2t), 4) if f2t else None,
+        "rejected": len(rej), "rejected_by_reason": dict(sorted(reasons.items())),
+        "options_only_heuristics": shortcuts,
+    }

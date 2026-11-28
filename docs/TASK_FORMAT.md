@@ -19,7 +19,7 @@ One file per question. `tasks.jsonl` holds the same objects, one per line, sorte
 | `tag` | str | `"derived"` | `read` or `derived` |
 | `question` | str | `"With the locked doors as drawn, which rooms can no longer reach an exit?"` | The exact text shown to models and humans |
 | `targets` | object | `{"room": "R5"}` | The printed IDs named in the question (keys: `room`, `door`, `space_a`, `space_b`), or `{}` |
-| `options` | list | `[{"letter":"A","value":["R10","R11"]}, {"letter":"B","value":"ALL CLEAR"}]` | 4 options lettered A to D. `value` is one ID string, a sorted list of IDs, or `"ALL CLEAR"` |
+| `options` | list | `[{"letter":"A","value":["R10","R11"]}, {"letter":"B","value":"ALL CLEAR"}]` | 2 to 4 options lettered from A (`f1_swing` has 2, `f2_way_out` has 2 to 4: only the named room's doors; the rest have 4). `value` is one ID string, a sorted list of IDs, or `"ALL CLEAR"` |
 | `answer_letter` | str | `"A"` | |
 | `answer_value` | str or list | `["R10","R11"]` | The same value as the correct option |
 | `answer_type` | str | `"id_set"` | `id`, `id_set` or `all_clear` |
@@ -67,9 +67,15 @@ How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. I
 "validation": {
   "gates": {"legibility": "pass", "margin": "pass", "unique": "pass", "balance": "pass", "downscale_65": "pass"},
   "checker": {"answer_value": ["R10","R11"], "status": "ok", "agree": true, "coverage": "full"},
-  "status": "kept"            // or "rejected" (then the item also goes to rejected.jsonl with the reasons)
+  "status": "kept"            // or "rejected" (then the item also goes to rejected.jsonl, with "reasons": [...] added here)
 }
 ```
+
+- A gate that does not apply to a question type (for example `margin` on F1) records `"pass"`.
+- `downscale_65` is a **resolution test**, not a legibility measure: `prf validate` shrinks the image to 65%, stretches it back to full size, and has the checker re-read it. It is `"not_run"` until then, `"pass"` if the checker still gives our answer, and `"fail"` if its answer is missing, unsure or different; such an item is kept and tagged fragile (`dials.fragile: true`). Fragile means the checker failed at that resolution; it says nothing about whether a model or a person can read the sheet. It stays `"not_run"` for question types the checker does not cover.
+- `checker.status` is the checker's own (`ok`, `unsure`, `unsupported`) or, written by the factory, `not_run` (generate has run, validate has not) or `unavailable` (validate could not run the checker). `agree` is `true` or `false` for `ok` and `unsure` (`unsure` counts as disagreement), and `null` otherwise.
+- The checker's `answer_value` is compared with the item's directly; a single ID equals a one-element list. For `f1_locked` the checker returns one door ID, scoped by `targets.room` when present.
+- Extra `dials` keys the factory writes: `chance` (1 / number of options), `trap_kind` and `lock_guess_right` (F2 trapped), `way_out_margin` and `viable_doors` (way out), `fragile`. Dials and explanations are for reports and are never shown to models.
 
 ## 5. Model responses: `results/<eval_id>/responses.jsonl`
 

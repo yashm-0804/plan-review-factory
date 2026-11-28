@@ -31,7 +31,7 @@ def test_agrees_with_scene_data(run_dir):
 
 def test_picture_change_changes_the_answer(run_dir):
     """Paint every lock bar white (no scene change): the checker must stop reporting those doors as locked."""
-    for pdir in sorted((run_dir / "plans").iterdir(), key=lambda p: int(p.name[1:])):
+    for pdir in sorted((run_dir / "plans").iterdir(), key=lambda p: (int(p.name[1:5]), p.name)):
         scene = json.loads((pdir / "scene.json").read_text())
         locked = [d["id"] for d in scene["doors"] if d["locked"]]
         if len(locked) != 1:
@@ -99,7 +99,7 @@ def test_clean_directory_run_matches_scene(run_dir, tmp_path):
     import shutil
     expected = {}
     for pdir in sorted((p for p in (run_dir / "plans").iterdir() if (p / "scene.json").exists()),
-                       key=lambda p: int(p.name[1:]))[:4]:
+                       key=lambda p: (int(p.name[1:5]), p.name))[:4]:
         scene = json.loads((pdir / "scene.json").read_text())
         (tmp_path / "plans" / pdir.name).mkdir(parents=True)
         shutil.copy(pdir / "plan.png", tmp_path / "plans" / pdir.name / "plan.png")
