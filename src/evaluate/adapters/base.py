@@ -28,8 +28,9 @@ class Reply:
 class AdapterError(Exception):
     """A failed call. status is the HTTP code, or None for a timeout or dropped connection."""
 
-    def __init__(self, status: int | None, message: str, retry_after: float | None = None):
+    def __init__(self, status: int | None, message: str, retry_after: float | None = None, quota_exhausted: bool = False):
         super().__init__(message)
+        self.quota_exhausted = quota_exhausted  # a daily quota: never retry, and stop the whole run
         self.status = status
         self.retry_after = retry_after
 
@@ -38,6 +39,8 @@ RETRYABLE = {408, 409, 429}
 
 
 def is_retryable(err: AdapterError) -> bool:
+    if err.quota_exhausted:
+        return False
     return err.status is None or err.status in RETRYABLE or err.status >= 500
 
 

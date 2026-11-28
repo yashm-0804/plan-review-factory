@@ -161,8 +161,8 @@ def test_key_never_in_error_reply_or_cache(monkeypatch, tmp_path):
 
 def test_models_toml_gemini_entry_is_valid():
     cfg = load_models()["gemini/gemini-3.6-flash"]
-    assert cfg.adapter == "gemini" and cfg.api_key_env == "GEMINI_API_KEY" and cfg.rpm and cfg.rpm <= 10
-    assert cfg.price_in_per_m == 0 and cfg.thinking == "off"
+    assert cfg.adapter == "gemini" and cfg.api_key_env == "GEMINI_API_KEY" and cfg.rpm == 60 and cfg.max_concurrency == 4
+    assert (cfg.price_in_per_m, cfg.price_out_per_m) == (1.50, 7.50) and cfg.thinking == "off"
 
 
 def real_client(handler):
@@ -223,3 +223,38 @@ def test_temperature_comes_from_params():
     client = FakeClient()
     GeminiAdapter("m", client).answer(req(temperature=0.7))
     assert client.calls[0][2].temperature == 0.7
+
+
+class QuotaErr(Exception):
+    """Mock of the SDK's 429 RESOURCE_EXHAUSTED error (shape seen on 2026-11-28; no live call)."""
+
+    code, status = 429, "RESOURCE_EXHAUSTED"
+    message = "You exceeded your current quota."
+    details = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [
+            {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "56000s"}]}}
+
+
+def test_daily_quota_429_is_not_retryable_and_stops_the_run():
+    with pytest.raises(AdapterError) as e:
+        GeminiAdapter("gem-x", FakeClient(error=QuotaErr())).answer(req())
+    assert not is_retryable(e.value)
+    assert str(e.value) == ("Gemini daily quota exhausted for gem-x (limit 20/day); resets in about 16h. "
+                            "Enable billing or use another model.")
+
+
+def test_daily_quota_stops_the_runner_at_once(tmp_path):
+    from evaluate.resilience import Budget, FatalCallError, call_with_retry
+
+    adapter = GeminiAdapter("gem-x", FakeClient(error=QuotaErr()))
+    with pytest.raises(FatalCallError) as e:
+        call_with_retry(adapter, req(), Budget(50, 5.0), 0, 0, None, sleep=lambda s: None)
+    assert e.value.stop_run and "daily quota exhausted" in str(e.value) and len(adapter._client.calls) == 1
+
+
+def test_per_minute_429_stays_retryable():
+    class Minute(QuotaErr):
+        details = {"error": {"details": [{"@type": "x.QuotaFailure", "violations": [{"quotaId": "GenerateRequestsPerMinute", "quotaValue": "5"}]},
+                                         {"@type": "x.RetryInfo", "retryDelay": "20s"}]}}
+    assert is_retryable(map_error(Minute()))

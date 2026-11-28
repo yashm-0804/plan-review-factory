@@ -190,7 +190,7 @@ def test_cli_end_to_end_and_refusal_counted(tmp_path, capsys):
     assert main(args + ["--mode", "replay", "--conditions", "image,no_image"]) == 3
     scores = json.loads((run / "results/eval/scores.json").read_text())
     assert sum(r["refusal_n"] for r in scores["rows"]) == 1
-    assert main(args + ["--conditions", "wrong_image"]) == 2
+    assert main(args + ["--conditions", "bogus"]) == 2
 
 
 def test_duplicate_requests_are_sent_once_and_score_identically(tmp_path):

@@ -73,10 +73,6 @@ def test_wrong_image_selection_is_deterministic_and_different(tmp_path):
         assert o["image_pixel_sha256"] != it["image_pixel_sha256"] and o["plan_id"] != it["plan_id"]
         assert o["dials"]["archetype"] == it["dials"]["archetype"]  # same archetype preferred
         assert choose_wrong_image(it, list(reversed(items)))["plan_id"] == o["plan_id"]
-    first = items[0]  # nearest rooms in the same archetype is the next plan, unless its answer matches
-    twin_same = next(o for o in items if o["plan_id"] == "P0001" and o["qtype"] == first["qtype"])
-    other = choose_wrong_image(first, items)
-    assert other["plan_id"] != "P0001" or twin_same["answer_value"] != first["answer_value"]
 
 
 def test_wrong_image_skips_plans_with_the_same_answer():

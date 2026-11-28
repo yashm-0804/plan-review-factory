@@ -202,7 +202,7 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
                 with lock:
                     summary.failed.append((job.key, f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}"))
                     state["consec"] += 1
-                    if "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
+                    if e.stop_run or "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
                         summary.stop_reason = summary.stop_reason or f"Stopped: {e}"
                         stop.set()
                 return
