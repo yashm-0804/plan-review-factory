@@ -116,4 +116,4 @@ One section per part of the factory, written for the team so that at least two o
 
 **How.** A random generator seeded with the given seed picks the noise and the tilt, so the same picture and seed always give the same bytes. `strength` from 0 to 1 scales every effect (strength 1: blur radius 1.0 px, noise 8 grey levels, tilt 1 degree, contrast down 12%). The tilt turns the page about its centre with white filling the corners. The result is a 1344 by 896 RGB picture with no metadata.
 
-**Reads and writes.** Reads a PNG path or an image; returns an image (and `save_degraded` writes a PNG with no metadata). `scripts/degrade_agreement.py` measures whether the independent checker still agrees with the scene on scanned copies.
+**Reads and writes.** Reads a PNG path or an image; returns an image (and `save_degraded` writes a PNG with no metadata). `tests/degrade_agreement.py` measures whether the independent checker still agrees with the scene on scanned copies.
