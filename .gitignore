@@ -23,3 +23,16 @@ data/
 
 # OS clutter
 .DS_Store
+
+# Live-call caches stay local. Only the curated replay cache under samples/ is committed.
+/cache/
+**/cache/*.live.json
+.cache/
+
+# Model files (RapidOCR ships its own inside its package; never commit copies)
+*.onnx
+
+# Logs, notebooks, raw HTTP dumps
+*.log
+.ipynb_checkpoints/
+http_dumps/

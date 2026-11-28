@@ -8,3 +8,8 @@ repos:
         entry: gitleaks git --pre-commit --staged --redact --verbose
         language: system
         pass_filenames: false
+      - id: blocked-files
+        name: blocked files (.env, pdf, onnx, over 5 MB)
+        entry: python3 scripts/security_blocked_files.py
+        language: system
+        pass_filenames: false
