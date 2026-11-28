@@ -63,3 +63,31 @@ def test_missing_and_extra_files_and_lock_change(tmp_path):
 
 def test_no_manifest_fails(tmp_path):
     assert main(["verify", "--run-dir", str(tmp_path)]) == 1
+
+
+def test_bare_verify_checks_recorded_config(tmp_path, monkeypatch):
+    run = make_run(tmp_path)
+    cfg = tmp_path / "cfg.toml"
+    cfg.write_text("seed = 1")
+    write_manifest(run, config_path=cfg)
+    assert verify_manifest(run) == []
+    cfg.write_text("seed = 2")
+    assert verify_manifest(run) == ["CHANGED  config_sha256"]
+    assert main(["verify", "--run-dir", str(run)]) == 1
+
+
+def test_bare_verify_uses_cwd_uv_lock(tmp_path, monkeypatch):
+    run = make_run(tmp_path)
+    (tmp_path / "uv.lock").write_text("a")
+    monkeypatch.chdir(tmp_path)
+    write_manifest(run, lock_path=tmp_path / "uv.lock")
+    assert verify_manifest(run) == []
+    (tmp_path / "uv.lock").write_text("b")
+    assert verify_manifest(run) == ["CHANGED  uv_lock_sha256"]
+
+
+def test_corrupt_png_reports_changed_not_traceback(tmp_path):
+    run = make_run(tmp_path)
+    write_manifest(run)
+    (run / "plans" / "p1" / "plan.png").write_bytes(b"not a png")
+    assert verify_manifest(run) == ["CHANGED  plans/p1/plan.png"]

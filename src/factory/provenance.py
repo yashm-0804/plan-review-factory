@@ -32,9 +32,12 @@ def sha256_file(path: Path) -> str:
     """Byte hash of a file, or for a PNG the hash of its decoded pixels (so re-encoding does not matter)."""
     data = path.read_bytes()
     if path.suffix.lower() == ".png":
-        with Image.open(io.BytesIO(data)) as im:
-            im = im.convert("RGBA")
-            return sha256_bytes(f"{im.size[0]}x{im.size[1]}:".encode() + im.tobytes())
+        try:
+            with Image.open(io.BytesIO(data)) as im:
+                im = im.convert("RGBA")
+                return sha256_bytes(f"{im.size[0]}x{im.size[1]}:".encode() + im.tobytes())
+        except Exception:  # a corrupt PNG must read as "changed", not crash: fall back to a marked byte hash
+            return "unreadable-png:" + sha256_bytes(data)
     return sha256_bytes(data)
 
 
@@ -62,6 +65,7 @@ def build_manifest(run_dir: Path, config_path: Path | None = None, lock_path: Pa
         counts[ext] = counts.get(ext, 0) + 1
     return {
         "format": 1,
+        "config_path": str(config_path) if config_path else None,
         "config_sha256": sha256_file(config_path) if config_path and Path(config_path).is_file() else None,
         "uv_lock_sha256": sha256_file(lock_path) if lock_path and Path(lock_path).is_file() else None,
         "python": platform.python_version(),
@@ -85,6 +89,10 @@ def verify_manifest(run_dir: Path, config_path: Path | None = None, lock_path: P
     if not mpath.is_file():
         return [f"no {MANIFEST_NAME} in {run_dir}"]
     recorded = json.loads(mpath.read_text(encoding="utf-8"))
+    if config_path is None and recorded.get("config_path"):
+        config_path = Path(recorded["config_path"])
+    if lock_path is None and recorded.get("uv_lock_sha256"):
+        lock_path = _default_lock()
     now = build_manifest(run_dir, config_path, lock_path)
     problems: list[str] = []
     rec_files, now_files = recorded.get("files", {}), now["files"]
@@ -96,8 +104,8 @@ def verify_manifest(run_dir: Path, config_path: Path | None = None, lock_path: P
         elif rec_files[rel] != now_files[rel]:
             problems.append(f"CHANGED  {rel}")
     for key, given in (("config_sha256", config_path), ("uv_lock_sha256", lock_path)):
-        if given and recorded.get(key) != now[key]:
-            problems.append(f"CHANGED  {key}")
+        if recorded.get(key) is not None and recorded.get(key) != now[key]:
+            problems.append(f"CHANGED  {key}" if given else f"MISSING  {key} (file to compare not found)")
     return problems
 
 
@@ -119,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "write":
         print(f"wrote {write_manifest(args.run_dir, args.config, lock)}")
         return 0
-    problems = verify_manifest(args.run_dir, args.config, lock if args.lock else None)
+    problems = verify_manifest(args.run_dir, args.config, args.lock)
     if problems:
         print("VERIFY FAILED:", file=sys.stderr)
         for line in problems:

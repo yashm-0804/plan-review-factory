@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Pre-publication security check: gitleaks history scan, secret-value search, forbidden files, PyPI names, pip-audit.
-# Run from anywhere: bash scripts/security_check.sh   (exit code 0 = PASS, anything else = FAIL)
+# Run from anywhere: bash scripts/security_check.sh [--allow-no-env]   (exit code 0 = PASS, anything else = FAIL)
+# Without a .env the key-value search cannot run, so that is a FAIL; --allow-no-env is only for fresh-clone tests.
 cd "$(dirname "$0")/.." || exit 2
-fail=0
+allow_no_env=0; [ "$1" = "--allow-no-env" ] && allow_no_env=1
+fail=0; skipped=0
 step() { printf '\n== %s ==\n' "$1"; }
 
 step "1. gitleaks over the full git history"
@@ -11,7 +13,11 @@ if command -v gitleaks >/dev/null; then
 else echo "FAIL: gitleaks is not installed (brew install gitleaks)"; fail=1; fi
 
 step "2. Real key values from .env, searched in files and history (values never printed)"
-python3 scripts/security_keyvalues.py || fail=1
+uv run --quiet python scripts/security_keyvalues.py; rc=$?
+if [ "$rc" -eq 3 ]; then
+  if [ "$allow_no_env" -eq 1 ]; then skipped=1; echo "(allowed by --allow-no-env)"
+  else echo "FAIL: no .env on this machine, key-value check did not run"; fail=1; fi
+elif [ "$rc" -ne 0 ]; then fail=1; fi
 
 step "3. Forbidden files in history (PDFs, NBC, CubiCasa, .env, ONNX models, files over 5 MB)"
 bad=$(git log --all --name-only --format= | sort -u | grep -Ei '\.pdf$|nbc|cubicasa|(^|/)\.env($|\.[a-z]+$)|\.onnx$' | grep -v '\.env\.example$' | grep -Ev '^(docs/|src/|tests/|scripts/|research/)[^ ]*\.(md|py|toml|sh)$')
@@ -29,5 +35,6 @@ else echo "FAIL: could not export uv.lock"; fail=1; fi
 rm -f "$req"
 
 printf '\n'
-if [ "$fail" -eq 0 ]; then echo "SECURITY CHECK: PASS"; else echo "SECURITY CHECK: FAIL (see lines above)"; fi
+if [ "$fail" -eq 0 ] && [ "$skipped" -eq 1 ]; then echo "SECURITY CHECK: PASS (key-value check SKIPPED)"
+elif [ "$fail" -eq 0 ]; then echo "SECURITY CHECK: PASS"; else echo "SECURITY CHECK: FAIL (see lines above)"; fi
 exit "$fail"

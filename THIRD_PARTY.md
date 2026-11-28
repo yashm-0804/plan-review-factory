@@ -56,7 +56,7 @@ Notes on the table:
 
 | Item | Where it lives | Licence | How we use it |
 |---|---|---|---|
-| Pillow's built-in default font (Aileron Regular) | Inside the Pillow wheel; `ImageFont.load_default(size=...)` in `src/factory/render/draw.py` | Public domain (CC0), per Pillow's documentation | Draws every label on the plans. Not copied into the repo. Confirm in the Pillow release notes if you need the exact wording. |
+| Pillow's built-in default font (Aileron Regular) | Inside the Pillow wheel; `ImageFont.load_default(size=...)` in `src/factory/render/draw.py` | CC0 1.0. The font's own name table says "No Rights Reserved." and https://dotcolon.net/fonts/aileron lists CC0 1.0 (checked 2026-11-28) | Draws every label on the plans. Not copied into the repo. |
 | RapidOCR model files (`PP-OCRv6_det_small.onnx`, `PP-OCRv6_rec_small.onnx`, `ch_ppocr_mobile_v2.0_cls_mobile.onnx`) | Inside the `rapidocr` wheel (`site-packages/rapidocr/models/`) | Apache-2.0 (PaddleOCR models, packaged by RapidOCR) | Used by the independent pixel checker to read labels. Never copied into the repo; `*.onnx` is git-ignored in case someone copies them locally. |
 
 ## NOT included in this repository (on purpose)

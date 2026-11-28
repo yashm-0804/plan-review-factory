@@ -1,13 +1,16 @@
 """Searches the repo and its git history for the actual secret values in a local .env, without printing them.
 
 What this does: reads each value from .env and looks for it in every file and every commit; says only "found in <file>".
-What it reads: .env (or the file given as the first argument), the working tree, and `git log -p --all`.
-What it writes: nothing but plain messages. Exit code 1 if any value leaked, otherwise 0 (also 0 when no .env exists).
+What it reads: .env (or the file given as the first argument); only names containing KEY, TOKEN, SECRET or PASSWORD, the working tree, and `git log -p --all`.
+What it writes: nothing but plain messages. Exit code 1 if any value leaked, 3 if there is no .env to read, otherwise 0.
 """
 
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".pytest_cache"}
@@ -15,13 +18,12 @@ PLACEHOLDER_WORDS = ("your", "placeholder", "changeme", "example", "xxx", "<")
 
 
 def read_secrets(env_file: Path) -> list[bytes]:
+    """Values of variables whose name contains KEY, TOKEN, SECRET or PASSWORD (parsed properly by python-dotenv)."""
     secrets = []
-    for line in env_file.read_text(errors="ignore").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        value = line.split("=", 1)[1].strip().strip("'\"")
-        if len(value) >= 8 and not any(w in value.lower() for w in PLACEHOLDER_WORDS):
+    for name, value in dotenv_values(env_file).items():
+        value = (value or "").strip()
+        if (re.search(r"KEY|TOKEN|SECRET|PASSWORD", name, re.I) and len(value) >= 8
+                and not any(w in value.lower() for w in PLACEHOLDER_WORDS)):
             secrets.append(value.encode())
     return secrets
 
@@ -29,8 +31,8 @@ def read_secrets(env_file: Path) -> list[bytes]:
 def main() -> int:
     env_file = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / ".env"
     if not env_file.is_file():
-        print(f"key-value check: SKIPPED, no {env_file.name} found (nothing to search for yet)")
-        return 0
+        print(f"key-value check: NOT RUN, no {env_file.name} on this machine")
+        return 3
     secrets = read_secrets(env_file)
     if not secrets:
         print("key-value check: SKIPPED, .env has no real-looking values (all empty or placeholders)")
