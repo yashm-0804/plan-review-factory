@@ -18,6 +18,7 @@ class Opening:
     cx: float
     cy: float
     regions: frozenset = field(default_factory=frozenset)
+    box: tuple = (0, 0, 0, 0)  # pixel extent of the gap or bar: x0, y0, x1, y1 (inclusive)
 
 
 @dataclass
@@ -59,7 +60,8 @@ def build(walls, bars, ppm):
             ids = set(np.unique(regions[near & ~closed]).tolist()) - {0}
             if kind == "bar":  # a bar is wall in `closed` too, so read its sides from the region image
                 ids = set(np.unique(regions[near]).tolist()) - {0}
-            openings.append(Opening(kind, float(xs.mean()), float(ys.mean()), frozenset(ids)))
+            openings.append(Opening(kind, float(xs.mean()), float(ys.mean()), frozenset(ids),
+                                   (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))))
     return Geometry(regions, outside, walk, walk_outside, openings)
 
 

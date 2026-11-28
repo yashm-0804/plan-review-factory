@@ -1,9 +1,10 @@
 """What this does: answers the three supported question types from the pixel analysis (trapped rooms, connecting door, locked doors).
 What it reads: an Analysis (walls, regions, openings, labels) and the answer-free `targets` from checker_in.json.
 What it writes: (answer_value, status, notes) tuples; "unsure" whenever a label or opening is ambiguous or unread."""
+import os
 import re
 
-from . import regions
+from . import fs2, regions, rules, swing
 
 
 def _num(label):
@@ -88,4 +89,123 @@ def f1_locked(a, targets):
     return None, "unsure", f"{len(locked)} lock bars and no room named"
 
 
-HANDLERS = {"f2_trapped": f2_trapped, "f1_connects": f1_connects, "f1_locked": f1_locked}
+def _swing_door(a, targets):
+    """(opening index, error) for the door named in targets.door, or else the one opening between space_a and space_b."""
+    ops = a.geo.openings
+    if targets.get("door"):
+        m = [m for m in a.door_match() if m["text"] == targets["door"] and m["ok"]]
+        return (m[0]["op"], None) if m else (None, f"door {targets['door']} not clearly read")
+    names = [targets.get("space_a"), targets.get("space_b")]
+    ids = [_space_region(a, n) for n in names] if all(names) else [None]
+    if None in ids or ids[0] == ids[1]:
+        return None, f"could not place {names} on the sheet"
+    cand = [i for i, o in enumerate(ops) if o.regions == frozenset(ids)]
+    return (cand[0], None) if len(cand) == 1 else (None, f"{len(cand)} openings between {names[0]} and {names[1]}")
+
+
+def f1_swing(a, targets):
+    """Which of space_a / space_b a door opens into: the side of the wall line that holds the leaf and arc."""
+    names = [targets.get("space_a"), targets.get("space_b")]
+    if not all(names):
+        return None, "unsure", "targets need space_a and space_b"
+    ids = [_space_region(a, n) for n in names]
+    if None in ids or ids[0] == ids[1]:
+        return None, "unsure", f"could not place {names} on the sheet"
+    i, err = _swing_door(a, targets)
+    if i is None:
+        return None, "unsure", err
+    op = a.geo.openings[i]
+    if op.kind != "gap" or not set(ids) <= op.regions:
+        return None, "unsure", f"opening {i} is not an open door between {names[0]} and {names[1]}"
+    into = swing.swings_into(a, op)
+    if into not in ids:
+        return None, "unsure", f"swing side of opening {i} unclear"
+    return names[ids.index(into)], "ok", f"opening {i} swing read from leaf and arc ink"
+
+
+def _exit_labels(a, exits):
+    """{exit gap index: E label} by mutual nearest match; None when an exit has no clear E label."""
+    labs = a.of_kind("E")[0]
+    out = {}
+    for i, o in enumerate(exits):
+        near = sorted((((lb.cx - o.cx) ** 2 + (lb.cy - o.cy) ** 2) ** 0.5, t) for t, lb in labs.items())
+        if not near or near[0][0] > 110 or (len(near) > 1 and near[1][0] < 1.25 * near[0][0]):
+            return None
+        out[i] = near[0][1]
+    return out if len(set(out.values())) == len(out) else None
+
+
+def fs1_breaks(a):
+    """(list of exit labels whose arc is drawn inside, status, notes)."""
+    exits = fs2.exit_gaps(a.geo)
+    if not exits:
+        return None, "unsure", "no exit gap found on the outside wall"
+    names = _exit_labels(a, exits)
+    if names is None:
+        return None, "unsure", "exit labels not clearly matched to exit gaps"
+    bad = []
+    for i, o in enumerate(exits):
+        into = swing.swings_into(a, o)
+        if into is None:
+            return None, "unsure", f"swing of exit {names[i]} unclear"
+        if into != a.geo.outside:
+            bad.append(names[i])
+    return _sorted(bad), "ok", f"{len(exits)} exits, {len(bad)} swing inside"
+
+
+def f5_fs1_exits(a, targets):
+    """Which exit breaks FS1 (arc ink on the inside), or ALL CLEAR."""
+    bad, status, notes = fs1_breaks(a)
+    if status != "ok":
+        return None, status, notes
+    if len(bad) > 1:
+        return None, "unsure", f"{len(bad)} exits swing inside: {bad}"
+    return (bad[0] if bad else "ALL CLEAR"), "ok", notes
+
+
+def fs2_rooms(a):
+    """(rooms over the limit, status, notes, extra) from the rule-box limit and the walking distances."""
+    if not hasattr(a, "_limit"):  # OCR of the rule box once per image
+        a._limit = rules.read_limit(a.rgb)
+    limit = a._limit
+    if limit is None:
+        return None, "unsure", "no FS2 limit read from the rule box", {}
+    method = os.environ.get("CHECKER_FS2_METHOD", "A").upper()
+    dist = (fs2.distances_b if method == "B" else fs2.distances_a)(a)
+    if isinstance(dist, str):
+        return None, "unsure", dist, {}
+    extra = {"limit_m": limit, "fs2_method": method, "coverage": "partial" if method == "B" else "full",
+             "distances_m": {k: round(v, 2) for k, v in sorted(dist.items())}}
+    if a.unnamed:
+        return None, "unsure", f"{len(a.unnamed)} room-sized region(s) with no readable label", extra
+    over = [k for k, v in dist.items() if k[0] == "R" and v > limit]
+    return _sorted(over), "ok", f"limit {limit} m, method {method}, farthest {max(dist.values()):.1f} m", extra
+
+
+def f5_fs2_room(a, targets):
+    """Which room has a point beyond the FS2 limit, or ALL CLEAR."""
+    over, status, notes, extra = fs2_rooms(a)
+    if status != "ok":
+        return None, status, notes, extra
+    return (over or "ALL CLEAR"), "ok", notes, extra
+
+
+def f5_fs1_rule(a, targets):
+    """"FS1" when an exit swings inside; "FS2" when only a room is beyond the limit; ALL CLEAR when neither."""
+    bad, status, notes = fs1_breaks(a)
+    over, s2, n2, extra = fs2_rooms(a)
+    if status == "ok" and bad:
+        if s2 != "ok":
+            return None, "unsure", f"exit swings inside but FS2 is not decidable ({n2})", extra
+        if over:
+            return None, "unsure", "both FS1 and FS2 look broken", extra
+        return "FS1", "ok", notes, extra
+    if status != "ok":
+        return None, status, notes, extra
+    if s2 != "ok":
+        return None, "unsure", f"FS1 holds; FS2 not decidable: {n2}", extra
+    return ("FS2" if over else "ALL CLEAR"), "ok", f"FS1 holds; {n2}", extra
+
+
+HANDLERS = {"f2_trapped": f2_trapped, "f1_connects": f1_connects, "f1_locked": f1_locked, "f1_swing": f1_swing,
+            "f5_fs1_exits": f5_fs1_exits, "f5_fs1_rule": f5_fs1_rule, "f5_fs2_room": f5_fs2_room}

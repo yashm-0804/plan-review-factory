@@ -14,7 +14,7 @@ One file per question. `tasks.jsonl` holds the same objects, one per line, sorte
 | `item_id` | str | `"P0007-F2-trapped-01"` | `<plan_id>-<family>-<qtype short>-<nn>` |
 | `plan_id` | str | `"P0007"` | A pair variant has its own plan ID, for example `"P0007-v1"` |
 | `family` | str | `"F2"` | `F1` (door reading) or `F2` (escape reachability); later F3 to F5 |
-| `qtype` | str | `"f2_trapped"` | One of `f1_connects`, `f1_locked`, `f1_swing`, `f2_trapped`, `f2_way_out` |
+| `qtype` | str | `"f2_trapped"` | One of `f1_connects`, `f1_locked`, `f1_swing`, `f2_trapped`, `f2_way_out`, `f5_fs1_exits`, `f5_fs1_rule`, `f5_fs2_room` (the three `f5_*` types: checker supports; generator questions pending QST-4) |
 | `tier` | str | `"MUST"` | |
 | `tag` | str | `"derived"` | `read` or `derived` |
 | `question` | str | `"With the locked doors as drawn, which rooms can no longer reach an exit?"` | The exact text shown to models and humans |
@@ -57,6 +57,7 @@ Written by the checker only.
 | `coverage` | `"full"` | `full`, `partial` or `none` |
 | `notes` | `"8 regions, 14 gaps, scale 24.0 px/m"` | Short, human-readable |
 | `ms` | `2100` | Time taken |
+| `distances_m`, `limit_m`, `fs2_method` | `{"R1": 8.8}`, `30`, `"A"` | Optional, `f5_fs2_room` and `f5_fs1_rule` only: the checker's own distance per room, the limit it read, and method A or B. With method B `coverage` is `partial` |
 
 How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. It processes every `items/*.checker_in.json` and writes the matching `*.checker_out.json`. It may also take `--item <checker_in path>` for a single item. The checker package (`src/checker/`) never imports `factory`, `faults` or `evaluate`.
 
