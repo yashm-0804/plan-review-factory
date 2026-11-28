@@ -137,7 +137,7 @@ def test_shortcut_gate_is_two_sided_an_inverse_leak_fails():
     opts = ["D44", "D4", "D14", "D41"]
     rep = shortcut_report(_fake_items("f1_connects", opts, 1, {"space_a": "R4", "space_b": "H1"}, n=20), 0.15)
     assert not rep["pass"]
-    low = _fake_items("f1_connects", ["D2", "D4", "D7", "D9"], 0, {"space_a": "R4", "space_b": "H1"})  # nearest_number never right
+    low = _fake_items("f1_connects", ["D2", "D4", "D7", "D9"], 3, {"space_a": "R4", "space_b": "H1"})  # the farthest number is always right
     assert shortcut_report(low, 0.15)["by_qtype"]["f1_connects"]["accuracy"]["farthest_number"] > 0.4
 
 
