@@ -17,7 +17,6 @@ from factory.config import Config
 from factory.gates.items import PlanCtx, balance_report, run_gates
 from factory.questions import lockguess
 from factory.gates import shortcuts
-from factory.gates.shortcuts import shortcut_report
 from factory.questions.build import LETTERS, assign_letters, checker_in, group_key, link_probes, plan_candidates, to_item
 from factory.questions.candidate import ALL_CLEAR, Candidate
 
@@ -69,7 +68,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         jsonio.write_json(run_dir / "items" / f"{it['item_id']}.checker_in.json", checker_in(it))
     write_jsonl(run_dir / "tasks.jsonl", items)
     write_jsonl(run_dir / "rejected.jsonl", rej)
-    return summarise(items, rej, bal, shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
+    return summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
 
 
 def _trim_shortcuts(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]], q: Any) -> list[Candidate]:

@@ -32,6 +32,7 @@ from factory.render.sheet import render_scene
 from factory.scene.generate import generate_scene, pick_archetype
 from factory.scene.layout import Retry
 from factory.scene.model import Scene
+from factory.scene.renumber import renumber
 
 
 def render_checked(scene: Scene) -> tuple[Image.Image, list[tuple[str, Any]], dict[str, Any], list[str]]:
@@ -53,6 +54,7 @@ def make_plan(cfg: Config, index: int) -> tuple[Scene, Image.Image, dict[str, An
         except Retry as e:
             last = [str(e)]
             continue
+        scene = renumber(scene, random.Random(f"{cfg.seed}:{index}:{attempt}:numbers"))  # numbers carry no meaning
         if any(d.locked for d in scene.doors):  # the generator decided this plan has locks; the question builder chooses which
             assign_locks(scene, random.Random(f"{cfg.seed}:{index}:{attempt}:locks"), cfg.questions)
         last = check_scene(scene)

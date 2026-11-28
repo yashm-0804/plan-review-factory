@@ -22,6 +22,7 @@ This file is the **only thing the generator and the independent pixel checker sh
 | Grid letter | `A B C F G J K` | Grid lines across (later). `D E H M R` are left out because they are label prefixes; `I` and `O` because they look like 1 and 0 |
 | Grid number | `1 2 3 4` | Grid lines down (later) |
 
+- **Numbers are random and carry no meaning.** For each plan the numbers 1..n of rooms (and 1..m of doors, 1..k of exits) are handed out by a seeded random shuffle, so a door's number says nothing about which room it serves or where it is. The sets stay contiguous (R1..Rn, D1..Dm, E1..Ek); the corridor is always H1.
 - No string fits two kinds. All labels are printed upper case in the sheet's one font at 16 px (capital height 11 px) in black on a white halo (section 5).
 - Words and numbers that are **not labels**: legend and title-block text, the scale-bar numbers (`0 5 10 15 20`, then `m`), and the letter `N`. Scale-bar numbers never use 1 to 4 alone, so they cannot be read as grid numbers.
 - The label-uniqueness gate (`src/factory/ids.py`, `check_labels`) rejects a sheet if a label is outside the alphabet, if a non-grid label is printed twice, if two label boxes come within 3 px of each other, or if a label runs off the sheet.

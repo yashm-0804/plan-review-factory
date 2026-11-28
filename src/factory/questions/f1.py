@@ -74,7 +74,7 @@ def _swing(scene: Scene, rng: random.Random, q: QuestionDials) -> list[Candidate
     for _ in range(q.f1_swing_per_plan):
         if not pool:
             break
-        want_high = rng.random() < 0.5  # should the answer have the higher number? (keeps "pick the highest ID" at chance)
+        want_high = int(scene.plan.plan_id[1:5]) % 2 == 0  # alternates by plan; should the answer have the higher number? (keeps "pick the highest ID" at chance)
         fits = [d for d in pool if (natural_key(d.swings_into)[1] > natural_key(next(s for s in d.between if s != d.swings_into))[1]) == want_high]
         d = rng.choice(fits or pool)
         pool.remove(d)

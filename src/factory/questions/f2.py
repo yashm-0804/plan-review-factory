@@ -7,6 +7,7 @@ What it writes: nothing; it returns Candidates.
 
 from __future__ import annotations
 
+import itertools
 import random
 
 from factory.config import QuestionDials
@@ -31,46 +32,59 @@ def trap_kind(scene: Scene) -> str:
     return "simple" if guess_value(scene) == ans else "hard"
 
 
+def _central_rank(ans: list[str] | str, opts: list[list[str] | str]) -> int:
+    """1 + how many options are strictly more central (smaller summed symmetric difference to the others) than the answer."""
+    sets = [set() if o == ALL_CLEAR else set(o) for o in [ans, *opts]]
+    tot = [sum(len(a ^ b) for b in sets) for a in sets]
+    return 1 + sum(t < tot[0] for t in tot[1:])
+
+
+def _size_rank(ans: list[str] | str, opts: list[list[str] | str]) -> int:
+    """1 + how many of the options that are sets are strictly longer than the answer (0 if the answer is ALL CLEAR)."""
+    return 0 if ans == ALL_CLEAR else 1 + sum(o != ALL_CLEAR and len(o) > len(ans) for o in opts)
+
+
 def trapped_options(scene: Scene, ans: list[str] | str, rng: random.Random,
                     contrast: list[str] | str | None = None) -> list[list[str] | str]:
-    """3 wrong answers. Always ALL CLEAR (unless it is the answer), the lock guess and the paired plan's answer; the
-    rest are drawn at random from supersets, same-size swaps and subsets, so the answer is not the longest or shortest."""
+    """3 wrong answers. The lock guess and the paired plan's answer are always included. The rest are drawn from supersets,
+    swaps and subsets of the answer, sets around a decoy centre, ALL CLEAR and "rooms next to a lock", and chosen so the
+    answer's centrality rank and size rank are spread evenly: "pick the middle option" or "the longest" carry no signal."""
     rooms = [r.id for r in scene.rooms]
     locked = [d for d in scene.doors if d.locked]
     behind = _srt(s for d in locked for s in d.between if s in rooms)
-    out: list[list[str] | str] = []
-
-    def add(v: list[str] | str | None) -> None:
-        if v and v != ans and v not in out and len(out) < 3:
-            out.append(v)
-
-    add(ALL_CLEAR)
-    add(guess_value(scene))
-    add(contrast)
-    if isinstance(ans, list):
-        nbr = {x for d in scene.doors if set(d.between) & set(ans) for x in d.between if x in rooms and x not in ans}
-        extra = [x for x in behind + sorted(nbr, key=natural_key) + rooms if x not in ans]
-        kinds = {
-            "sup": [_srt(set(ans) | {x}) for x in extra] + [_srt(set(ans) | {x, y}) for x in extra[:3] for y in extra[:3] if x < y],
-            "swap": [_srt((set(ans) - {a}) | {x}) for a in ans for x in extra],
-            "sub": [_srt(set(ans) - {a}) for a in ans if len(ans) > 1],
-        }
-        for _ in range(12):
-            if len(out) >= 3:
+    must: list[list[str] | str] = []
+    for v in (guess_value(scene), contrast):
+        if v and v != ans and v not in must:
+            must.append(v)
+    pool: list[list[str] | str] = [ALL_CLEAR] + [_srt(s for s in d.between if s in rooms) for d in locked] + [behind] + [[r] for r in rooms]
+    base = set(ans) if isinstance(ans, list) else set()
+    nbr = {x for d in scene.doors if set(d.between) & base for x in d.between if x in rooms and x not in base}
+    extra = [x for x in behind + sorted(nbr, key=natural_key) + rooms if x not in base]
+    for x in extra[:5]:
+        pool.append(_srt(base | {x}))
+        pool += [_srt((base - {a}) | {x}) for a in sorted(base)]
+    pool += [_srt(base - {a}) for a in sorted(base) if len(base) > 1]
+    others = [r for r in rooms if r not in base]
+    if others:  # a decoy centre: sets built around a made-up answer, so the true answer is not always in the middle
+        z = rng.sample(others, min(len(others), rng.choice([1, 2, 3])))
+        pool += [_srt(z), _srt(set(z) | {rng.choice(rooms)}), _srt(set(z) - {z[0]}) or [z[0]]]
+    uniq: list[list[str] | str] = []
+    for v in pool:
+        if v and v != ans and v not in must and v not in uniq:
+            uniq.append(v)
+    rng.shuffle(uniq)
+    uniq = uniq[:16]
+    n = int(scene.plan.plan_id[1:5])  # targets cycle with the plan number, so every rank is used equally often
+    want_c, want_s = n % 4 + 1, n // 4 % 3 + 1
+    best: tuple[int, list[list[str] | str]] | None = None
+    for combo in itertools.combinations(uniq, max(0, 3 - len(must))):
+        opts = [*must, *combo]
+        score = 2 * (_central_rank(ans, opts) == want_c) + (_size_rank(ans, opts) == want_s)
+        if best is None or score > best[0]:
+            best = (score, opts)
+            if score == 3:
                 break
-            k = rng.choice(sorted(kinds))
-            for v in kinds[k][:4] if k != "sub" else kinds[k]:
-                if v not in out and v != ans:
-                    add(v)
-                    break
-    else:
-        pool = [_srt(s for s in d.between if s in rooms) for d in locked] + [behind] + [[r] for r in rooms]
-        rng.shuffle(pool)
-        for v in pool:
-            add(v)
-    for r in rooms:  # last resort
-        add([r])
-    return out
+    return (best[1] if best else must)[:3]
 
 
 def f2_trapped(scene: Scene, rng: random.Random, contrast: list[str] | str | None = None, force: bool = False) -> list[Candidate]:

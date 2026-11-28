@@ -1,10 +1,9 @@
-"""`prf validate`: runs the independent pixel checker on a finished run, and again on 65% copies, and fills each item's validation block.
+"""`prf validate`: runs the independent pixel checker on a finished run, and again after a resolution test, and fills each item's validation block.
 
-What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, re-runs it on a copy of every image shrunk to 65% and stretched back (gate downscale_65, fragile items), and prints agreement per family and question type.
+What this does: calls the checker only as a separate process (python -m checker --run-dir ...), compares its answers with ours, re-runs it on every image shrunk to 65% and stretched back (gate downscale_65: a resolution test of the checker, not a legibility measure), and prints agreement per family and question type.
 What it reads: out/<run_id>/items/*.json, the plan PNGs, and the checker's *.checker_out.json files. It never reads scene data.
-What it writes: updates validation in each item file and tasks.jsonl; the 65% copies live in a temporary folder. If the checker is missing or fails it records "unavailable" and downscale_65 "not_run", and still finishes.
+What it writes: updates validation in each item file and tasks.jsonl; the shrunk copies live in a temporary folder. If the checker is missing or fails it records "unavailable" and downscale_65 "not_run", and still finishes.
 """
-
 
 from __future__ import annotations
 
@@ -94,7 +93,7 @@ def validate_run(run_dir: Path) -> dict[str, Any]:
     paths = sorted(p for p in (run_dir / "items").glob("*.json") if not p.name.endswith((".checker_in.json", ".checker_out.json")))
     items = [json.loads(p.read_text()) for p in paths]
     ok, note = run_checker(run_dir)
-    down = downscale_check(run_dir, items) if ok else {}
+    down = downscale_check(run_dir, items) if ok else {it["item_id"]: "not_run" for it in items}
     rows: dict[tuple[str, str], list[bool | None]] = defaultdict(list)
     frag: dict[str, int] = defaultdict(int)
     for p, item in zip(paths, items, strict=True):
@@ -121,7 +120,8 @@ def report(res: dict[str, Any]) -> str:
         lines.append(f"  {key:<16} items {len(v):>4}  judged {len(judged):>4}  agree {sum(judged):>4}  {pct}")
         fam[key.split()[0]] += v
     d = res["downscale_65"]
-    lines.append(f"  downscale_65 (checker on 65% copies): pass {d['pass']}, fail/fragile {d['fail']}, not run {d['not_run']}")
+    lines.append("  downscale_65 = resolution test: the image is shrunk to 65% and stretched back, then the checker re-reads it;\n"
+                 f"    fragile means the checker failed at that resolution. pass {d['pass']}, fragile {d['fail']}, not run {d['not_run']}")
     for f, v in sorted(fam.items()):
         judged = [x for x in v if x is not None]
         lines.append(f"  {f} total: {sum(judged)}/{len(judged)} agree" + ("" if judged else " (no checker answers)"))

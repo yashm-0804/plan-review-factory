@@ -15,7 +15,6 @@ from factory.questions.candidate import ALL_CLEAR
 from factory.scene.model import Scene
 
 
-
 def lock_guess(scene: Scene, locked: dict[str, bool] | None = None) -> list[str]:
     """Rooms whose own doors are all locked. `locked` overrides door flags (door id -> locked)."""
     def is_locked(d) -> bool:  # noqa: ANN001

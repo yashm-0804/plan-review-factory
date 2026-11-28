@@ -1,4 +1,4 @@
-"""GATE-1, the item gates: unique answer, margin, legibility, the 65% size check, and answer-letter balance.
+"""GATE-1, the item gates: unique answer, margin, legibility and answer-letter balance.
 
 What this does: re-derives each question's answer from the scene, then checks the options, the margin, that every ID is printed and big enough, and that letters are spread evenly.
 What it reads: a Candidate, its plan's scene, the plan's legibility record and label boxes, and the [questions] settings.
@@ -17,7 +17,6 @@ from factory.questions import routes
 from factory.questions.candidate import ALL_CLEAR, Candidate
 from factory.scene.model import Scene
 
-GATES = ("legibility", "margin", "unique", "balance", "downscale_65")  # downscale_65 is filled by `prf validate`
 Box = tuple[float, float, float, float]
 
 

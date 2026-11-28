@@ -96,6 +96,42 @@ def test_options_only_heuristics_on_other_seeds(seed, tmp_path):
     assert s["options_only_heuristics"]["pass"] and s["lock_guess_f2_trapped"]["accuracy"] <= 0.45
 
 
+def test_way_out_is_within_chance_plus_10(run):
+    v = run[1]["questions"]["options_only_heuristics"]["by_qtype"]["f2_way_out"]
+    assert max(v["accuracy"].values()) <= v["chance"] + 0.10
+
+
+def test_numbers_are_shuffled_and_contiguous(run):
+    d, _, items = run
+    same = tot = 0
+    for it in (i for i in items if i["qtype"] == "f1_connects"):
+        a = it["targets"]["space_a"]
+        tot += 1
+        same += it["answer_value"][1:] == a[1:]
+    assert same / tot < 0.15  # door number equal to room number was 56% before the shuffle
+    for pdir in (d / "plans").iterdir():
+        sc = json.loads((pdir / "scene.json").read_text())
+        rooms = sorted(int(x["id"][1:]) for x in sc["spaces"] if x["kind"] == "room")
+        doors = sorted(int(x["id"][1:]) for x in sc["doors"])
+        exits = sorted(int(x["exit_id"][1:]) for x in sc["doors"] if x["exit_id"])
+        assert rooms == list(range(1, len(rooms) + 1)) and doors == list(range(1, len(doors) + 1)) and exits == list(range(1, len(exits) + 1))
+        assert any(x["id"] == "H1" for x in sc["spaces"])
+
+
+def _fake_items(qtype, opts, answer_idx, targets=None, n=20):
+    return [{"qtype": qtype, "targets": targets or {}, "answer_letter": "ABCD"[answer_idx], "answer_value": opts[answer_idx],
+             "options": [{"letter": L, "value": v} for L, v in zip("ABCD", opts, strict=False)]}] * n
+
+
+def test_shortcut_gate_catches_number_proximity_and_centrality_and_position_leaks():
+    near = shortcut_report(_fake_items("f1_connects", ["D40", "D4", "D9", "D77"], 1, {"space_a": "R4", "space_b": "H1"}), 0.15)
+    assert not near["pass"] and near["by_qtype"]["f1_connects"]["accuracy"]["nearest_number"] == 1.0
+    central = shortcut_report(_fake_items("f2_trapped", [["R1", "R2"], ["R1"], ["R2"], ["R1", "R2", "R3"]], 0), 0.15)
+    assert not central["pass"] and central["by_qtype"]["f2_trapped"]["accuracy"]["most_central"] == 1.0
+    pos = shortcut_report(_fake_items("f2_way_out", ["D1", "D2", "D3", "D4"], 0, {"room": "R9"}), 0.15)
+    assert not pos["pass"] and pos["by_qtype"]["f2_way_out"]["accuracy"]["first_option"] == 1.0
+
+
 def test_shortcut_gate_catches_a_longest_set_leak():
     opts = [["R1", "R2"], ["R1"], ["R3"], "ALL CLEAR"]
     items = [{"qtype": "f2_trapped", "targets": {}, "answer_letter": "A", "answer_value": ["R1", "R2"],
