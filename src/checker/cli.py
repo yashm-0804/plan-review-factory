@@ -37,9 +37,12 @@ def check_item(item_path, run_dir=None):
             if a.geo is None:
                 out.update(status="unsure", notes="no scale bar found")
             else:
-                value, status, notes = handler(a, spec.get("targets") or {})
+                res = handler(a, spec.get("targets") or {})
+                value, status, notes = res[:3]
                 out.update(answer_value=value, status=status, coverage="full" if status == "ok" else "partial",
                            notes=f"{len(a.geo.openings)} openings, scale {a.ppm:.1f} px/m; {notes}")
+                if len(res) > 3:  # optional extra fields (FS2: distances_m, limit_m, fs2_method, coverage)
+                    out.update(res[3])
         except Exception as exc:  # never crash a whole run on one bad image
             out.update(status="unsure", coverage="none", notes=f"checker error: {type(exc).__name__}: {exc}")
     out["ms"] = int((time.time() - t0) * 1000)

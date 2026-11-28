@@ -96,3 +96,15 @@ One section per part of the factory, written for the team so that at least two o
 **Reads and writes.** Reads `items/*.checker_in.json` and the PNG named in it. Writes `items/*.checker_out.json` (`ok`, `unsure` or `unsupported`, with notes and time taken). Run with `uv run python -m checker --run-dir out/<run_id>`.
 
 **Why it is independent.** It has its own constants and its own JSON reader. It never reads `scene.json`, and a test (`tests/test_checker_independence.py`) fails the build if any file in it imports `factory`, `faults` or `evaluate`. Its method also differs: the generator answers from a graph of rooms and doors, the checker from walls, gaps and walkable pixels. When both agree, that is real evidence; when they disagree, one of them is wrong. `scripts/checker_agreement.py` measures this on many generated plans, outside the checker package.
+
+### Checker, part 2: door swing, FS1 and FS2 (`src/checker/swing.py`, `fs2.py`, `rules.py`)
+
+**What it does.** Three more things the checker works out from the picture alone.
+
+1. *Which way a door opens.* A door's leaf and arc are thin black lines. The checker finds the thin ink that touches the door gap (a printed label never touches it), counts it on each side of the wall line, and reads which room or corridor lies on the busier side. That is where the door opens into (`f1_swing`).
+2. *FS1, exits open outward.* The same test at every exit gap (a gap with OUTSIDE on one side). If the arc is on the inside, that exit breaks the rule. The answer is the exit's printed E-number, or ALL CLEAR (`f5_fs1_exits`). `f5_fs1_rule` answers "FS1" when an exit swings inside, "FS2" when only the distance rule fails, ALL CLEAR when neither; it says `unsure` if it cannot decide both.
+3. *FS2, walking distance.* The rule box says "30 m" or "45 m"; OCR reads that number. Then the checker pretends to walk: every pixel that is not wall is floor, the door gaps are open, and a path-finder (`skimage` MCP_Geometric, 8 neighbours) measures the walk in pixels from the outside of each exit. Pixels divided by the scale bar give metres. A room whose farthest pixel is over the limit is the answer (`f5_fs2_room`). The per-room distances are also written to `checker_out.json` (`distances_m`) so the validator can plot them against the scene's numbers.
+
+**Fallback B.** Setting `CHECKER_FS2_METHOD=B` swaps step 3 for a door graph: it measures the door gap centres in pixels, joins doors that share a room with straight lines, and runs its own shortest-route sum. It is closer to how the generator computes, so those items are labelled coverage `partial`.
+
+**Why it can be trusted.** The checker never sees `scene.json`. `scripts/checker_fs_agreement.py` compares it with the scene on 48 plans per seed, and `tests/test_checker_fs.py` includes a picture fault (an exit's arc redrawn on the inside) that must be flagged.

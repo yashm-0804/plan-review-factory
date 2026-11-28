@@ -53,7 +53,7 @@ def test_picture_change_changes_the_answer(run_dir):
 
 def test_unsupported_qtype_and_cli(run_dir):
     item = run_dir / "items" / "x.checker_in.json"
-    item.write_text(json.dumps({"schema_version": 1, "item_id": "x", "family": "F1", "qtype": "f1_swing",
+    item.write_text(json.dumps({"schema_version": 1, "item_id": "x", "family": "F2", "qtype": "f2_way_out",
                                 "image": "plans/P0001/plan.png", "targets": {"door": "D1"}}))
     done = subprocess.run([sys.executable, "-m", "checker", "--item", str(item)], cwd=ROOT, env={"PYTHONPATH": str(ROOT / "src"), "PATH": ""},
                           capture_output=True, text=True)
