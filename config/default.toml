@@ -26,7 +26,7 @@ bad_exit_swing_prob = 0.0
 
 [questions]
 # What the locked doors do on a plan that has any (see src/factory/questions/locks.py). The weights are relative.
-lock_mix = { harmless = 0.15, simple = 0.1, hard = 0.75 }  # harmless: traps nobody; simple: a room with every door locked; hard: rooms cut off with no all-locked room
+lock_mix = { harmless = 0.1, simple = 0.1, hard = 0.8 }  # harmless: traps nobody; simple: a room with every door locked; hard: rooms cut off with no all-locked room
 decoy_prob = 1.0            # chance a trap plan also draws locks that trap nobody
 decoy_max = 4               # most such decoy locks on one plan
 second_cluster_prob = 0.5   # hard plans: chance of a second, separate trap

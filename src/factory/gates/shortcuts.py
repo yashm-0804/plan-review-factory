@@ -1,6 +1,6 @@
 """The options-only gate: answer-blind heuristics must not beat chance by much on any question type.
 
-What this does: runs thirteen simple guesses that look only at the printed options (longest and shortest set, always ALL CLEAR, lowest and highest ID number, most digits shared with the named ID, nearest number to the named ID, the most and least central option, the most frequent ID, first and last position, contains the named room) and scores each against chance.
+What this does: runs thirteen simple guesses that look only at the printed options (longest and shortest set, always ALL CLEAR, lowest and highest ID number, most digits shared with the named ID, nearest number to the named ID, the most and least central option, the most frequent ID, first and last position, contains the named room) and scores each against chance, above and below (a guess far below chance is a leak too: its opposite wins).
 What it reads: the kept item dictionaries (options, targets, answer). No image and no model.
 What it writes: nothing; it returns accuracy per question type and heuristic, and whether every one is within chance plus the allowed margin.
 """
@@ -14,7 +14,7 @@ from typing import Any
 from factory.questions.candidate import ALL_CLEAR
 
 HEURISTICS = ("longest_set", "shortest_set", "always_all_clear", "lowest_id", "highest_id", "digit_share", "nearest_number",
-              "most_central", "least_central", "most_frequent_id", "first_option", "last_option", "contains_named")
+              "farthest_number", "least_digit_share", "least_frequent_id", "most_central", "least_central", "most_frequent_id", "first_option", "last_option", "contains_named")
 
 BY_VALUE = tuple(h for h in HEURISTICS if h not in ("first_option", "last_option"))  # position is only known once letters are assigned
 
@@ -55,16 +55,19 @@ def picks(vals: list[Any], targets: dict[str, str], name: str) -> list[int]:
     if name == "nearest_number":
         tn = [int(re.sub(r"\D", "", x)) for x in named]
         return _best([min((abs(n - t) for n in _nums(v) for t in tn), default=None) for v in vals], False)
+    if name == "farthest_number":
+        tn = [int(re.sub(r"\D", "", x)) for x in named]
+        return _best([min((abs(n - t) for n in _nums(v) for t in tn), default=None) for v in vals], True)
     sets = [set(_ids(v)) for v in vals]
     if name in ("most_central", "least_central"):
         return _best([sum(len(a ^ b) for b in sets) for a in sets], name == "least_central")
-    if name == "most_frequent_id":
+    if name in ("most_frequent_id", "least_frequent_id"):
         freq = Counter(x for a in sets for x in a)
-        return _best([sum(freq[x] for x in a) for a in sets], True)
+        return _best([sum(freq[x] for x in a) for a in sets], name == "most_frequent_id")
     target = Counter()
     for t in targets.values():
         target += _digits(t)
-    return _best([sum((_digits(v) & target).values()) if target else 0 for v in vals], True)
+    return _best([sum((_digits(v) & target).values()) if target else 0 for v in vals], name == "digit_share")
 
 
 def hit(vals: list[Any], targets: dict[str, str], answer: Any, name: str) -> float:
@@ -77,15 +80,19 @@ def accuracy(items: list[dict[str, Any]], name: str) -> float:
     return sum(hit([o["value"] for o in it["options"]], it["targets"], it["answer_value"], name) for it in items) / len(items)
 
 
-def trim(rows: list[tuple[list[Any], dict[str, str], Any]], limit: float) -> list[int]:
-    """Indexes of rows to drop (last first) until no heuristic beats `limit` on the rest. rows are (values, targets, answer)."""
+def trim(rows: list[tuple[list[Any], dict[str, str], Any]], chance: float, limit: float) -> list[int]:
+    """Indexes of rows to drop (last first) until every heuristic is within `limit` of chance, above or below, on the rest.
+
+    rows are (values, targets, answer). A heuristic far below chance is a leak too (its opposite wins).
+    """
     keep, dropped = list(range(len(rows))), []
     while keep:
         acc = {h: sum(hit(*rows[i], h) for i in keep) / len(keep) for h in BY_VALUE}
-        worst = max(acc, key=lambda h: acc[h])
-        if acc[worst] <= limit:
+        worst = max(acc, key=lambda h: abs(acc[h] - chance))
+        if abs(acc[worst] - chance) <= limit:
             break
-        victim = next((i for i in reversed(keep) if hit(*rows[i], worst) > 0), keep[-1])
+        too_high = acc[worst] > chance
+        victim = next((i for i in reversed(keep) if (hit(*rows[i], worst) > 0) == too_high), keep[-1])
         keep.remove(victim)
         dropped.append(victim)
     return dropped
@@ -98,5 +105,5 @@ def shortcut_report(items: list[dict[str, Any]], margin: float) -> dict[str, Any
         grp = [i for i in items if i["qtype"] == qt]
         chance = sum(1 / len(i["options"]) for i in grp) / len(grp)
         acc = {h: round(accuracy(grp, h), 4) for h in HEURISTICS}
-        out[qt] = {"n": len(grp), "chance": round(chance, 4), "accuracy": acc, "pass": all(a <= chance + margin for a in acc.values())}
+        out[qt] = {"n": len(grp), "chance": round(chance, 4), "accuracy": acc, "pass": all(abs(a - chance) <= margin for a in acc.values())}
     return {"by_qtype": out, "pass": all(v["pass"] for v in out.values())}

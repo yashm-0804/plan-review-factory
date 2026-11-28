@@ -132,6 +132,15 @@ def test_shortcut_gate_catches_number_proximity_and_centrality_and_position_leak
     assert not pos["pass"] and pos["by_qtype"]["f2_way_out"]["accuracy"]["first_option"] == 1.0
 
 
+def test_shortcut_gate_is_two_sided_an_inverse_leak_fails():
+    # the answer always shares the FEWEST digits with the named ID: "least_digit_share" wins every time
+    opts = ["D44", "D4", "D14", "D41"]
+    rep = shortcut_report(_fake_items("f1_connects", opts, 1, {"space_a": "R4", "space_b": "H1"}, n=20), 0.15)
+    assert not rep["pass"]
+    low = _fake_items("f1_connects", ["D2", "D4", "D7", "D9"], 0, {"space_a": "R4", "space_b": "H1"})  # nearest_number never right
+    assert shortcut_report(low, 0.15)["by_qtype"]["f1_connects"]["accuracy"]["farthest_number"] > 0.4
+
+
 def test_shortcut_gate_catches_a_longest_set_leak():
     opts = [["R1", "R2"], ["R1"], ["R3"], "ALL CLEAR"]
     items = [{"qtype": "f2_trapped", "targets": {}, "answer_letter": "A", "answer_value": ["R1", "R2"],

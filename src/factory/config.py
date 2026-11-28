@@ -37,7 +37,7 @@ class QuestionDials(BaseModel):
     """Settings for the question builder and the gates (the [questions] table of config/default.toml)."""
 
     model_config = ConfigDict(extra="forbid")
-    lock_mix: dict[str, float] = {"harmless": 0.15, "simple": 0.1, "hard": 0.75}  # what a locked plan's locks do (see questions/locks.py)
+    lock_mix: dict[str, float] = {"harmless": 0.1, "simple": 0.1, "hard": 0.8}  # what a locked plan's locks do (see questions/locks.py)
     decoy_prob: float = Field(1.0, ge=0, le=1)  # chance a trap plan also draws locks that trap nobody
     decoy_max: int = Field(4, ge=1)  # most such decoy locks on one plan
     second_cluster_prob: float = Field(0.5, ge=0, le=1)  # hard plans: chance of a second, separate trap

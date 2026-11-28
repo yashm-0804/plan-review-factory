@@ -7,6 +7,7 @@ What it writes: nothing; build.py turns surviving candidates into the item files
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 import re
@@ -69,12 +70,19 @@ def door_distractors(scene: Scene, answer: str, exclude: set[str], prefer: list[
             order.append(k)
     if rng is None:
         return order[:n]
-    pool, a = order[:14], int(answer[1:])
-    digits = Counter("".join(re.sub(r"\D", "", x) for x in named or []))  # wrong doors that share digits with the named ID come first
-    pool.sort(key=lambda k: -sum((Counter(k[1:]) & digits).values()))
-    low, high = [k for k in pool if int(k[1:]) < a], [k for k in pool if int(k[1:]) > a]
-    t = rng.randint(0, n)  # how many wrong doors have a lower number than the answer
-    take_high = min(n - min(t, len(low)), len(high))
-    out = low[: min(n - take_high, len(low))] + high[:take_high]
-    out += [k for k in order if k not in out][: n - len(out)]
-    return out[:n]
+    pool, a = order[:12], int(answer[1:])
+    digits = Counter("".join(re.sub(r"\D", "", x) for x in named or []))
+
+    def share(k: str) -> int:
+        return sum((Counter(re.sub(r"\D", "", k)) & digits).values())
+
+    want_low, want_more = rng.randint(0, n), rng.randint(0, n)  # targets: wrong doors numbered below the answer / sharing more digits
+    best: tuple[int, tuple[str, ...]] | None = None
+    for combo in itertools.combinations(pool, min(n, len(pool))):
+        score = (sum(int(k[1:]) < a for k in combo) == want_low) + (sum(share(k) > share(answer) for k in combo) == want_more)
+        if best is None or score > best[0]:
+            best = (score, combo)
+            if score == 2:
+                break
+    out = list(best[1]) if best else []
+    return (out + [k for k in order if k not in out])[:n]

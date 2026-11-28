@@ -79,7 +79,7 @@ def _trim_shortcuts(kept: list[Candidate], rejected: list, gates_of: dict[str, d
     for qt in sorted({c.qtype for c in kept} - {"f2_trapped"}):
         grp = sorted((c for c in kept if c.qtype == qt), key=lambda c: c.item_id)
         chance = sum(1 / len(c.values) for c in grp) / len(grp)  # option counts barely change as items are dropped
-        for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance + q.shortcut_margin - 0.03):
+        for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance, q.shortcut_margin - 0.03):
             gone.add(grp[i].item_id)
             rejected.append((grp[i], gates_of[grp[i].item_id], ["shortcut: dropped to keep options-only guesses near chance"]))
     return [c for c in kept if c.item_id not in gone]
