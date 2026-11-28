@@ -1,0 +1,65 @@
+"""Tests for the provenance manifest: clean runs verify, tampered runs fail."""
+
+
+from PIL import Image
+
+from factory.provenance import main, verify_manifest, write_manifest
+
+
+def make_run(tmp_path):
+    run = tmp_path / "run"
+    (run / "plans" / "p1").mkdir(parents=True)
+    (run / "plans" / "p1" / "scene.json").write_text('{"a": 1}\n')
+    Image.new("RGB", (8, 8), (255, 255, 255)).save(run / "plans" / "p1" / "plan.png")
+    return run
+
+
+def test_clean_run_verifies_and_manifest_is_repeatable(tmp_path):
+    run = make_run(tmp_path)
+    a = write_manifest(run).read_text()
+    b = write_manifest(run).read_text()
+    assert a == b
+    assert verify_manifest(run) == []
+    assert main(["verify", "--run-dir", str(run)]) == 0
+
+
+def test_tampered_item_file_fails(tmp_path):
+    run = make_run(tmp_path)
+    write_manifest(run)
+    (run / "plans" / "p1" / "scene.json").write_text('{"a": 2}\n')
+    assert verify_manifest(run) == ["CHANGED  plans/p1/scene.json"]
+    assert main(["verify", "--run-dir", str(run)]) == 1
+
+
+def test_tampered_png_fails(tmp_path):
+    run = make_run(tmp_path)
+    write_manifest(run)
+    im = Image.open(run / "plans" / "p1" / "plan.png").convert("RGB")
+    im.putpixel((3, 3), (0, 0, 0))
+    im.save(run / "plans" / "p1" / "plan.png")
+    assert verify_manifest(run) == ["CHANGED  plans/p1/plan.png"]
+
+
+def test_png_reencoding_is_not_tampering(tmp_path):
+    run = make_run(tmp_path)
+    write_manifest(run)
+    p = run / "plans" / "p1" / "plan.png"
+    Image.open(p).save(p, optimize=True, compress_level=9)
+    assert verify_manifest(run) == []
+
+
+def test_missing_and_extra_files_and_lock_change(tmp_path):
+    run = make_run(tmp_path)
+    lock = tmp_path / "uv.lock"
+    lock.write_text("one")
+    write_manifest(run, lock_path=lock)
+    (run / "new.txt").write_text("x")
+    (run / "plans" / "p1" / "scene.json").unlink()
+    lock.write_text("two")
+    problems = verify_manifest(run, lock_path=lock)
+    assert "EXTRA    new.txt" in problems and "MISSING  plans/p1/scene.json" in problems
+    assert "CHANGED  uv_lock_sha256" in problems
+
+
+def test_no_manifest_fails(tmp_path):
+    assert main(["verify", "--run-dir", str(tmp_path)]) == 1
