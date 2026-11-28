@@ -14,12 +14,19 @@ thinking = "off"
 price_in_per_m = 0.10       # estimate, user-entered
 price_out_per_m = 0.50      # estimate, user-entered
 
-# Example for INT-1 (not active until the Gemini adapter exists):
-# ["gemini/<model_id>"]
-# adapter = "gemini"
-# model_id = "<model_id>"
-# api_key_env = "GEMINI_API_KEY"
-# max_concurrency = 2
-# rpm = 10
-# price_in_per_m = 0.0
-# price_out_per_m = 0.0
+# Google Gemini (INT-1). Model ID taken from Google's model list on 2026-11-28 (https://aistudio.google.com/docs/models);
+# whether it is on the free tier is UNKNOWN: check it in AI Studio and change model_id here if it is not.
+# rpm is a cautious guess because Google's page did not give free-tier numbers for this model: UNKNOWN. Raise it to the
+# value AI Studio shows for your key. Free tier means price 0 (user-entered estimate, not read from Google).
+# thinking "off" means Gemini's lowest level (MINIMAL): these models cannot switch thinking fully off.
+["gemini/gemini-3.6-flash"]
+adapter = "gemini"
+model_id = "gemini-3.6-flash"
+api_key_env = "GEMINI_API_KEY"
+max_concurrency = 1
+rpm = 5
+max_output_tokens = 256
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # estimate, user-entered (free tier)
+price_out_per_m = 0.0       # estimate, user-entered (free tier)

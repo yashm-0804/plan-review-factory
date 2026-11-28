@@ -2,15 +2,16 @@
 
 What this does: turns a model's settings (from config/models.toml) into an adapter object.
 What it reads: a ModelConfig (see config.py).
-What it writes: nothing. Add a vendor by adding one entry to ADAPTERS (INT-1 adds Gemini).
+What it writes: nothing. Add a vendor by adding one entry to ADAPTERS (Gemini is registered).
 """
 
 from __future__ import annotations
 
 from evaluate.adapters.base import Adapter
 from evaluate.adapters.fake import FakeAdapter
+from evaluate.adapters.gemini import GeminiAdapter
 
-ADAPTERS = {"fake": FakeAdapter}
+ADAPTERS = {"fake": FakeAdapter, "gemini": GeminiAdapter}
 
 
 def make_adapter(adapter: str, model_id: str) -> Adapter:

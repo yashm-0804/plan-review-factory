@@ -15,6 +15,7 @@ dependencies = [
     "rapidocr>=3.10.0",
     "scikit-image>=0.26.0",
     "scipy>=1.18.1",
+    "google-genai>=3.6.1",
 ]
 
 [project.scripts]
