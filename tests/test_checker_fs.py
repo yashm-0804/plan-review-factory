@@ -17,7 +17,7 @@ from checker import analyze, cli, families  # noqa: E402
 
 @pytest.fixture(scope="module")
 def run_dir(tmp_path_factory):
-    return fsa.generate(7, 6, tmp_path_factory.mktemp("fs"))
+    return fsa.generate(7, 8, tmp_path_factory.mktemp("fs"))
 
 
 def test_swing_fs1_and_fs2_agree_with_scene(run_dir):
@@ -65,3 +65,60 @@ def test_fs2_output_carries_distances_and_method_flag(run_dir, monkeypatch):
     monkeypatch.setenv("CHECKER_FS2_METHOD", "B")
     out = cli.check_item(item, run_dir)
     assert out["coverage"] == "partial" and out["fs2_method"] == "B"
+
+
+def _plans(run_dir):
+    """(compliant plan, FS2-only plan) found with the checker's own FS2 answer on the fixture plans."""
+    ok = bad = None
+    for p in sorted((run_dir / "plans").iterdir()):
+        ans = families.f5_fs2_room(analyze.get(p / "plan.png"), {})
+        if ans[1] == "ok" and ans[0] == "ALL CLEAR":
+            ok = ok or p
+        elif ans[1] == "ok":
+            bad = bad or p
+    return ok, bad
+
+
+def _flipped(plan, tmp_path):
+    rgb, _ = flip.flip_exit(plan / "plan.png")
+    Image.fromarray(rgb).save(tmp_path / "plan.png")
+    return analyze.get(tmp_path / "plan.png")
+
+
+def test_fs1_rule_branches(run_dir, tmp_path):
+    ok, bad = _plans(run_dir)
+    assert ok and bad, "fixture needs one compliant and one FS2-breaking plan"
+    assert families.f5_fs1_rule(analyze.get(ok / "plan.png"), {})[:2] == ("ALL CLEAR", "ok")
+    assert families.f5_fs1_rule(analyze.get(bad / "plan.png"), {})[:2] == ("FS2", "ok")
+    assert families.f5_fs1_rule(_flipped(ok, tmp_path), {})[:2] == ("FS1", "ok")
+    both = families.f5_fs1_rule(_flipped(bad, tmp_path), {})
+    assert both[0] is None and both[1] == "unsure" and "both" in both[2]
+
+
+def test_fs1_rule_unsure_when_fs2_undecidable(run_dir, tmp_path, monkeypatch):
+    ok, _ = _plans(run_dir)
+    a = _flipped(ok, tmp_path)
+    monkeypatch.setattr(a, "_limit", None, raising=False)
+    res = families.f5_fs1_rule(a, {})
+    assert res[1] == "unsure" and res[0] is None
+
+
+def test_coverage_never_full_when_unsure(run_dir, tmp_path):
+    ok, bad = _plans(run_dir)
+    a = _flipped(bad, tmp_path)
+    item = tmp_path / "r.checker_in.json"
+    item.write_text(json.dumps({"schema_version": 1, "item_id": "r", "family": "F5", "qtype": "f5_fs1_rule",
+                                "image": "plan.png", "targets": {}}))
+    out = cli.check_item(item, tmp_path)
+    assert out["status"] == "unsure" and out["coverage"] != "full"
+
+
+def test_method_b_agrees_with_a_on_margin_rooms(run_dir, monkeypatch):
+    from checker import fs2
+    for p in sorted((run_dir / "plans").iterdir())[:4]:
+        a = analyze.get(p / "plan.png")
+        da, db = fs2.distances_a(a), fs2.distances_b(a)
+        for room, d in da.items():
+            for lim in (30, 45):
+                if room[0] == "R" and not 0.85 * lim <= d <= 1.15 * lim:
+                    assert (d > lim) == (db[room] > lim), (p.name, room, lim)

@@ -165,7 +165,9 @@ def f5_fs1_exits(a, targets):
 
 def fs2_rooms(a):
     """(rooms over the limit, status, notes, extra) from the rule-box limit and the walking distances."""
-    limit = rules.read_limit(a.rgb)
+    if not hasattr(a, "_limit"):  # OCR of the rule box once per image
+        a._limit = rules.read_limit(a.rgb)
+    limit = a._limit
     if limit is None:
         return None, "unsure", "no FS2 limit read from the rule box", {}
     method = os.environ.get("CHECKER_FS2_METHOD", "A").upper()
@@ -193,7 +195,9 @@ def f5_fs1_rule(a, targets):
     bad, status, notes = fs1_breaks(a)
     over, s2, n2, extra = fs2_rooms(a)
     if status == "ok" and bad:
-        if s2 == "ok" and over:
+        if s2 != "ok":
+            return None, "unsure", f"exit swings inside but FS2 is not decidable ({n2})", extra
+        if over:
             return None, "unsure", "both FS1 and FS2 look broken", extra
         return "FS1", "ok", notes, extra
     if status != "ok":
