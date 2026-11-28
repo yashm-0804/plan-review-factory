@@ -30,13 +30,19 @@ def test_swing_fs1_and_fs2_agree_with_scene(run_dir):
 
 
 def test_flipped_exit_arc_is_flagged(run_dir, tmp_path):
-    plan = next((run_dir / "plans").iterdir())
-    rgb, _ = flip.flip_exit(plan / "plan.png")
-    Image.fromarray(rgb).save(tmp_path / "plan.png")
-    a = analyze.get(tmp_path / "plan.png")
+    # Exit numbers are shuffled per plan, so the checker's spatial order says nothing about which
+    # label an exit carries. Flip each exit in turn: every flip must flag exactly one exit, and the
+    # flips together must flag every exit once (a one-to-one match between flipped arc and label).
+    plan = sorted(p for p in (run_dir / "plans").iterdir() if "-" not in p.name)[0]
     scene = json.loads((plan / "scene.json").read_text())
     exits = sorted(d["exit_id"] for d in scene["doors"] if d["is_exit"])
-    assert families.f5_fs1_exits(a, {})[0] == exits[0]
+    flagged = []
+    for which in range(len(exits)):
+        rgb, _ = flip.flip_exit(plan / "plan.png", which=which)
+        out = tmp_path / f"plan_{which}.png"
+        Image.fromarray(rgb).save(out)
+        flagged.append(families.f5_fs1_exits(analyze.get(out), {})[0])
+    assert sorted(flagged) == exits, flagged
     assert families.fs1_breaks(analyze.get(plan / "plan.png"))[0] == []  # the untouched sheet is clear
 
 

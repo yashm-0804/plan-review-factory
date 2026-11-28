@@ -21,7 +21,8 @@ QTYPES = ("f2_trapped", "f1_connects")
 
 def measure(run_dir, strengths, plans, workdir):
     """Return {strength: {qtype: [n, agree, [misses]]}} for the first `plans` plans of a generated run."""
-    pdirs = sorted((p for p in (run_dir / "plans").iterdir()), key=lambda p: int(p.name[1:]))[:plans]
+    # Base plans only: paired variants such as P0003-v1 share their base plan's layout.
+    pdirs = sorted((p for p in (run_dir / "plans").iterdir() if "-" not in p.name), key=lambda p: int(p.name[1:]))[:plans]
     result = {}
     for s in strengths:
         rd = Path(workdir) / f"s{s}"
