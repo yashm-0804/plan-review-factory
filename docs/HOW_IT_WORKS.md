@@ -96,3 +96,24 @@ One section per part of the factory, written for the team so that at least two o
 **Reads and writes.** Reads `items/*.checker_in.json` and the PNG named in it. Writes `items/*.checker_out.json` (`ok`, `unsure` or `unsupported`, with notes and time taken). Run with `uv run python -m checker --run-dir out/<run_id>`.
 
 **Why it is independent.** It has its own constants and its own JSON reader. It never reads `scene.json`, and a test (`tests/test_checker_independence.py`) fails the build if any file in it imports `factory`, `faults` or `evaluate`. Its method also differs: the generator answers from a graph of rooms and doors, the checker from walls, gaps and walkable pixels. When both agree, that is real evidence; when they disagree, one of them is wrong. `scripts/checker_agreement.py` measures this on many generated plans, outside the checker package.
+
+## The Gemini adapter and the pilot (`src/evaluate/adapters/gemini.py`, `src/evaluate/pilot*.py`)
+
+**What the pilot is.** Before spending real effort on a full evaluation, we run a small, cheap test on one real model. It asks Google's Gemini 60 questions (30 about reading doors, 30 about escaping a fire) in three ways: with the picture and Gemini's thinking turned to its lowest setting, with the picture and thinking turned up, and with no picture at all. That is about 180 questions in total. Two things come out. First, a go or no-go: are the questions neither too easy nor impossible, and can a trivial lock-guessing trick not solve them? Second, which of the three planned "wow moment" pairs (door open versus door locked) the model gets most wrong. The report picks it by a rule written down in advance: the biggest measured drop in accuracy, and at least 15 points. Nobody picks by hand.
+
+**How the 60 questions are chosen.** The same way every time (no dice): questions are spread evenly across the question types, and when a question has an open/locked twin, both twins are always included.
+
+**How the adapter protects us.**
+- The key is read only from `GEMINI_API_KEY` in your `.env` file. It is never saved in the cache, logs or error messages; if Google's reply happens to contain it, it is blanked out.
+- Images are never silently shrunk. Google does not publish the exact pixel size it uses inside, so the adapter asks for the highest picture-detail setting and refuses any image bigger than 1344 pixels on its long edge.
+- Gemini's newer models cannot turn thinking fully off. "Thinking off" in our reports means its lowest setting, called MINIMAL. We say so in the report.
+- Temporary problems (too many requests, server hiccups) are retried with waiting; a wrong key is not retried and prints "GEMINI_API_KEY missing or invalid: put it in .env".
+- The run stops by itself at 200 calls (change with `--max-calls`) so a mistake cannot burn the free allowance.
+
+**How to run it once the key exists.**
+1. Put `GEMINI_API_KEY=your-key` in `code/plan-review-factory/.env` (copy `.env.example`; never share or commit it).
+2. Generate a run of questions with `prf` (you need `out/<run_id>/tasks.jsonl`).
+3. Run: `uv run python -m evaluate.pilot --run-dir out/<run_id> --model gemini/gemini-3.6-flash --mode record --max-calls 200`
+4. Read `out/<run_id>/results/pilot/pilot.md`. It ends with PASS, FAIL or INCOMPLETE. INCOMPLETE means the lock-guess check is not available yet; the human results come from the team separately.
+5. Running it again costs nothing: answers are saved, and `--mode replay` re-reads them with no key at all.
+The free tier has a daily allowance that may be smaller than 180 calls. If the run stops early, wait a day and run the same command again: it continues from the saved answers.

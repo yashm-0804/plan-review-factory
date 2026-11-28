@@ -1,0 +1,106 @@
+"""The pilot: the cheapest real test, run before the full evaluation.
+
+What this does: picks 30 F1 and 30 F2 questions, asks one model each with the picture (thinking off), with the picture (thinking on) and without the picture (about 180 calls), then writes the pilot report. Run: python -m evaluate.pilot --run-dir out/<run_id> --model gemini/<id> --mode record
+What it reads: the run folder (tasks.jsonl, images), config/models.toml and the cache; the key comes from .env inside the model adapter.
+What it writes: results/<eval_id>/pilot.json and pilot.md (plus the usual responses and scores for each of the two sub-runs under results/<eval_id>/). Stops at --max-calls.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import os
+import sys
+from pathlib import Path
+
+from evaluate import RENDERER_VERSION
+from evaluate.config import load_env, load_items, load_models
+from evaluate.pilot_report import (accuracy_table, lock_guess_accuracy, pair_analysis, pick_beat4, proceed_rule, render_md)
+from evaluate.pilot_select import select_pilot
+from evaluate.runner import ReplayMiss, run_eval
+from evaluate.util import scrub, write_json
+
+THINKING_ON_MAX_TOKENS = 8192  # thinking tokens count against the output limit, so "on" needs room
+# (label shown in the report, thinking setting, conditions asked)
+STAGES = (("think_off", "off", ["image", "no_image"]), ("think_on", "on", ["image"]))
+LABELS = {("think_off", "image"): "image_think_off", ("think_off", "no_image"): "no_image", ("think_on", "image"): "image_think_on"}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="evaluate.pilot", description="Run the pilot on one model and write pilot.json and pilot.md.")
+    p.add_argument("--run-dir", required=True, type=Path)
+    p.add_argument("--model", required=True, help="one model reference from config/models.toml, e.g. gemini/gemini-3.6-flash")
+    p.add_argument("--mode", choices=["record", "replay"], default="replay", help="record: call on a cache miss and save; replay: cache only")
+    p.add_argument("--max-calls", type=int, default=200, help="most model requests the whole pilot may make (retries count)")
+    p.add_argument("--max-cost-usd", type=float, default=float(os.environ.get("PRF_MAX_COST_USD", "5")))
+    p.add_argument("--n-per-family", type=int, default=30)
+    p.add_argument("--eval-id", default="pilot")
+    p.add_argument("--models-config", type=Path, default=None)
+    p.add_argument("--cache-dir", type=Path, default=Path("cache"))
+    p.add_argument("--renderer-version", default=RENDERER_VERSION)
+    return p
+
+
+def read_rows(path: Path) -> list[dict]:
+    import json
+    return [json.loads(x) for x in path.read_text(encoding="ascii").splitlines() if x.strip()] if path.exists() else []
+
+
+def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None) -> dict:
+    """Runs both stages under one shared call and cost allowance. Returns the pilot report dictionary."""
+    calls, cost, stops, rows, complete = 0, 0.0, [], [], True
+    for label, thinking, conds in STAGES:
+        c = dataclasses.replace(cfg, thinking=thinking, max_output_tokens=max(cfg.max_output_tokens, THINKING_ON_MAX_TOKENS) if thinking == "on" else cfg.max_output_tokens)
+        left = args.max_calls - calls
+        if left <= 0:
+            stops.append(f"{label}: not started, the {args.max_calls}-call limit was already used")
+            complete = False
+            continue
+        s = run_eval(args.run_dir, items, [c], conds, args.mode, left, max(0.0, args.max_cost_usd - cost), args.cache_dir,
+                     allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters)
+        calls, cost = calls + s.calls, cost + s.est_cost_usd
+        if s.stop_reason or s.failed or s.skipped:
+            complete = False
+            stops.append(f"{label}: {scrub(s.stop_reason or '')} failed={len(s.failed)} skipped={s.skipped}".strip())
+        for r in read_rows(args.run_dir / "results" / args.eval_id / label / "responses.jsonl"):
+            rows.append({**r, "condition": LABELS[(label, r["condition"])]})
+    by_id = {i["item_id"]: i for i in items}
+    table = accuracy_table(rows, by_id)
+    lock, pairs = lock_guess_accuracy(items), pair_analysis(rows, by_id)
+    return {"schema_version": 1, "model": args.model, "mode": args.mode, "n_items": len(items), "calls": calls, "est_cost_usd": cost,
+            "complete": complete, "stops": stops, "accuracy": table, "lock_guess": lock, "pairs": pairs, "beat4": pick_beat4(pairs),
+            "proceed": proceed_rule(table, lock), "item_ids": sorted(by_id)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    load_env()
+    models = load_models(args.models_config)
+    if args.model not in models:
+        print(f"Unknown model: {args.model}. Known: {', '.join(sorted(models))}", file=sys.stderr)
+        return 2
+    items = select_pilot(load_items(args.run_dir), args.n_per_family)
+    print(f"Pilot: {len(items)} items ({sum(i['family'] == 'F1' for i in items)} F1, {sum(i['family'] == 'F2' for i in items)} F2), "
+          f"limit {args.max_calls} calls.", file=sys.stderr)
+    try:
+        rep = run_pilot(args, items, models[args.model])
+    except ReplayMiss as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 3
+    except SystemExit as e:
+        if isinstance(e.code, str):
+            print(f"ERROR: {scrub(e.code)}", file=sys.stderr)
+            return 2
+        raise
+    out = args.run_dir / "results" / args.eval_id
+    write_json(out / "pilot.json", rep)
+    (out / "pilot.md").write_text(render_md(rep), encoding="utf-8")
+    print(render_md(rep))
+    for s in rep["stops"]:
+        print(f"STOPPED EARLY: {s}", file=sys.stderr)
+    print(f"PILOT {rep['proceed']['verdict']}  (calls {rep['calls']}, est. cost ${rep['est_cost_usd']:.4f}; report in {out})")
+    return 0 if rep["complete"] else 4
+
+
+if __name__ == "__main__":
+    sys.exit(main())
