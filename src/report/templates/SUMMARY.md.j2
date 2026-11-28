@@ -1,0 +1,84 @@
+# Plan Review Factory: results summary
+
+Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.provenance }}** · run date: {{ ov.date }}
+
+{% if ov.all_fake %}
+> **FAKE MODEL, NOT FINDINGS.** Every reply came from a stand-in model. The tables only show that the pipeline works.
+
+{% elif ov.any_fake %}
+> **A fake stand-in model is in this run.** Rows marked "fake" are a pipeline demo, not findings.
+
+{% endif %}
+{% for w in ov.warnings %}
+> Warning: {{ w|md }}
+
+{% endfor %}
+## Overview
+
+Intervals are 95% Wilson intervals. Chance is the score from guessing.
+
+| Model | Condition | Family | n | Accuracy | 95% interval |
+|---|---|---|---:|---:|---|
+{% for r in ov.frows %}
+| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.family }} | {{ r.n }} | **{{ r.acc|pct }}** | {{ r.lo|pct }} to {{ r.hi|pct }} |
+{% endfor %}
+
+| Type | Model | Condition | n | Accuracy | Chance |
+|---|---|---|---:|---:|---:|
+{% for r in ov.qrows %}
+| {{ r.qtype }} | {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.n }} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) | {{ r.chance|pct }} |
+{% endfor %}
+
+{% if charts.accuracy %}
+![Accuracy by condition](assets/{{ charts.accuracy }})
+{% endif %}
+
+## Validation
+
+| Family | Kept items | Checker agreement | Full coverage | Status |
+|---|---:|---:|---:|---|
+{% for r in val.fam_rows %}
+| {{ r.family }} | {{ r.n }} | {{ r.rate|pct if r.rate is not none else "n/a" }} | {{ r.coverage|pct }} | {{ "partial" if r.partial else "ok" }} |
+{% endfor %}
+
+"Partial" means agreement below 98% or incomplete checker coverage.
+
+{% if charts.agreement %}
+![Checker agreement](assets/{{ charts.agreement }})
+
+{% endif %}
+Checker resolution test (the checker re-run on a downscaled copy; this is not a model-vision test): **{{ val.fragile_n }}** of {{ val.n_kept }} kept items are fragile.
+
+Gate rejections ({{ val.n_rejected }}):{% if not val.rejections %} none recorded.{% endif %}
+
+{% for why, c in val.rejections %}
+- {{ why|md }}: {{ c }}
+{% endfor %}
+
+Planted faults:{% if not val.faults %} **not run yet.**{% endif %}
+
+{% if val.faults %}
+| Fault | Planted | Caught | Catch rate |
+|---|---:|---:|---:|
+{% for f in val.faults.rows %}
+| {{ f.name|md }} | {{ f.planted }} | {{ f.caught }} | {{ f.rate|pct if f.rate is not none else "n/a" }} |
+{% endfor %}
+{% endif %}
+
+## Minimal pairs
+
+Selection rule for featured pairs: {{ ps.featured.rule }}.
+
+| Model | Condition | Pairs | Both halves right | Open half | Locked half |
+|---|---|---:|---:|---:|---:|
+{% for r in ps.rows %}
+| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.pair.n }} | **{{ r.pair.acc|pct }}** | {{ r.open.acc|pct }} | {{ r.locked.acc|pct }} |
+{% endfor %}
+
+{% if charts.pairs %}
+![Minimal pairs](assets/{{ charts.pairs }})
+
+{% endif %}
+## Human check
+
+Not yet run.

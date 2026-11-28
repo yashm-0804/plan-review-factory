@@ -96,3 +96,19 @@ One section per part of the factory, written for the team so that at least two o
 **Reads and writes.** Reads `items/*.checker_in.json` and the PNG named in it. Writes `items/*.checker_out.json` (`ok`, `unsure` or `unsupported`, with notes and time taken). Run with `uv run python -m checker --run-dir out/<run_id>`.
 
 **Why it is independent.** It has its own constants and its own JSON reader. It never reads `scene.json`, and a test (`tests/test_checker_independence.py`) fails the build if any file in it imports `factory`, `faults` or `evaluate`. Its method also differs: the generator answers from a graph of rooms and doors, the checker from walls, gaps and walkable pixels. When both agree, that is real evidence; when they disagree, one of them is wrong. `scripts/checker_agreement.py` measures this on many generated plans, outside the checker package.
+
+## The report (`src/report/`)
+
+**What it does.** Turns a finished run folder into something a judge can open offline: `report/index.html` (one page, styles inline, no web requests) and `report/SUMMARY.md` (the same key tables, readable on GitHub), plus three charts and a few pair images in `report/assets/`. Run it with `uv run python -m report --run-dir out/<run_id> [--eval-id <id>]`.
+
+**What is on the page, in plain words.**
+1. *Overview.* How often each model got the answer right, split by question family, question type, model and condition (with the image, without it, options only). Every score has a 95% Wilson interval, drawn as a bar, and a dashed chance line for the score you would get by guessing. The page says whether the replies were replayed from saved files or asked live, and the run date.
+2. *Validation.* How often the independent checker agreed with the answer key, per family and question type, and how much of each family it could cover. Any family below 98% (or not fully covered) is labelled "partial". It also shows how many items did not survive the checker's downscaled re-run (labelled as a test of the checker's resolution, not of a model's eyes), why items were rejected, and how many deliberately planted faults the checks caught. If the planted-fault test has not run, it says "not run yet".
+3. *Minimal pairs.* Pairs are two plans that differ by one door. The page shows how often a model got both halves right, plus open against locked accuracy, and a gallery of the pairs where the model's accuracy dropped most from open to locked. The rule is printed on the page: "largest measured open-to-locked drop, from logged results".
+4. *Human check.* A placeholder, "not yet run".
+
+**Fake models are never findings.** If any reply came from a fake stand-in model, a red banner says so. If all did, the page shows no headline numbers at all, and the tables are labelled as a pipeline demo.
+
+**Safe by design.** Everything a model wrote is escaped before it goes into the page (Jinja2 auto-escaping), so a reply containing `<script>` is shown as text and never runs. The Markdown summary does not copy model text at all. Same inputs give the same files, byte for byte: nothing reads the clock, and the only date shown comes from `run_summary.json`.
+
+**Reads and writes.** Reads `tasks.jsonl`, `rejected.jsonl`, `results/<eval_id>/responses.jsonl`, `scores.json`, `run_summary.json`, `faults/report.json` (optional) and the plan PNGs. Writes only inside `report/`. Wilson intervals reuse `evaluate.scoring.wilson`; numbers are recomputed from `responses.jsonl`, and a note appears if `scores.json` disagrees.
