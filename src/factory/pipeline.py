@@ -22,13 +22,15 @@ from factory.gates.items import PlanCtx
 from factory.gates.legibility import legibility
 from factory.gates.validity import check_scene
 from factory.geometry.graph import compute_derived
+from factory.geometry.travel import compute_travel, max_travel, remote_ok
 from factory.ids import check_labels
-from factory.questions.candidate import ALL_CLEAR
 from factory.questions.locks import assign_locks
-from factory.questions.pairs import make_variant, pick_pair_door
+from factory.questions.pairs import plan_pair
 from factory.questions.stage import build_items
+from factory.render.degrade import degrade
 from factory.render.draw import H, W, save_png
 from factory.render.sheet import render_scene
+from factory.scene.extras import set_sprinkler
 from factory.scene.generate import generate_scene, pick_archetype
 from factory.scene.layout import Retry
 from factory.scene.model import Scene
@@ -43,17 +45,30 @@ def render_checked(scene: Scene) -> tuple[Image.Image, list[tuple[str, Any]], di
     return img, labels, rec, problems or ([] if rec["passes"] else ["legibility check failed"])
 
 
+def _remote_kind(cfg: Config, index: int) -> str | None:
+    """None for an ordinary plan, else the remote_room target kind (pair, fail or far45); a stream of its own keeps other plans unchanged."""
+    r = random.Random(f"{cfg.seed}:{index}:remote")
+    if r.random() >= cfg.dials.remote_room_prob:
+        return None
+    names = sorted(cfg.dials.remote_kinds)
+    return r.choices(names, weights=[cfg.dials.remote_kinds[n] for n in names])[0]
+
+
 def make_plan(cfg: Config, index: int) -> tuple[Scene, Image.Image, dict[str, Any], list[tuple[str, Any]], int]:
     """Return (scene, image, legibility record, labels, attempts) for plan `index`; raises if no attempt passes."""
     rng = seeds.plan_rng(cfg.seed, index)
     archetype = pick_archetype(rng, cfg)
+    want = _remote_kind(cfg, index)
     last: list[str] = []
     for attempt in range(1, cfg.max_attempts + 1):
+        kind = "fail" if want in ("far45", "pair") and attempt > cfg.max_attempts // 2 else want  # far45 and pair are the hard targets: fall back to a plain failing room
         try:
-            scene = generate_scene(rng, cfg, index, archetype)
+            scene = generate_scene(rng, cfg, index, archetype, kind)
         except Retry as e:
             last = [str(e)]
             continue
+        if kind in ("fail", "far45"):
+            set_sprinkler(scene, kind == "far45")
         scene = renumber(scene, random.Random(f"{cfg.seed}:{index}:{attempt}:numbers"))  # numbers carry no meaning
         if any(d.locked for d in scene.doors):  # the generator decided this plan has locks; the question builder chooses which
             assign_locks(scene, random.Random(f"{cfg.seed}:{index}:{attempt}:locks"), cfg.questions)
@@ -61,6 +76,13 @@ def make_plan(cfg: Config, index: int) -> tuple[Scene, Image.Image, dict[str, An
         if last:
             continue
         scene.derived = compute_derived(scene)
+        if not any(d.locked for d in scene.doors):
+            scene.derived = compute_travel(scene)
+            if kind and not remote_ok(scene, kind):
+                last = [f"remote_room {kind} target missed (farthest room {max_travel(scene):.1f} m)"]
+                continue
+        if random.Random(f"{cfg.seed}:{index}:scan").random() < cfg.dials.scanned_fraction:
+            scene.sheet.condition, scene.sheet.scan_strength = "scanned", cfg.dials.scanned_strength
         img, labels, rec, last = render_checked(scene)
         if not last:
             return scene, img, rec, labels, attempt
@@ -70,6 +92,9 @@ def make_plan(cfg: Config, index: int) -> tuple[Scene, Image.Image, dict[str, An
 def _save_plan(run_dir: Path, scene: Scene, img: Image.Image, rec: dict[str, Any], labels: list[tuple[str, Any]]) -> PlanCtx:
     pdir = run_dir / "plans" / scene.plan.plan_id
     jsonio.write_json(pdir / "scene.json", scene.model_dump(mode="json"))
+    if scene.sheet.condition == "scanned":  # the clean twin is kept so `prf validate` can check scanned items through it
+        save_png(img, pdir / "plan_clean.png")
+        img = degrade(img, scene.plan.plan_seed, scene.sheet.scan_strength)
     save_png(img, pdir / "plan.png")
     jsonio.write_json(pdir / "legibility.json", rec)
     boxes = {t: tuple(b) for t, b in labels}
@@ -85,6 +110,8 @@ def _plan_row(scene: Scene, attempts: int, rec: dict[str, Any]) -> dict[str, Any
         "plan_id": scene.plan.plan_id, "archetype": scene.plan.archetype, "attempts": attempts,
         "rooms": len(scene.rooms), "locked_doors": len(locked_ids),
         "trapped": scene.derived.trapped, "fs2_limit_m": scene.rule_box.fs2_limit_m, "legible": rec["passes"],
+        "remote_room": scene.plan.remote_room, "condition": scene.sheet.condition,
+        "max_travel_m": max(scene.derived.room_max_travel_m.values(), default=None),
     }
 
 
@@ -97,17 +124,16 @@ def generate_run(cfg: Config, out_dir: Path, raw_config: dict[str, Any]) -> dict
         scene, img, rec, labels, attempts = make_plan(cfg, i)
         base_ctx = _save_plan(run_dir, scene, img, rec, labels)
         plans.append(_plan_row(scene, attempts, rec))
-        door = pick_pair_door(scene, random.Random(f"{cfg.seed}:{i}:pair"), cfg.questions)
-        variant = make_variant(scene, door) if door else None
-        if variant:
+        pair = plan_pair(scene, cfg, i)
+        variant = None
+        if pair:
+            variant, info_base, info_var = pair
             vimg, vlabels, vrec, problems = render_checked(variant)
-            if problems:  # the open copy could not be drawn cleanly; no pair for this plan
+            if problems:  # the twin could not be drawn cleanly; no pair for this plan
                 variant = None
-        pid = f"PAIR-{scene.plan.plan_id}-{door}"
-        ctxs.append((base_ctx, {"id": pid, "role": "locked", "contrast": variant.derived.trapped or ALL_CLEAR} if variant else None))
+        ctxs.append((base_ctx, info_base if variant else None))
         if variant:
-            ctxs.append((_save_plan(run_dir, variant, vimg, vrec, vlabels),
-                         {"id": pid, "role": "open", "contrast": scene.derived.trapped or ALL_CLEAR}))
+            ctxs.append((_save_plan(run_dir, variant, vimg, vrec, vlabels), info_var))
     locked = sum(p["locked_doors"] for p in plans)
     nobody = sum(p["locks_trapping_nobody"] for p in plans)
     summary = {"run_id": rid, "config": raw_config, "plans": plans,

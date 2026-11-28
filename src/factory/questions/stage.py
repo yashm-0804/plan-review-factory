@@ -92,7 +92,7 @@ def _complete_pairs(kept: list[Candidate]) -> list[Candidate]:
         if c.pair_id and c.pair_role:
             roles.setdefault(c.pair_id, set()).add(c.pair_role)
     for c in kept:
-        if c.pair_id and roles.get(c.pair_id) != {"open", "locked"}:
+        if c.pair_id and roles.get(c.pair_id) not in ({"open", "locked"}, {"pass", "fail"}):
             c.pair_id = c.pair_role = None
     return kept
 

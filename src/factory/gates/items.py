@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from factory.config import QuestionDials
-from factory.questions import routes
+from factory.geometry.travel import fs2_margin_ok
+from factory.questions import f5, routes
 from factory.questions.candidate import ALL_CLEAR, Candidate
 from factory.scene.model import Scene
 
@@ -52,6 +53,14 @@ def correct_values(c: Candidate, scene: Scene) -> list[Any]:
         return [next(d for d in scene.doors if d.id == t["door"]).swings_into]
     if c.qtype == "f2_trapped":
         return [scene.derived.trapped or ALL_CLEAR]
+    if c.qtype == "f5_fs2_room":
+        return [] if any(d.locked for d in scene.doors) else [f5.fs2_answer(scene)]
+    if c.qtype == "f5_fs1_exits":
+        bad = f5.bad_exits(scene)
+        return bad if len(bad) != 1 and bad else [bad[0] if bad else ALL_CLEAR]
+    if c.qtype == "f5_fs1_rule":
+        fs1, fs2 = bool(f5.bad_exits(scene)), f5.fs2_answer(scene) != ALL_CLEAR
+        return ["FS1", "FS2"] if fs1 and fs2 else ["FS1" if fs1 else ("FS2" if fs2 else ALL_CLEAR)]
     rank = routes.ranked(routes.way_out_costs(scene, t["room"]))
     return [rank[0][0]] if rank else []
 
@@ -71,6 +80,9 @@ def gate_unique(c: Candidate, ctx: PlanCtx) -> list[str]:
 
 
 def gate_margin(c: Candidate, ctx: PlanCtx, q: QuestionDials) -> list[str]:
+    if c.qtype in ("f5_fs2_room", "f5_fs1_rule"):  # a room within 15% of the limit makes the verdict a coin flip for the pixel checker too
+        lim = ctx.scene.rule_box.fs2_limit_m
+        return [] if fs2_margin_ok(ctx.scene, lim) else [f"a room is within 15% of the {lim} m limit"]
     if c.qtype != "f2_way_out":
         return []
     m = routes.margin(routes.way_out_costs(ctx.scene, c.targets["room"]))

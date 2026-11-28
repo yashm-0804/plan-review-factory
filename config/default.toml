@@ -18,11 +18,15 @@ suite_prob = 0.6
 deep_suite_prob = 0.4
 two_exit_prob = 0.7
 link_door_prob = 0.6    # more doors between neighbouring rooms: loops for way-out questions and room for decoy locks
-lock_plan_prob = 0.6
+lock_plan_prob = 0.8   # of the plans that are not remote_room plans (those never have locks)
 max_locks = 2
 sprinkler_prob = 0.4
 window_prob = 0.85
-bad_exit_swing_prob = 0.0
+bad_exit_swing_prob = 0.2   # chance an exit door swings inward (FS1 violation)
+remote_room_prob = 0.3      # share of plans with one far suite and no locks (FS2 plans: fail, sprinkler pair, 45 m)
+remote_kinds = { pair = 0.5, fail = 0.35, far45 = 0.15 }
+scanned_fraction = 0.25     # share of plans drawn as a scan (degrade strength below)
+scanned_strength = 0.3
 
 [questions]
 # What the locked doors do on a plan that has any (see src/factory/questions/locks.py). The weights are relative.
@@ -37,4 +41,5 @@ f1_swing_per_plan = 1
 wayout_candidates_per_plan = 8
 wayout_margin = 0.15        # the second-best door's route must be at least 15% longer
 letter_tolerance = 0.10     # an answer letter's share may differ this much from 1 / option count (groups of 12 or more items)
+fs1_pair_prob = 0.5         # share of eligible lock-free plans that also get an FS1 swing-flip twin
 shortcut_margin = 0.15      # answer-blind heuristics (longest set, lowest ID, ...) may beat chance by at most 15 points

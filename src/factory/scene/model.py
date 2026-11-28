@@ -45,6 +45,7 @@ class Plan(_M):
     plan_seed: int
     generator_version: str = GENERATOR_VERSION
     archetype: Literal["office", "shop"]
+    remote_room: str | None = None  # the remote_room target kind (pair, fail, far45), or None for an ordinary plan
     variant_of: str | None = None
     variant_change: dict[str, object] | None = None
 
@@ -70,6 +71,7 @@ class Sheet(_M):
     title_block: TitleBlock
     condition: Literal["clean", "scanned"] = "clean"
     clutter: int = 0
+    scan_strength: float = 0.0  # degrade strength used when condition is "scanned"
 
 
 class Building(_M):
