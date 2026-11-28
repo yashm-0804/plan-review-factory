@@ -37,15 +37,19 @@ def _env() -> Environment:
 
 
 def _copy_pairs(run_dir: Path, ps: dict, assets: Path) -> None:
-    """Copy each featured pair's two PNGs next to the page; a missing file is shown as a note."""
+    """Copy each featured pair's two PNGs next to the page. The source must lie inside the run folder, and the
+    destination name is built from a counter (never from pair_id), so nothing can be read or written elsewhere."""
     dest = assets / "pairs"
     dest.mkdir(parents=True, exist_ok=True)
-    for p in ps["featured"]["pairs"]:
+    root = run_dir.resolve()
+    for i, p in enumerate(ps["featured"]["pairs"], 1):
         for role in ("open", "locked"):
-            src = run_dir / p[role]["image"]
-            name = f"{p['pair_id']}_{role}.png"
-            p[role + "_img"] = None
-            if src.is_file():
+            p[role + "_img"], p[role + "_why"] = None, "image not found"
+            src = (root / str(p[role].get("image", ""))).resolve()
+            if not src.is_relative_to(root):
+                p[role + "_why"] = "image path is outside the run folder, not copied"
+            elif src.is_file():
+                name = f"pair{i:02d}_{role}.png"
                 shutil.copyfile(src, dest / name)
                 p[role + "_img"] = f"assets/pairs/{name}"
 

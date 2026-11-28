@@ -12,7 +12,6 @@ from collections import defaultdict
 from evaluate.scoring import wilson
 
 AGREE_TARGET = 0.98
-CONDITIONS = ["image", "no_image", "options_only", "wrong_image"]
 
 
 def is_fake(model_ref: str) -> bool:
@@ -116,52 +115,69 @@ def validation(data) -> dict:
     for r in data.rejected:
         for why in _reasons(r):
             reasons[why] += 1
-    fragile = [it for it in kept if _fragile(it)]
-    fr_by_f = {f: sum(1 for it in fragile if it["family"] == f) for f in sorted({it["family"] for it in kept})}
+    ran = [it for it in kept if _ds(it) != "not_run"]
+    fragile = [it for it in ran if _fragile(it)]
+    fr_by_f = {f: sum(1 for it in fragile if it["family"] == f) for f in sorted({it["family"] for it in ran})}
     return {"qrows": qrows, "fam_rows": fam_rows, "rejections": sorted(reasons.items()), "n_rejected": len(data.rejected),
-            "n_kept": len(kept), "fragile_n": len(fragile), "fragile_by_family": fr_by_f,
-            "fragile_acc": _fragile_acc(data, {it["item_id"] for it in fragile}), "faults": _faults(data.faults)}
+            "n_kept": len(kept), "ds_run_n": len(ran), "fragile_n": len(fragile), "fragile_by_family": fr_by_f,
+            "fragile_acc": _fragile_acc(data, {it["item_id"] for it in fragile}, {it["item_id"] for it in ran}), "faults": _faults(data.faults)}
 
 
 def _agree_row(fam, q, its) -> dict:
+    """Agreement is agree / ok over items the checker actually ran on; not_run items are never counted as agreeing."""
     cks = [(it.get("validation") or {}).get("checker") or {} for it in its]
-    ok = [c for c in cks if c.get("status") == "ok"]
+    checked = [c for c in cks if c.get("status") not in (None, "not_run")]
+    ok = [c for c in checked if c.get("status") == "ok"]
     agree = sum(1 for c in ok if c.get("agree"))
-    full = sum(1 for c in cks if c.get("coverage") == "full")
+    full = sum(1 for c in checked if c.get("coverage") == "full")
     rate = agree / len(ok) if ok else None
-    return {"family": fam, "qtype": q, "n": len(its), "ok_n": len(ok), "agree": agree, "rate": rate,
+    not_run = not checked
+    return {"family": fam, "qtype": q, "n": len(its), "checked_n": len(checked), "ok_n": len(ok), "agree": agree, "rate": rate,
             "unsure_n": sum(1 for c in cks if c.get("status") == "unsure"),
             "unsupported_n": sum(1 for c in cks if c.get("status") == "unsupported"),
-            "coverage": full / len(its) if its else 0.0, "partial": rate is None or rate < AGREE_TARGET or full < len(its)}
+            "coverage": full / len(checked) if checked else None, "not_run": not_run,
+            "partial": not not_run and (rate is None or rate < AGREE_TARGET or full < len(checked) or len(checked) < len(its))}
 
 
 def _reasons(r: dict) -> list[str]:
-    if r.get("reasons"):
-        return [str(x) for x in r["reasons"]]
-    if r.get("reason"):
-        return [str(r["reason"])]
-    gates = (r.get("validation") or {}).get("gates") or {}
-    return [g for g, v in sorted(gates.items()) if v not in ("pass", "ok")] or ["unspecified"]
+    """Reasons live in validation.reasons ("margin: second-best route ..."); the key is the text before the colon."""
+    v = r.get("validation") or {}
+    if v.get("reasons"):
+        return [str(x).split(":")[0].strip() for x in v["reasons"]]
+    return [g for g, st in sorted((v.get("gates") or {}).items()) if st == "fail"] or ["unspecified"]
+
+
+def _ds(it) -> str:
+    return ((it.get("validation") or {}).get("gates") or {}).get("downscale_65") or "not_run"
 
 
 def _fragile(it) -> bool:
-    return ((it.get("validation") or {}).get("gates") or {}).get("downscale_65") in ("fragile", "fail")
+    return _ds(it) in ("fragile", "fail")
 
 
-def _fragile_acc(data, fragile_ids) -> list[dict]:
+def _fragile_acc(data, fragile_ids, ran_ids) -> list[dict]:
     out = []
     for m in sorted({r["model_ref"] for r in data.responses}):
         rs = [r for r in data.responses if r["model_ref"] == m and r["condition"] == "image" and r["item_id"] in data.items]
         fr = [r for r in rs if r["item_id"] in fragile_ids]
-        ro = [r for r in rs if r["item_id"] not in fragile_ids]
+        ro = [r for r in rs if r["item_id"] in ran_ids and r["item_id"] not in fragile_ids]
         if fr and ro:
             out.append({"model": m, "fragile": _acc(sum(r["correct"] for r in fr), len(fr)), "robust": _acc(sum(r["correct"] for r in ro), len(ro))})
     return out
 
 
 def _faults(f) -> dict | None:
+    """faults/report.json (TASK_FORMAT section 7): catch rate per planted fault type; false-alarm rate from the null type."""
     if not f:
         return None
-    rows = [{"name": x.get("name", "?"), "planted": int(x.get("planted", 0)), "caught": int(x.get("caught", 0)),
-             "rate": (x["caught"] / x["planted"] if x.get("planted") else None)} for x in f.get("faults", [])]
-    return {"rows": rows}
+    rows, fa_n, fa = [], 0, 0
+    for x in f.get("faults", []):
+        planted, caught, alarms = int(x.get("planted", 0)), int(x.get("caught", 0)), int(x.get("false_alarms", 0))
+        is_null = x.get("type") == "null"
+        rows.append({"type": str(x.get("type", "?")), "null": is_null, "planted": planted, "caught": caught, "false_alarms": alarms,
+                     "rate": (alarms if is_null else caught) / planted if planted else None})
+        if is_null:
+            fa_n, fa = fa_n + planted, fa + alarms
+    real = [r for r in rows if not r["null"]]
+    n, c = sum(r["planted"] for r in real), sum(r["caught"] for r in real)
+    return {"rows": rows, "catch": _acc(c, n) if n else None, "false_alarm": _acc(fa, fa_n) if fa_n else None}

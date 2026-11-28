@@ -81,3 +81,25 @@ One line per (item, model, condition), sorted by item, model, then condition.
 ## 6. Model reply format
 
 Every prompt ends by asking for exactly one line: `ANSWER: <letter>`. The parser accepts that line first; if it is missing, it falls back to the last standalone A to D letter (recorded as `fallback`). Anything else is `unparseable`.
+
+## 7. Planted-fault report: `faults/report.json`
+
+Written by the planted-faults harness (FLT-1), read by the report. Absent until the harness has run; the report then says "not run yet".
+
+```
+{"schema_version": 1,
+ "faults": [
+   {"type": "answer_swap", "planted": 40, "caught": 38, "false_alarms": 0, "items": ["P0001-F2-trapped-01", "..."]},
+   {"type": "null", "planted": 40, "caught": 0, "false_alarms": 2, "items": ["..."]}
+ ]}
+```
+
+| Field | Meaning |
+|---|---|
+| `type` | `answer_swap`, `set_shrink`, `verdict_flip`, `picture_lock_removed`, `picture_door_moved`, `picture_scale_label` or `null` |
+| `planted` | How many items were corrupted with this fault (for `null`: how many clean items were run through the same checks) |
+| `caught` | How many corrupted items the checks flagged (0 for `null`) |
+| `false_alarms` | For `null`: clean items wrongly flagged. For other types: flags on the untouched halves, if any |
+| `items` | The item IDs used, for inspection |
+
+The report shows the **catch rate** (caught / planted over every non-null type, with n) and the **false-alarm rate** (`null` false_alarms / `null` planted, with n), plus one row per type.

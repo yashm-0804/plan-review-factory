@@ -87,16 +87,17 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 <h2 id="validation">Validation</h2>
 <p class="sub">Is the answer key right? A second program, which never sees the scene file, re-reads the plan image and answers again.</p>
 <h3>Checker agreement and coverage</h3>
-<table><tr><th>Family</th><th>Type</th><th class="num">Kept items</th><th class="num">Agreement</th><th class="num">Unsure</th><th class="num">Not supported</th><th class="num">Full coverage</th><th>Status</th></tr>
-{% for r in val.fam_rows %}<tr><td><strong>{{ r.family }}</strong></td><td>all</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.rate|pct if r.rate is not none else "n/a" }}</strong></td><td class="num">{{ r.unsure_n }}</td><td class="num">{{ r.unsupported_n }}</td><td class="num">{{ r.coverage|pct }}</td><td>{% if r.partial %}<span class="badge partial">partial</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td></tr>
-{% endfor %}
-{% for r in val.qrows %}<tr><td class="muted">{{ r.family }}</td><td>{{ r.qtype }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.rate|pct if r.rate is not none else "n/a" }}</td><td class="num">{{ r.unsure_n }}</td><td class="num">{{ r.unsupported_n }}</td><td class="num">{{ r.coverage|pct }}</td><td>{% if r.partial %}<span class="badge partial">partial</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td></tr>
+{% macro agrow(r, first) %}<tr><td>{% if first %}<strong>{{ r.family }}</strong>{% else %}<span class="muted">{{ r.family }}</span>{% endif %}</td><td>{{ "all" if first else r.qtype }}</td><td class="num">{{ r.checked_n }} / {{ r.n }}</td><td class="num">{% if r.rate is not none %}<strong>{{ r.rate|pct }}</strong> <span class="muted">({{ r.agree }}/{{ r.ok_n }})</span>{% else %}not run{% endif %}</td><td class="num">{{ r.unsure_n }}</td><td class="num">{{ r.unsupported_n }}</td><td class="num">{{ r.coverage|pct if r.coverage is not none else "not run" }}</td><td>{% if r.not_run %}<span class="badge dem">not run</span>{% elif r.partial %}<span class="badge partial">partial</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td></tr>{% endmacro %}
+<table><tr><th>Family</th><th>Type</th><th class="num">Checked / kept</th><th class="num">Agreement (agree/checked ok)</th><th class="num">Unsure</th><th class="num">Not supported</th><th class="num">Full coverage</th><th>Status</th></tr>
+{% for r in val.fam_rows %}{{ agrow(r, true) }}
+{% endfor %}{% for r in val.qrows %}{{ agrow(r, false) }}
 {% endfor %}</table>
-<p class="muted">"Partial" means agreement is below 98% or the checker did not fully cover every item. Partial families are reported as partial, not hidden.</p>
+<p class="muted">"Partial" means agreement is below 98%, or the checker did not run on or fully cover every item. "Not run" means the checker has not produced a result for that group; it is never counted as agreement. Partial families are reported as partial, not hidden.</p>
 {% if charts.agreement %}<img class="chart" src="assets/{{ charts.agreement }}" alt="Chart: checker agreement per family against the 98% target">{% endif %}
 
 <h3>Checker resolution test (downscaled copy)</h3>
-<p>The checker was run again on a smaller copy of each plan. <strong>{{ val.fragile_n }}</strong> of {{ val.n_kept }} kept items ({% for f, c in val.fragile_by_family.items() %}{{ f }}: {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}) did not survive and are marked fragile. This tests the checker's resolution. It does not prove what a model can see.</p>
+{% if val.ds_run_n == 0 %}<div class="note">Not run. The downscaled re-run has not been done for any of the {{ val.n_kept }} kept items.</div>
+{% else %}<p>The checker was run again on a smaller copy of each plan: checked <strong>{{ val.ds_run_n }} / {{ val.n_kept }}</strong> kept items. <strong>{{ val.fragile_n }}</strong> of the {{ val.ds_run_n }} checked ({% for f, c in val.fragile_by_family.items() %}{{ f }}: {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}) did not survive and are marked fragile.{% if val.ds_run_n < val.n_kept %} The other {{ val.n_kept - val.ds_run_n }} were not run.{% endif %} This tests the checker's resolution. It does not prove what a model can see.</p>{% endif %}
 {% if val.fragile_acc %}<table><tr><th>Model</th><th class="num">Fragile items</th><th class="num">Robust items</th></tr>
 {% for r in val.fragile_acc %}<tr><td>{{ r.model }}</td><td class="num">{{ r.fragile.acc|pct }} (n={{ r.fragile.n }})</td><td class="num">{{ r.robust.acc|pct }} (n={{ r.robust.n }})</td></tr>{% endfor %}</table>{% endif %}
 
@@ -104,8 +105,10 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 {% if val.rejections %}<table><tr><th>Reason</th><th class="num">Count</th></tr>{% for why, c in val.rejections %}<tr><td>{{ why }}</td><td class="num">{{ c }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No rejections recorded.</p>{% endif %}
 
 <h3>Planted faults (does the checker catch deliberate mistakes?)</h3>
-{% if val.faults %}<table><tr><th>Fault</th><th class="num">Planted</th><th class="num">Caught</th><th class="num">Catch rate</th></tr>
-{% for f in val.faults.rows %}<tr><td>{{ f.name }}</td><td class="num">{{ f.planted }}</td><td class="num">{{ f.caught }}</td><td class="num"><strong>{{ f.rate|pct if f.rate is not none else "n/a" }}</strong></td></tr>{% endfor %}</table>
+{% if val.faults %}<div class="cards"><div class="card"><div class="lab">Catch rate (planted faults found)</div><div class="big">{{ val.faults.catch.acc|pct if val.faults.catch else "n/a" }}</div><div class="lab">{% if val.faults.catch %}{{ val.faults.catch.k }} of {{ val.faults.catch.n }} planted, 95% interval {{ val.faults.catch.lo|pct }} to {{ val.faults.catch.hi|pct }}{% endif %}</div></div>
+<div class="card"><div class="lab">False-alarm rate (clean items flagged)</div><div class="big">{{ val.faults.false_alarm.acc|pct if val.faults.false_alarm else "n/a" }}</div><div class="lab">{% if val.faults.false_alarm %}{{ val.faults.false_alarm.k }} of {{ val.faults.false_alarm.n }} clean items{% else %}no clean (null) items were run{% endif %}</div></div></div>
+<table><tr><th>Fault type</th><th class="num">n planted</th><th class="num">Caught</th><th class="num">False alarms</th><th class="num">Rate</th></tr>
+{% for f in val.faults.rows %}<tr><td>{{ f.type }}{% if f.null %} <span class="muted">(clean control: rate = false alarms)</span>{% endif %}</td><td class="num">{{ f.planted }}</td><td class="num">{{ f.caught }}</td><td class="num">{{ f.false_alarms }}</td><td class="num"><strong>{{ f.rate|pct if f.rate is not none else "n/a" }}</strong></td></tr>{% endfor %}</table>
 {% else %}<div class="note">Not run yet. The planted-fault test has not produced <code>faults/report.json</code> for this run.</div>{% endif %}
 
 <h2 id="pairs">Minimal pairs</h2>
@@ -119,8 +122,8 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 <p><strong>Selection rule:</strong> {{ ps.featured.rule }}. Based on: {{ ps.featured.basis }}.</p>
 <div class="pairs">
 {% for p in ps.featured.pairs %}<div class="pair"><strong>{{ p.pair_id }}</strong> · drop {{ p.drop|pp }}<div class="imgs">
-<figure>{% if p.open_img %}<img src="{{ p.open_img }}" alt="Open version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">image not found</span>{% endif %}<figcaption>Open: {{ p.open.item_id }}</figcaption></figure>
-<figure>{% if p.locked_img %}<img src="{{ p.locked_img }}" alt="Locked version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">image not found</span>{% endif %}<figcaption>Locked: {{ p.locked.item_id }}</figcaption></figure></div></div>
+<figure>{% if p.open_img %}<img src="{{ p.open_img }}" alt="Open version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.open_why }}</span>{% endif %}<figcaption>Open: {{ p.open.item_id }}</figcaption></figure>
+<figure>{% if p.locked_img %}<img src="{{ p.locked_img }}" alt="Locked version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.locked_why }}</span>{% endif %}<figcaption>Locked: {{ p.locked.item_id }}</figcaption></figure></div></div>
 {% else %}<p class="muted">No pairs to feature.</p>{% endfor %}
 </div>
 

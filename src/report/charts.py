@@ -15,14 +15,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from evaluate.scoring import wilson  # noqa: E402
+from report.compute import is_fake  # noqa: E402
 
 PALETTE = ["#1f5fa8", "#d1700b", "#2f8f5b", "#7a4aa5"]
-META = {"Software": None}
 
 
 def _save(fig, path: Path) -> str:
     fig.tight_layout()
-    fig.savefig(path, dpi=110, metadata=META)
+    fig.savefig(path, dpi=110, metadata={"Software": None})
     plt.close(fig)
     return path.name
 
@@ -48,7 +48,7 @@ def accuracy_chart(ov: dict, out: Path) -> str | None:
             ys.append(k / n)
             lo.append(max(0.0, k / n - a))
             hi.append(max(0.0, b - k / n))
-        label = m + (" (fake, not findings)" if m.startswith("fake") else "")
+        label = m + (" (fake, not findings)" if is_fake(m) else "")
         ax.bar(xs, ys, w * 0.9, yerr=[lo, hi], capsize=3, color=PALETTE[i % 4], label=label)
     chance = sum(ov["chance_q"].values()) / max(1, len(ov["chance_q"]))
     ax.axhline(chance, color="#555", ls="--", lw=1)

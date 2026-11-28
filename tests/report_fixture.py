@@ -31,6 +31,16 @@ def _item(n: int, family: str, qtype: str, pair=None, role=None, **val) -> dict:
     }
 
 
+def _rej(item_id: str, reason: str) -> dict:
+    """Real shape (factory/questions/stage.py): a full item, reasons in validation.reasons, downscale_65 not_run."""
+    it = _item(99, "F2", "f2_way_out")
+    it["item_id"] = item_id
+    it["validation"] = {"gates": {"balance": "pass", "downscale_65": "not_run", "legibility": "pass", "margin": "pass", "unique": "pass"},
+                        "checker": {"agree": None, "answer_value": None, "coverage": "none", "status": "not_run"},
+                        "reasons": [reason], "status": "rejected"}
+    return it
+
+
 def make_items() -> list[dict]:
     items = []
     for k in range(1, 7):
@@ -40,6 +50,8 @@ def make_items() -> list[dict]:
         items.append(_item(k, "F1", "f1_locked", checker={"agree": k != 12}))
     for k in range(20, 24):
         items.append(_item(k, "F1", "f1_swing", checker={"answer_value": None, "status": "unsupported", "agree": False, "coverage": "none"}))
+    for k in range(30, 33):  # the checker has not run on these: real shape is status not_run, agree null
+        items.append(_item(k, "F1", "f1_connects", downscale="not_run", checker={"status": "not_run", "agree": None, "answer_value": None, "coverage": "none"}))
     return sorted(items, key=lambda i: i["item_id"])
 
 
@@ -57,7 +69,7 @@ def make_run(root: Path, models=("fake/fake-1", "demo/model-y"), raw_text: str =
     (run / "results" / "ev1").mkdir(parents=True)
     (run / "tasks.jsonl").write_text("".join(json.dumps(i, sort_keys=True) + "\n" for i in items), encoding="utf-8")
     (run / "rejected.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [
-        {"item_id": "x1", "reasons": ["legibility"]}, {"item_id": "x2", "reasons": ["downscale_65", "margin"]}, {"item_id": "x3", "reason": "unique"}]), encoding="utf-8")
+        _rej("x1", "legibility: label too small"), _rej("x2", "margin: second-best route is only 5% longer (need 15%)"), _rej("x3", "shortcut: dropped to keep options-only guesses near chance")]), encoding="utf-8")
     for n, it in enumerate(items):
         p = run / it["image"]
         p.parent.mkdir(parents=True, exist_ok=True)

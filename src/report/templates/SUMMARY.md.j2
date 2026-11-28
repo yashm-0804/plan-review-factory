@@ -35,19 +35,19 @@ Intervals are 95% Wilson intervals. Chance is the score from guessing.
 
 ## Validation
 
-| Family | Kept items | Checker agreement | Full coverage | Status |
+| Family | Checked / kept | Checker agreement | Full coverage | Status |
 |---|---:|---:|---:|---|
 {% for r in val.fam_rows %}
-| {{ r.family }} | {{ r.n }} | {{ r.rate|pct if r.rate is not none else "n/a" }} | {{ r.coverage|pct }} | {{ "partial" if r.partial else "ok" }} |
+| {{ r.family }} | {{ r.checked_n }} / {{ r.n }} | {{ (r.rate|pct ~ " (" ~ r.agree ~ "/" ~ r.ok_n ~ ")") if r.rate is not none else "not run" }} | {{ r.coverage|pct if r.coverage is not none else "not run" }} | {{ "not run" if r.not_run else ("partial" if r.partial else "ok") }} |
 {% endfor %}
 
-"Partial" means agreement below 98% or incomplete checker coverage.
+"Partial" means agreement below 98%, or the checker did not run on or fully cover every item. "Not run" is never counted as agreement.
 
 {% if charts.agreement %}
 ![Checker agreement](assets/{{ charts.agreement }})
 
 {% endif %}
-Checker resolution test (the checker re-run on a downscaled copy; this is not a model-vision test): **{{ val.fragile_n }}** of {{ val.n_kept }} kept items are fragile.
+Checker resolution test (the checker re-run on a downscaled copy; this is not a model-vision test): {% if val.ds_run_n == 0 %}**not run** for any of the {{ val.n_kept }} kept items.{% else %}checked **{{ val.ds_run_n }} / {{ val.n_kept }}**; **{{ val.fragile_n }}** of the {{ val.ds_run_n }} checked are fragile.{% endif %}
 
 Gate rejections ({{ val.n_rejected }}):{% if not val.rejections %} none recorded.{% endif %}
 
@@ -58,10 +58,12 @@ Gate rejections ({{ val.n_rejected }}):{% if not val.rejections %} none recorded
 Planted faults:{% if not val.faults %} **not run yet.**{% endif %}
 
 {% if val.faults %}
-| Fault | Planted | Caught | Catch rate |
-|---|---:|---:|---:|
+Catch rate: **{{ val.faults.catch.acc|pct if val.faults.catch else "n/a" }}**{% if val.faults.catch %} ({{ val.faults.catch.k }} of {{ val.faults.catch.n }} planted){% endif %} · false-alarm rate: **{{ val.faults.false_alarm.acc|pct if val.faults.false_alarm else "n/a" }}**{% if val.faults.false_alarm %} ({{ val.faults.false_alarm.k }} of {{ val.faults.false_alarm.n }} clean items){% endif %}
+
+| Fault type | n planted | Caught | False alarms | Rate |
+|---|---:|---:|---:|---:|
 {% for f in val.faults.rows %}
-| {{ f.name|md }} | {{ f.planted }} | {{ f.caught }} | {{ f.rate|pct if f.rate is not none else "n/a" }} |
+| {{ f.type|md }}{% if f.null %} (clean control){% endif %} | {{ f.planted }} | {{ f.caught }} | {{ f.false_alarms }} | {{ f.rate|pct if f.rate is not none else "n/a" }} |
 {% endfor %}
 {% endif %}
 
