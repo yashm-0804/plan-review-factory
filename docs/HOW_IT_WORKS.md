@@ -126,3 +126,24 @@ In plain words: we want anyone to be able to trust that the files they see are t
 4. Read `out/<run_id>/results/pilot/pilot.md`. It ends with PASS, FAIL or INCOMPLETE. INCOMPLETE means the lock-guess check is not available yet; the human results come from the team separately.
 5. Running it again costs nothing: answers are saved, and `--mode replay` re-reads them with no key at all.
 The free tier has a daily allowance that may be smaller than 180 calls. If the run stops early, wait a day and run the same command again: it continues from the saved answers.
+
+## FS2 travel distance (`src/factory/geometry/travel.py`)
+
+**What it does.** For a plan with no locked doors, it works out how far the farthest spot in every room is from the nearest exit, walking through door centres. This is the number the FS2 question ("which room has a point beyond the limit?") is built from.
+
+**How, in plain steps.**
+1. *Door points.* Every unlocked door or opening is a point at its midpoint. Exit doors (to the outside) are the goal, at distance 0.
+2. *Straight walks.* Inside one space, every pair of its door points is joined by a straight line (rooms and the corridor are rectangles, so a straight line never leaves them).
+3. *Shortest route.* A shortest-path search (Dijkstra, from all exits at once) gives each door point its walking distance to the nearest exit.
+4. *Every point of a room.* The room is covered with a grid of points 10 cm apart. A point's distance is the best of: straight to one of the room's doors, plus that door's distance. The biggest value over the grid is the room's "most remote travel distance", and the point where it happens is the "remote point" (usually a corner).
+5. *Checks.* `fs2_verdicts(scene, limit_m)` lists rooms beyond the limit. `fs2_margin_ok` is true only if every room is at most 85% or at least 115% of the limit, so no room is a close call. `sprinkler_pair_ok` is true when exactly one room is between 34.5 and 38.25 m and every other room is at most 25.5 m: that room fails at 30 m and passes at 45 m.
+
+**Reads and writes.** Reads a scene. Returns the three derived fields (`door_exit_dist_m`, `room_max_travel_m`, `remote_pt_cm`); it does not save anything. A scene with a locked door is refused with an error, because FS2 plans have none.
+
+## The scanned look (`src/factory/render/degrade.py`)
+
+**What it does.** Makes a clean sheet look like a scan: a little blur, a little noise, a tiny tilt (at most 1 degree), and slightly washed-out contrast. It is the "scanned" setting of the image-condition dial.
+
+**How.** A random generator seeded with the given seed picks the noise and the tilt, so the same picture and seed always give the same bytes. `strength` from 0 to 1 scales every effect (strength 1: blur radius 1.0 px, noise 8 grey levels, tilt 1 degree, contrast down 12%). The tilt turns the page about its centre with white filling the corners. The result is a 1344 by 896 RGB picture with no metadata.
+
+**Reads and writes.** Reads a PNG path or an image; returns an image (and `save_degraded` writes a PNG with no metadata). `tests/degrade_agreement.py` measures whether the independent checker still agrees with the scene on scanned copies.
