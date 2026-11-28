@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Review Factory: report</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1c1c1c;--mut:#5f5f5f;--card:#fff;--line:#d9d9d2;--blue:#1f5fa8;--orange:#b85c00;--green:#23744a;--red:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 64px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:20px;flex-wrap:wrap;font-size:16px}
+nav a{color:var(--blue);text-decoration:none;font-weight:600}
+h1{font-size:34px;margin:24px 0 4px}h2{font-size:28px;margin:48px 0 8px;border-top:2px solid var(--line);padding-top:24px}h3{font-size:21px;margin:28px 0 6px}
+.sub{color:var(--mut);margin:0 0 12px}
+.banner{border:3px solid var(--red);background:#fdecea;color:#5a0f0a;padding:14px 18px;border-radius:8px;font-weight:700;margin:16px 0}
+.note{border-left:4px solid var(--blue);background:#eef4fb;padding:10px 14px;margin:12px 0;border-radius:4px}
+.warn{border-left:4px solid var(--orange);background:#fff4e5;padding:10px 14px;margin:12px 0;border-radius:4px}
+.cards{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 20px;min-width:230px;flex:1}
+.big{font-size:56px;font-weight:800;line-height:1.05}.card .lab{color:var(--mut);font-size:15px}
+table{border-collapse:collapse;width:100%;background:var(--card);margin:8px 0 16px;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}th{background:#f0f0ea}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:16px;min-width:220px;background:#eee;border-radius:3px}
+.bar .ci{position:absolute;top:3px;height:10px;background:#9bbbe0;border-radius:2px}
+.bar .pt{position:absolute;top:0;width:4px;height:16px;background:var(--blue);margin-left:-2px}
+.bar .ch{position:absolute;top:-2px;height:20px;border-left:2px dashed #444}
+.badge{display:inline-block;padding:1px 9px;border-radius:12px;font-size:14px;font-weight:700}
+.partial{background:#ffe3c2;color:#7a3b00}.ok{background:#d6f0e0;color:#14502f}.dem{background:#f6d6d3;color:#7a1610}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:18px}
+.pair{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.pair .imgs{display:flex;gap:8px}
+.pair figure{margin:0;flex:1}.pair img{width:100%;border:1px solid var(--line)}.pair figcaption{font-size:15px;color:var(--mut)}
+img.chart{max-width:100%;border:1px solid var(--line);background:#fff;border-radius:6px}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space:pre-wrap;background:#f3f3ee;padding:8px;border-radius:6px;margin:4px 0}
+.muted{color:var(--mut)}
+</style>
+</head>
+<body>
+<nav><a href="#overview">Overview</a><a href="#validation">Validation</a><a href="#pairs">Minimal pairs</a><a href="#human">Human check</a></nav>
+<main>
+<h1>Plan Review Factory: results</h1>
+<p class="sub">Run results id <code>{{ eval_id }}</code> · {{ n_items }} questions · report format v{{ version }} · no network needed to read this page</p>
+
+{% macro bar(r) %}<div class="bar" role="img" aria-label="accuracy {{ r.acc|pct }}, 95% interval {{ r.lo|pct }} to {{ r.hi|pct }}{% if r.chance is defined %}, chance {{ r.chance|pct }}{% endif %}"><div class="ci" style="left:{{ r.lo|pos }}%;width:{{ ((r.hi - r.lo))|pos }}%"></div><div class="pt" style="left:{{ r.acc|pos }}%"></div>{% if r.chance is defined %}<div class="ch" style="left:{{ r.chance|pos }}%"></div>{% endif %}</div>{% endmacro %}
+
+<h2 id="overview">Overview</h2>
+{% if ov.all_fake %}
+<div class="banner">FAKE MODEL, NOT FINDINGS. Every reply in this run came from a stand-in model. The tables below only show that the pipeline works. No claim about real models can be made from this page.</div>
+{% elif ov.any_fake %}
+<div class="banner">A fake stand-in model is in this run. Rows marked "fake" are a pipeline demo, not findings. Only the other models' rows count as results.</div>
+{% endif %}
+<div class="note"><strong>Where the replies came from:</strong>
+{% if ov.provenance == "replayed" %}replayed from saved replies (nothing was asked again).
+{% elif ov.provenance == "live" %}asked live during this run.
+{% else %}a mix of saved replies and live calls.{% endif %}
+Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is the score from guessing.</div>
+{% for w in ov.warnings %}<div class="warn">{{ w }}</div>{% endfor %}
+
+<div class="cards">
+{% for h in ov.headline if not h.fake %}
+<div class="card"><div class="lab">{{ h.model }}, with the plan image</div><div class="big">{{ h.image.acc|pct if h.image else "n/a" }}</div>
+<div class="lab">{% if h.image %}95% interval {{ h.image.lo|pct }} to {{ h.image.hi|pct }}, n={{ h.image.n }}{% endif %}</div>
+<div class="lab">Without the image: <strong>{{ h.no_image.acc|pct if h.no_image else "not run" }}</strong> · options only: <strong>{{ h.options_only.acc|pct if h.options_only else "not run" }}</strong></div></div>
+{% else %}
+<div class="card"><div class="big">No findings</div><div class="lab">There is no real model in this run, so there are no headline numbers to show.</div></div>
+{% endfor %}
+</div>
+{% for h in ov.headline if h.fake %}<p class="muted">Pipeline demo (fake): {{ h.model }} scored {{ h.image.acc|pct if h.image else "n/a" }} with the image.</p>{% endfor %}
+
+{% if charts.accuracy %}<img class="chart" src="assets/{{ charts.accuracy }}" alt="Chart: accuracy by condition for each model with 95% intervals and a chance line">{% endif %}
+
+<h3>By question family{% if ov.any_fake %} (pipeline demo where marked fake){% endif %}</h3>
+<table><tr><th>Family</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th>Bar</th></tr>
+{% for r in ov.frows %}<tr><td>{{ r.family }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td>{{ bar(r) }}</td></tr>
+{% endfor %}</table>
+
+<h3>By question type (dashed line = chance)</h3>
+<table><tr><th>Type</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th class="num">Chance</th><th>Bar</th></tr>
+{% for r in ov.qrows %}<tr><td>{{ r.qtype }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td class="num">{{ r.chance|pct }}</td><td>{{ bar(r) }}</td></tr>
+{% endfor %}</table>
+
+{% if ov.examples %}<h3>What the models said when wrong (text shown as plain text)</h3>
+{% for e in ov.examples %}<p><strong>{{ e.model }}</strong> · {{ e.item_id }} · parse: {{ e.status }}<br><span class="muted">{{ e.question }}</span></p><pre>{{ e.raw_text }}</pre>
+{% endfor %}{% endif %}
+
+<h2 id="validation">Validation</h2>
+<p class="sub">Is the answer key right? A second program, which never sees the scene file, re-reads the plan image and answers again.</p>
+<h3>Checker agreement and coverage</h3>
+{% macro agrow(r, first) %}<tr><td>{% if first %}<strong>{{ r.family }}</strong>{% else %}<span class="muted">{{ r.family }}</span>{% endif %}</td><td>{{ "all" if first else r.qtype }}</td><td class="num">{{ r.checked_n }} / {{ r.n }}</td><td class="num">{% if r.rate is not none %}<strong>{{ r.rate|pct }}</strong> <span class="muted">({{ r.agree }}/{{ r.ok_n }})</span>{% else %}not run{% endif %}</td><td class="num">{{ r.unsure_n }}</td><td class="num">{{ r.unsupported_n }}</td><td class="num">{{ r.coverage|pct if r.coverage is not none else "not run" }}</td><td>{% if r.not_run %}<span class="badge dem">not run</span>{% elif r.partial %}<span class="badge partial">partial</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td></tr>{% endmacro %}
+<table><tr><th>Family</th><th>Type</th><th class="num">Checked / kept</th><th class="num">Agreement (agree/checked ok)</th><th class="num">Unsure</th><th class="num">Not supported</th><th class="num">Full coverage</th><th>Status</th></tr>
+{% for r in val.fam_rows %}{{ agrow(r, true) }}
+{% endfor %}{% for r in val.qrows %}{{ agrow(r, false) }}
+{% endfor %}</table>
+<p class="muted">"Partial" means agreement is below 98%, or the checker did not run on or fully cover every item. "Not run" means the checker has not produced a result for that group; it is never counted as agreement. Partial families are reported as partial, not hidden.</p>
+{% if charts.agreement %}<img class="chart" src="assets/{{ charts.agreement }}" alt="Chart: checker agreement per family against the 98% target">{% endif %}
+
+<h3>Checker resolution test (downscaled copy)</h3>
+{% if val.ds_run_n == 0 %}<div class="note">Not run. The downscaled re-run has not been done for any of the {{ val.n_kept }} kept items.</div>
+{% else %}<p>The checker was run again on a smaller copy of each plan: checked <strong>{{ val.ds_run_n }} / {{ val.n_kept }}</strong> kept items. <strong>{{ val.fragile_n }}</strong> of the {{ val.ds_run_n }} checked ({% for f, c in val.fragile_by_family.items() %}{{ f }}: {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}) did not survive and are marked fragile.{% if val.ds_run_n < val.n_kept %} The other {{ val.n_kept - val.ds_run_n }} were not run.{% endif %} This tests the checker's resolution. It does not prove what a model can see.</p>{% endif %}
+{% if val.fragile_acc %}<table><tr><th>Model</th><th class="num">Fragile items</th><th class="num">Robust items</th></tr>
+{% for r in val.fragile_acc %}<tr><td>{{ r.model }}</td><td class="num">{{ r.fragile.acc|pct }} (n={{ r.fragile.n }})</td><td class="num">{{ r.robust.acc|pct }} (n={{ r.robust.n }})</td></tr>{% endfor %}</table>{% endif %}
+
+<h3>Gate rejections ({{ val.n_rejected }} rejected)</h3>
+{% if val.rejections %}<table><tr><th>Reason</th><th class="num">Count</th></tr>{% for why, c in val.rejections %}<tr><td>{{ why }}</td><td class="num">{{ c }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">No rejections recorded.</p>{% endif %}
+
+<h3>Planted faults (does the checker catch deliberate mistakes?)</h3>
+{% if val.faults %}<div class="cards"><div class="card"><div class="lab">Catch rate (planted faults found)</div><div class="big">{{ val.faults.catch.acc|pct if val.faults.catch else "n/a" }}</div><div class="lab">{% if val.faults.catch %}{{ val.faults.catch.k }} of {{ val.faults.catch.n }} planted, 95% interval {{ val.faults.catch.lo|pct }} to {{ val.faults.catch.hi|pct }}{% endif %}</div></div>
+<div class="card"><div class="lab">False-alarm rate (clean items flagged)</div><div class="big">{{ val.faults.false_alarm.acc|pct if val.faults.false_alarm else "n/a" }}</div><div class="lab">{% if val.faults.false_alarm %}{{ val.faults.false_alarm.k }} of {{ val.faults.false_alarm.n }} clean items{% else %}no clean (null) items were run{% endif %}</div></div></div>
+<table><tr><th>Fault type</th><th class="num">n planted</th><th class="num">Caught</th><th class="num">False alarms</th><th class="num">Rate</th></tr>
+{% for f in val.faults.rows %}<tr><td>{{ f.type }}{% if f.null %} <span class="muted">(clean control: rate = false alarms)</span>{% endif %}</td><td class="num">{{ f.planted }}</td><td class="num">{{ f.caught }}</td><td class="num">{{ f.false_alarms }}</td><td class="num"><strong>{{ f.rate|pct if f.rate is not none else "n/a" }}</strong></td></tr>{% endfor %}</table>
+{% else %}<div class="note">Not run yet. The planted-fault test has not produced <code>faults/report.json</code> for this run.</div>{% endif %}
+
+<h2 id="pairs">Minimal pairs</h2>
+<p class="sub">Two plans identical except one door: open in one, locked in the other. The model must change its answer.</p>
+{% if ps.rows %}
+<table><tr><th>Model</th><th>Condition</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open half</th><th class="num">Locked half</th><th class="num">Open minus locked</th></tr>
+{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
+{% if charts.pairs %}<img class="chart" src="assets/{{ charts.pairs }}" alt="Chart: open half, locked half and pair accuracy per model">{% endif %}
+{% else %}<div class="note">No complete pairs have replies yet.</div>{% endif %}
+<h3>Featured pairs</h3>
+<p><strong>Selection rule:</strong> {{ ps.featured.rule }}. Based on: {{ ps.featured.basis }}.</p>
+<div class="pairs">
+{% for p in ps.featured.pairs %}<div class="pair"><strong>{{ p.pair_id }}</strong> · drop {{ p.drop|pp }}<div class="imgs">
+<figure>{% if p.open_img %}<img src="{{ p.open_img }}" alt="Open version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.open_why }}</span>{% endif %}<figcaption>Open: {{ p.open.item_id }}</figcaption></figure>
+<figure>{% if p.locked_img %}<img src="{{ p.locked_img }}" alt="Locked version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.locked_why }}</span>{% endif %}<figcaption>Locked: {{ p.locked.item_id }}</figcaption></figure></div></div>
+{% else %}<p class="muted">No pairs to feature.</p>{% endfor %}
+</div>
+
+<h2 id="human">Human check</h2>
+<div class="note">Not yet run. Teammates' answers on a blind sample will appear here.</div>
+</main>
+</body>
+</html>
