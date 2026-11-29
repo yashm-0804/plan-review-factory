@@ -39,7 +39,10 @@ def _between(walls: list[Wall], a: str, b: str) -> Wall | None:
     return hits[0] if hits else None
 
 
-def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials) -> list[Door]:
+def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials, fs1_plan: bool = False,
+                lock_plan: bool | None = None) -> list[Door]:
+    """fs1_plan: a lock-free plan whose exits all swing outward (the base of an FS1 swing-flip pair). lock_plan: whether this plan draws locks;
+    None leaves it to a dice roll at lock_plan_prob (the pipeline passes an evenly spread choice). The random stream is drawn the same either way."""
     taken: dict[str, list[tuple[int, int]]] = {}
     doors: list[Door] = []
 
@@ -71,8 +74,8 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
                 add(wall, [a, b], rng.choice([80, 90, 100]), rng.choice([a, b]))
     ends = [w for w in walls if w.spaces == ["H1"]]  # 3. exits at the corridor ends
     rng.shuffle(ends)
-    for wall in ends[: 2 if rng.random() < dials.two_exit_prob else 1]:
-        bad = rng.random() < dials.bad_exit_swing_prob
+    for wall in ends[: 2 if (rng.random() < dials.two_exit_prob) or fs1_plan else 1]:  # an FS1 base plan keeps two exits when it can: the swing-flip twin may not draw cleanly on the first
+        bad = rng.random() < dials.bad_exit_swing_prob and not fs1_plan
         add(wall, ["H1", OUTSIDE], rng.choice([100, 110, 120]), "H1" if bad else OUTSIDE, True,
             force=axis(wall)[1] + (axis(wall)[2] - axis(wall)[1]) // 2)
     n_exit = 0
@@ -81,7 +84,8 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
         if d.is_exit:
             n_exit += 1
             d.exit_id = exit_id(n_exit)
-    if rng.random() < dials.lock_plan_prob and not lay.remote:  # 4. locks (never on an exit)
+    roll = rng.random() < dials.lock_plan_prob
+    if (roll if lock_plan is None else lock_plan) and not lay.remote and not fs1_plan:  # 4. locks (never on an exit)
         inner = [d for d in doors if not d.is_exit]
         picks = rng.sample(inner, min(len(inner), rng.randint(1, dials.max_locks)))
         parents = set(lay.parents.values())  # rooms that have a room behind them (suites)

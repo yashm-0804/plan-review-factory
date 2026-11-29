@@ -1,6 +1,6 @@
 # Settings for `prf generate`. Every number here can be changed; the run ID changes with it.
 seed = 7            # the run seed: the same seed and settings always give the same plans
-count = 72          # how many plans to write (each locked plan may add a -v1 minimal-pair plan)
+count = 96          # how many plans to write (each locked plan may add a -v1 minimal-pair plan); 96 keeps at least 8 whole pairs of each type on every seed tried
 max_attempts = 40   # tries per plan before giving up (a try fails a quality gate)
 
 [archetype_mix]    # relative weights of the two layouts
@@ -18,7 +18,8 @@ suite_prob = 0.6
 deep_suite_prob = 0.4
 two_exit_prob = 0.7
 link_door_prob = 0.6    # more doors between neighbouring rooms: loops for way-out questions and room for decoy locks
-lock_plan_prob = 0.55  # of the plans that are not remote_room plans (those never have locks); lower than before so enough lock-free plans exist for FS1 pairs
+lock_plan_prob = 0.8   # of the ordinary plans (not remote_room, not fs1_plan), an evenly spread share draws locks
+fs1_plan_prob = 0.15   # of the plans that are not remote_room, an evenly spread share is drawn lock-free with every exit swinging out: the base of an FS1 swing-flip pair, so the lock plans can stay at 0.8
 max_locks = 2
 sprinkler_prob = 0.4
 window_prob = 0.85
@@ -35,7 +36,7 @@ decoy_prob = 1.0            # chance a trap plan also draws locks that trap nobo
 decoy_max = 4               # most such decoy locks on one plan
 second_cluster_prob = 0.5   # hard plans: chance of a second, separate trap
 max_cut = 3                 # most locks used to trap one group of rooms
-pair_prob = 0.7             # share of eligible plans that also get a -v1 minimal-pair plan (critical door open)
+pair_prob = 0.4             # share of eligible plans that also get a -v1 minimal-pair plan (critical door open)
 f1_connects_per_plan = 2
 f1_swing_per_plan = 1
 wayout_candidates_per_plan = 8

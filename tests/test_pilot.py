@@ -123,9 +123,11 @@ def test_lock_guess_uses_dials_field_when_present_else_says_unavailable():
     for n, i in enumerate(items):
         i["dials"] = {**i.get("dials", {}), "lock_guess_letter": "A" if n < 3 else "B"}
     got = lock_guess_accuracy(items)
-    kept = [i for i in items if i["pair_role"] != "open"]  # open pair halves are left out, as `prf generate` reports it
-    assert got["available"] and got["n"] == len(kept) < len(items) and got["correct"] == sum(i["answer_letter"] == i["dials"]["lock_guess_letter"] for i in kept)
-    assert "excluding open pair halves" in got["scope"]
+    kept = [i for i in items if i["pair_role"] != "open"]
+    hit = lambda xs: sum(i["answer_letter"] == i["dials"]["lock_guess_letter"] for i in xs)  # noqa: E731
+    assert got["available"] and got["n"] == len(items) and got["correct"] == hit(items)  # the headline figure is over ALL kept f2_trapped items
+    ex = got["excluding_open"]
+    assert len(kept) < len(items) and ex["n"] == len(kept) and ex["correct"] == hit(kept)
 
 
 def make_run_dir(root: Path) -> Path:
@@ -178,7 +180,7 @@ def test_replay_without_cache_fails_loudly(tmp_path):
 def test_default_max_calls_covers_the_f5_pairs_and_unknown_model_rejected(tmp_path):
     from evaluate.pilot import build_parser
     a = build_parser().parse_args(["--run-dir", "x", "--model", "m"])
-    assert a.max_calls == 300 and a.n_f5_pairs == 8 and a.min_d4_pairs == 8
+    assert a.max_calls == 450 and a.n_f5_pairs == 8 and a.min_d4_pairs == 8
     assert main(["--run-dir", str(tmp_path), "--model", "nope/x"]) == 2
 
 
@@ -309,3 +311,36 @@ def test_always_all_clear_model_is_flagged_and_small_versions_cannot_win():
     assert pick_beat4(pairs)["chosen"] == "sprinkler_30_45"  # still reported, but the report carries the caution
     few = pair_analysis([r for r in rows if r["item_id"] < "F5-6"], by_id)  # fewer than 8 complete pairs
     assert pick_beat4(few)["chosen"] is None
+
+
+def test_caution_separates_ignores_locked_doors_from_always_all_clear():
+    """A d4 locked half answered ALL CLEAR is the story, not a fault; the report shows the ALL CLEAR rate on single items where it is wrong."""
+    items = [item(f"F2-{n}-{r}", "F2", "f2_trapped", f"P{n}", f"PAIR-{n}-D4", r, "B" if r == "open" else "A") for n in range(9) for r in ("open", "locked")]
+    singles = [item(f"F2-S{n}", "F2", "f2_trapped", f"S{n}", answer="A") for n in range(4)]  # answer A is not ALL CLEAR
+    singles.append(item("F2-S9", "F2", "f2_trapped", "S9", answer="B"))  # ALL CLEAR is right here: not counted
+    items += singles
+    by_id = {i["item_id"]: i for i in items}
+    def rows(single_all_clear):
+        r = [{"item_id": i["item_id"], "condition": "image_think_off", "correct": i["pair_role"] == "open", "parsed_value": "ALL CLEAR"} for i in items if i["pair_id"]]
+        r += [{"item_id": i["item_id"], "condition": "image_think_off", "correct": False, "parsed_value": "ALL CLEAR" if n < single_all_clear else "R5"}
+              for n, i in enumerate(singles)]
+        return r
+    low = pair_analysis(rows(0), by_id)["d4_two_hop"]["image_think_off"]
+    high = pair_analysis(rows(4), by_id)["d4_two_hop"]["image_think_off"]
+    assert low["nonpair_all_clear"] == {"n": 4, "all_clear": 0} and high["nonpair_all_clear"] == {"n": 4, "all_clear": 4}
+    def md(v):
+        return render_md({"model": "m", "n_items": 1, "calls": 0, "complete": True, "accuracy": [], "lock_guess": {"available": False, "note": "n/a"},
+                          "pairs": {"d4_two_hop": {"image_think_off": v}}, "beat4": {"chosen": None, "reason": "r"},
+                          "proceed": {"verdict": "PASS", "rule": "r", "best_image_acc": 0.5}})
+    assert "0 of 4 (0%)" in md(low) and "4 of 4 (100%)" in md(high) and "the moment to show" in md(low) and "fault" not in md(low).lower()
+
+
+def test_lock_guess_report_shows_both_numbers_against_the_limit():
+    items = [i for i in pool() if i["qtype"] == "f2_trapped"]
+    for i in items:
+        i["dials"] = {"lock_guess_letter": i["answer_letter"]}  # a perfect guesser
+    lg = lock_guess_accuracy(items)
+    assert lg["acc"] == 1.0 and lg["excluding_open"]["acc"] == 1.0
+    md = render_md({"model": "m", "n_items": 1, "calls": 0, "complete": True, "accuracy": [], "lock_guess": lg, "pairs": {},
+                    "beat4": {"chosen": None, "reason": "r"}, "proceed": {"verdict": "FAIL", "rule": "r", "best_image_acc": 0.5}})
+    assert "OVER the limit" in md and "Without the open pair halves" in md

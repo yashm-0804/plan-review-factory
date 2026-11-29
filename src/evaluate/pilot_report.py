@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from evaluate.lockguess import guess_letter
-from evaluate.pairing import pair_halves, side
+from evaluate.pairing import PAIR_TYPES, pair_halves, pair_type_of, side
 from evaluate.scoring import wilson
 
 MIN_DROP_PP = 15.0
@@ -18,15 +18,11 @@ MIN_PAIRS = 8  # fewest complete pairs a version needs before it can be chosen f
 ALL_CLEAR = "ALL CLEAR"
 ACC_LOW, ACC_HIGH, LOCK_MAX = 0.30, 0.80, 0.40
 IMAGE_CONDITIONS = ("image_think_off", "image_think_on")
-# The three pre-registered beat-4 versions (PLAN.md). A pair item without a recognised dials["pair_type"] counts as d4_two_hop.
-PRE_REGISTERED = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
+PRE_REGISTERED = PAIR_TYPES  # the three pre-registered beat-4 versions (PLAN.md)
 
 
 def pair_version(item: dict) -> str | None:
-    if side(item) is None:
-        return None
-    declared = (item.get("dials") or {}).get("pair_type")
-    return declared if declared in PRE_REGISTERED else "d4_two_hop"
+    return None if side(item) is None else pair_type_of(item)
 
 
 def accuracy_table(rows: list[dict], items: dict[str, dict]) -> list[dict]:
@@ -55,16 +51,26 @@ def pair_analysis(rows: list[dict], items: dict[str, dict]) -> dict:
                 continue
             v = out.setdefault(pair_version(roles["open"]), {}).setdefault(cond, {"pairs": 0, "open_correct": 0, "locked_correct": 0, "flipped": [], "flipped_all_clear": 0})
             v["pairs"] += 1
+            v["qtype"] = roles["open"]["qtype"]
             v["open_correct"] += int(o)
             v["locked_correct"] += int(l)
             if o and not l:
                 v["flipped"].append(pid)
                 v["flipped_all_clear"] += said.get((roles["locked"]["item_id"], cond)) == ALL_CLEAR
     for conds in out.values():
-        for v in conds.values():
+        for cond, v in conds.items():
             v["acc_open"], v["acc_locked"] = v["open_correct"] / v["pairs"], v["locked_correct"] / v["pairs"]
             v["drop_pp"] = 100 * (v["acc_open"] - v["acc_locked"])
+            v["nonpair_all_clear"] = nonpair_all_clear(v["qtype"], cond, said, items)
     return out
+
+
+def nonpair_all_clear(qtype: str, cond: str, said: dict, items: dict[str, dict]) -> dict:
+    """How often the model said ALL CLEAR on items of this question type that are not in a pair and where ALL CLEAR is wrong.
+    Next to the share of flipped pairs answered ALL CLEAR, this tells "ignores the locked door" (low) from "says ALL CLEAR whatever the plan shows" (high)."""
+    rows = [(i, said.get((i["item_id"], cond))) for i in items.values()
+            if i["qtype"] == qtype and not i.get("pair_id") and i.get("answer_value") != ALL_CLEAR and (i["item_id"], cond) in said]
+    return {"n": len(rows), "all_clear": sum(v == ALL_CLEAR for _, v in rows)}
 
 
 def pick_beat4(pairs: dict) -> dict:
@@ -91,16 +97,20 @@ def pick_beat4(pairs: dict) -> dict:
 
 
 def lock_guess_accuracy(items: list[dict]) -> dict:
-    """Offline lock guess on the kept f2_trapped items of the whole run, leaving out the open halves of minimal pairs (as `prf generate` does).
-    The pilot sample is pair-heavy, so the guess is measured on all kept items, not on the sample. Uses evaluate.lockguess.guess_letter."""
-    trapped = [i for i in items if i["qtype"] == "f2_trapped" and i.get("pair_role") != "open"]
+    """Offline lock guess on the kept f2_trapped items of the whole run. Two figures: `acc` over all of them (open pair halves included: a model
+    that guesses scores on those too, so this is the one compared with the 40% limit) and `excluding_open`, the hard items only.
+    The pilot sample is pair-heavy, so both are measured on all kept items, not on the sample. Uses evaluate.lockguess.guess_letter."""
+    trapped = [i for i in items if i["qtype"] == "f2_trapped"]
     guesses = [(i, guess_letter(i)) for i in trapped]
     if not trapped or any(g is None for _, g in guesses):
         return {"available": False, "note": "No dials.lock_guess_letter on the f2_trapped items. Not computed: the question text and options alone do not say which doors are locked."}
     k = sum(1 for i, g in guesses if g == i["answer_letter"])
     lo, hi = wilson(k, len(trapped))
+    hard = [(i, g) for i, g in guesses if i.get("pair_role") != "open"]
+    kh = sum(1 for i, g in hard if g == i["answer_letter"])
     return {"available": True, "n": len(trapped), "correct": k, "acc": k / len(trapped), "wilson_lo": lo, "wilson_hi": hi,
-            "scope": "all kept f2_trapped items of the run, excluding open pair halves (not the pair-heavy pilot sample)"}
+            "scope": "all kept f2_trapped items of the run, open pair halves included (not the pair-heavy pilot sample)",
+            "excluding_open": {"n": len(hard), "correct": kh, "acc": kh / len(hard) if hard else None}}
 
 
 def proceed_rule(table: list[dict], lock: dict, complete: bool = True) -> dict:
@@ -115,8 +125,16 @@ def proceed_rule(table: list[dict], lock: dict, complete: bool = True) -> dict:
     else:
         verdict = "PASS" if acc_ok and lock["acc"] <= LOCK_MAX else "FAIL"
     return {"verdict": verdict, "best_image_acc": best, "model_accuracy_ok": acc_ok,
-            "lock_guess_ok": (lock["acc"] <= LOCK_MAX) if lock["available"] else None,
-            "complete": complete, "rule": "best image accuracy 30-80% and lock guess at most 40%"}
+            "lock_guess_ok": (lock["acc"] <= LOCK_MAX) if lock["available"] else None, "lock_guess_limit": LOCK_MAX,
+            "complete": complete, "rule": "best image accuracy 30-80% and lock guess (all kept f2_trapped items) at most 40%"}
+
+
+def _nonpair_text(x: dict | None) -> str:
+    if not x or not x["n"]:
+        return "none in the pilot sample, so this cannot be told apart here."
+    r = x["all_clear"] / x["n"]
+    return (f"{x['all_clear']} of {x['n']} ({r:.0%}). A low share means it ignores the locked or over-limit detail; "
+            "a share near the pairs' means it says ALL CLEAR whatever the plan shows.")
 
 
 def render_md(rep: dict) -> str:
@@ -126,7 +144,10 @@ def render_md(rep: dict) -> str:
         L.append(f"| {t['family']} | {t['qtype']} | {t['condition']} | {t['n']} | {t['acc']:.0%} | {t['wilson_lo']:.0%} to {t['wilson_hi']:.0%} |")
     lg = rep["lock_guess"]
     L += ["", "## Lock guess (offline, f2_trapped)", "",
-          (f"{lg['acc']:.0%} ({lg['correct']}/{lg['n']}). Measured on {lg['scope']}." if lg["available"] else lg["note"])]
+          (f"Over all kept f2_trapped items: {lg['acc']:.0%} ({lg['correct']}/{lg['n']}), against the {LOCK_MAX:.0%} pilot limit: "
+           + ("within the limit" if lg["acc"] <= LOCK_MAX else "OVER the limit") + f". Measured on {lg['scope']}.\n\n"
+           f"Without the open pair halves: {lg['excluding_open']['acc']:.0%} ({lg['excluding_open']['correct']}/{lg['excluding_open']['n']}). "
+           "This is the lower number and is not the one to compare with the limit." if lg["available"] else lg["note"])]
     L += ["", "## Minimal pairs: open (pass) to locked (fail)", ""]
     for version in PRE_REGISTERED:
         if version not in rep["pairs"]:
@@ -139,7 +160,10 @@ def render_md(rep: dict) -> str:
             if fl:
                 line += f" Flipped pairs answered ALL CLEAR on the locked half: {v.get('flipped_all_clear', 0)} of {fl}."
                 if v.get("flipped_all_clear", 0) * 2 > fl:
-                    line += " CAUTION: more than half of the flips are ALL CLEAR, which looks like a model that says nothing is wrong, not one that misreads the plan."
+                    line += (" CAUTION (a note, not a rule): most flips are ALL CLEAR answers on the locked half."
+                             + (" For a locked-door pair that is the moment to show: the model walks through a locked door." if version == "d4_two_hop" else "")
+                             + " An always-ALL-CLEAR model scores the same way, so compare with the model's ALL CLEAR answers on single questions of the same type where ALL CLEAR is wrong: "
+                             + _nonpair_text(v.get("nonpair_all_clear")))
             L.append(line)
     L += ["", f"Beat-4 rule: {rep['beat4']['reason']} Chosen: {rep['beat4']['chosen'] or 'none (tell the user)'}.", "",
           "## Right when open, wrong when locked (beat-4 candidates)", ""]

@@ -47,6 +47,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         gates, reasons = run_gates(c, ctx_of[c.plan_id], q)
         gates_of[c.item_id] = gates
         (rejected.append((c, gates, reasons)) if reasons else kept.append(c))
+    kept = _trim_lock_guess(kept, rejected, gates_of)
     kept = _trim_shortcuts(kept, rejected, gates_of, q)
     letters = assign_letters(kept, cfg.seed)
     bal = balance_report({k: [letters[c.item_id] for c in kept if group_key(c) == k] for k in sorted({group_key(c) for c in kept})}, q)
@@ -71,15 +72,36 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
     return summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
 
 
+LOCK_GUESS_TARGET = 0.40  # the factory's limit is 0.45; this leaves room for the trims that follow
+
+
+def _trim_lock_guess(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]]) -> list[Candidate]:
+    """Where the lock guess (a room is trapped only if all its doors are locked) is right on more than LOCK_GUESS_TARGET of the f2_trapped items,
+    drop unpaired f2_trapped items it gets right, last first, until it is not. Paired items stay: they are the minimal pairs."""
+    f2t = [c for c in kept if c.qtype == "f2_trapped"]
+    right = sum(bool(c.dials["lock_guess_right"]) for c in f2t)
+    gone: set[str] = set()
+    for c in reversed(sorted(f2t, key=lambda c: c.item_id)):
+        if not f2t or right / (len(f2t) - len(gone)) <= LOCK_GUESS_TARGET:
+            break
+        if c.pair_id or not c.dials["lock_guess_right"]:
+            continue
+        gone.add(c.item_id)
+        right -= 1
+        rejected.append((c, gates_of[c.item_id], ["shortcut: dropped to keep the lock guess low"]))
+    return [c for c in kept if c.item_id not in gone]
+
+
 def _trim_shortcuts(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]], q: Any) -> list[Candidate]:
     """Where "pick the lowest ID" or "most shared digits" still beats chance (door numbers follow room numbers, and way-out
     options are only the room's own doors), drop the items that cause it until the options-only gate has room to spare.
-    The paired items (f2_trapped, and both halves of the F5 sprinkler and FS1 pairs) are never dropped."""
+    The paired items (both halves of the d4 locked-door pairs and of the F5 sprinkler and FS1 pairs) are never dropped; the unpaired f2_trapped
+    items can be, which is what keeps "always ALL CLEAR" and the lock guess in check when open halves make ALL CLEAR common."""
     gone: set[str] = set()
-    for qt in sorted({c.qtype for c in kept} - {"f2_trapped"}):
+    for qt in sorted({c.qtype for c in kept}):
         grp = sorted((c for c in kept if c.qtype == qt), key=lambda c: c.item_id)
         chance = sum(1 / len(c.values) for c in grp) / len(grp)  # option counts barely change as items are dropped
-        keep_pairs = frozenset(k for k, c in enumerate(grp) if c.pair_id and c.pair_role in ("pass", "fail"))  # F5 pair halves
+        keep_pairs = frozenset(k for k, c in enumerate(grp) if c.pair_id)  # pair halves
         for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance, q.shortcut_margin - 0.03, keep_pairs):
             gone.add(grp[i].item_id)
             rejected.append((grp[i], gates_of[grp[i].item_id], ["shortcut: dropped to keep options-only guesses near chance"]))
