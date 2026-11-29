@@ -15,7 +15,9 @@ price_in_per_m = 0.10       # estimate, user-entered
 price_out_per_m = 0.50      # estimate, user-entered
 
 # Google Gemini (INT-1). Model ID taken from Google's model list on 2026-11-28 (https://aistudio.google.com/docs/models).
-# Paid billing is on. Prices are the CONSERVATIVE launch-doc rates, USD per 1M tokens, checked 2026-11-28:
+# FREE TIER ONLY (decision 2026-11-29: no paid billing): 20 requests/day per project for this model, so it is a small
+# spot check, not the main model. The prices below are what the calls WOULD cost on the paid tier, kept only so the
+# report can show that figure; nothing is charged. Prices are the CONSERVATIVE launch-doc rates, USD per 1M tokens, checked 2026-11-28:
 #   https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6 (1.50 in / 7.50 out)
 # Google's pricing page shows an introductory 0.75 / 3.75 through 2026-12-31 (https://ai.google.dev/gemini-api/docs/pricing);
 # we use the higher pair so --max-cost-usd errs on the safe side. ASSUMPTION: thinking tokens are billed as output tokens
@@ -33,3 +35,50 @@ temperature = 0
 thinking = "off"
 price_in_per_m = 1.50       # USD per 1M input tokens, see comment above
 price_out_per_m = 7.50      # USD per 1M output tokens (thinking tokens included), see comment above
+
+# ---- Free models (decision 2026-11-29: the project stays free of cost) ----
+# Gemma 4 on the Gemini API free tier, same GEMINI_API_KEY. Model IDs from the key's own model list on 2026-11-29.
+# Tested 2026-11-29 on plan P0035: system prompt and thinking MINIMAL / HIGH work; media resolution ULTRA_HIGH is refused
+# (400), so HIGH is used. "high demand" 503s are common: they are retried with backoff. The free daily limit for Gemma 4
+# is not published on the rate-limit page (checked 2026-11-29); a daily-quota 429 stops the run cleanly.
+# Prices are 0: the free tier charges nothing. max_output_tokens is larger than Gemini's because Gemma tends to reason
+# in the reply before the ANSWER line.
+["gemini/gemma-4-26b-a4b-it"]
+adapter = "gemini"
+model_id = "gemma-4-26b-a4b-it"
+api_key_env = "GEMINI_API_KEY"
+media_resolution = "HIGH"
+max_concurrency = 2
+rpm = 15
+max_output_tokens = 512
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # free tier
+price_out_per_m = 0.0       # free tier
+
+["gemini/gemma-4-31b-it"]
+adapter = "gemini"
+model_id = "gemma-4-31b-it"
+api_key_env = "GEMINI_API_KEY"
+media_resolution = "HIGH"
+max_concurrency = 2
+rpm = 15
+max_output_tokens = 512
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # free tier
+price_out_per_m = 0.0       # free tier
+
+# Gemma 4 e4b running locally in Ollama (free, no key, no daily limit; about 10 GB of memory). Tag and digest checked
+# with `ollama list` on 2026-11-29: gemma4:e4b eb2177adf764. One call at a time: the model fills most of a 16 GB Mac.
+# Needs `ollama serve` running. OLLAMA_HOST may point at another machine running Ollama.
+["ollama/gemma4:e4b"]
+adapter = "ollama"
+model_id = "gemma4:e4b"
+base_url_env = "OLLAMA_HOST"
+max_concurrency = 1
+max_output_tokens = 512
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # runs locally
+price_out_per_m = 0.0       # runs locally

@@ -28,6 +28,9 @@ MAX_EDGE_PX = 1344
 THINKING_LEVELS = {"off": "MINIMAL", "on": "HIGH"}
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{20,}")
 IMAGE_TOKENS_EXPECTED = 2240  # ULTRA_HIGH per image, docs/media-resolution (checked 2026-11-28)
+# Gemma models on the Gemini API accept LOW, MEDIUM and HIGH only (a 400 for ULTRA_HIGH, tested 2026-11-29), so
+# models.toml sets media_resolution = "HIGH" for them. The default stays ULTRA_HIGH for Gemini models.
+MEDIA_LEVELS = ("LOW", "MEDIUM", "HIGH", "ULTRA_HIGH")
 SAFETY_REASONS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY", "RECITATION"}
 
 
@@ -109,9 +112,12 @@ class GeminiAdapter(Adapter):
         parts = []
         if request.image_png_bytes is not None:
             check_image(request.image_png_bytes, int(p.get("max_edge_px", MAX_EDGE_PX)))
+            media = str(p.get("media_resolution") or "ULTRA_HIGH").upper()
+            if media not in MEDIA_LEVELS:
+                raise AdapterError(400, f"media_resolution must be one of {', '.join(MEDIA_LEVELS)}, not {media!r} (config/models.toml)")
             parts.append(types.Part(
                 inline_data=types.Blob(data=request.image_png_bytes, mime_type="image/png"),
-                media_resolution=types.PartMediaResolution(level=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_ULTRA_HIGH)))
+                media_resolution=types.PartMediaResolution(level=getattr(types.PartMediaResolutionLevel, f"MEDIA_RESOLUTION_{media}"))))
         parts.append(types.Part(text=request.user_text))
         level = THINKING_LEVELS[p.get("thinking", "off")]
         config = types.GenerateContentConfig(
@@ -124,6 +130,8 @@ class GeminiAdapter(Adapter):
         """After the first image call, warn (never stop) if the prompt is far smaller than ULTRA_HIGH implies."""
         if request.image_png_bytes is None or self._checked_tokens:
             return
+        if str(request.params.get("media_resolution") or "ULTRA_HIGH").upper() != "ULTRA_HIGH" or in_tokens <= 0:
+            return  # no published token count for the other levels; Gemma replies may not report prompt tokens
         self._checked_tokens = True
         if in_tokens < 0.6 * IMAGE_TOKENS_EXPECTED:
             print(f"WARNING: the first image call used only {in_tokens} prompt tokens; about {IMAGE_TOKENS_EXPECTED} are expected at "

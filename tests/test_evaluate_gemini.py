@@ -258,3 +258,17 @@ def test_per_minute_429_stays_retryable():
         details = {"error": {"details": [{"@type": "x.QuotaFailure", "violations": [{"quotaId": "GenerateRequestsPerMinute", "quotaValue": "5"}]},
                                          {"@type": "x.RetryInfo", "retryDelay": "20s"}]}}
     assert is_retryable(map_error(Minute()))
+
+
+def test_gemma_media_resolution_from_config_and_cache_keys_unchanged():
+    """Gemma refuses ULTRA_HIGH (400, 2026-11-29), so models.toml sets HIGH; models without the setting keep ULTRA_HIGH
+    and the same params, so earlier cache keys still match."""
+    client = FakeClient()
+    GeminiAdapter("gemma-4-26b-a4b-it", client).answer(req(media_resolution="HIGH"))
+    assert client.calls[0][1][0].parts[0].media_resolution.level.name == "MEDIA_RESOLUTION_HIGH"
+    with pytest.raises(AdapterError):
+        GeminiAdapter("gemma-x", FakeClient()).answer(req(media_resolution="HUGE"))
+    models = load_models()
+    assert models["gemini/gemma-4-26b-a4b-it"].params["media_resolution"] == "HIGH"
+    assert "media_resolution" not in models["gemini/gemini-3.6-flash"].params
+    assert models["gemini/gemma-4-26b-a4b-it"].price_in_per_m == 0 and models["ollama/gemma4:e4b"].price_out_per_m == 0
