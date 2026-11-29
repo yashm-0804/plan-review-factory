@@ -13,9 +13,17 @@ def test_help_lists_every_stage(capsys):
         assert stage in out
 
 
-def test_unbuilt_stage_says_so_honestly(capsys):
+def test_unbuilt_stage_says_so_honestly(capsys, monkeypatch):
+    import factory.runall
+
+    monkeypatch.setattr(factory.runall, "faults_available", lambda: False)
     assert main(["faults"]) == 2
     assert "not built yet" in capsys.readouterr().out
+
+
+def test_faults_asks_for_a_run_dir(capsys):
+    assert main(["faults"]) == 2
+    assert "--run-dir" in capsys.readouterr().out
 
 
 def test_prf_runs_as_a_module():
