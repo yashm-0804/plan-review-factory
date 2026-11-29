@@ -21,6 +21,7 @@ def generate(seed, count, out):
     text = (ROOT / "config" / "default.toml").read_text()
     text = re.sub(r"^seed = \d+", f"seed = {seed}", text, flags=re.M)
     text = re.sub(r"^count = \d+", f"count = {count}", text, flags=re.M)
+    text = re.sub(r"^scanned_fraction = [\d.]+", "scanned_fraction = 0", text, flags=re.M)  # clean sheets only: scans are checked through their clean twin
     cfg = Path(out) / "cfg.toml"
     cfg.write_text(text)
     subprocess.run(["uv", "run", "prf", "generate", "--config", str(cfg), "--out", str(Path(out) / "gen")],
