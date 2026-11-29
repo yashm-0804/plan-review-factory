@@ -1,16 +1,24 @@
 """Tests for the pilot: selection, the report maths and the budget stop. All offline, using the fake model."""
 
 import json
+import tomllib
 from pathlib import Path
+
+import pytest
 
 from PIL import Image, ImageDraw
 
+from evaluate.pairing import side
 from evaluate.pilot import main
 from evaluate.pilot_report import accuracy_table, lock_guess_accuracy, pair_analysis, pick_beat4, proceed_rule, render_md
 from evaluate.pilot_select import select_pilot
 from evaluate.scoring import wilson
 from evaluate.util import pixel_sha256
 
+from factory.config import Config
+from factory.pipeline import generate_run
+
+ROOT = Path(__file__).resolve().parents[1]
 F1_Q = ["f1_connects", "f1_locked", "f1_swing"]
 F2_Q = ["f2_trapped", "f2_way_out"]
 
@@ -40,7 +48,7 @@ def pool():
 
 
 def test_selection_is_deterministic_stratified_and_keeps_pairs():
-    a, b = select_pilot(pool()), select_pilot(list(reversed(pool())))
+    a, b = select_pilot(pool(), min_d4_pairs=0), select_pilot(list(reversed(pool())), min_d4_pairs=0)
     assert [i["item_id"] for i in a] == [i["item_id"] for i in b]
     f1, f2 = [i for i in a if i["family"] == "F1"], [i for i in a if i["family"] == "F2"]
     assert len(f1) == 30 and len(f2) == 30
@@ -76,8 +84,10 @@ def test_pair_drop_beat4_rule_and_flips():
     pick = pick_beat4(pairs)
     assert pick["chosen"] == "d4_two_hop" and pick["best"]["condition"] == "image_think_off"
     small = {"d4_two_hop": {"image_think_off": {"drop_pp": 10.0, "pairs": 5}}}
-    assert pick_beat4(small)["chosen"] is None and "below" in pick_beat4(small)["reason"]
-    unregistered = {"other": {"image_think_off": {"drop_pp": 90.0, "pairs": 5}}}  # only the three pre-registered versions may win
+    assert pick_beat4(small)["chosen"] is None and "fewer than 8" in pick_beat4(small)["reason"]  # too few pairs to be eligible
+    below = {"d4_two_hop": {"image_think_off": {"drop_pp": 10.0, "pairs": 9}}}
+    assert pick_beat4(below)["chosen"] is None and "below" in pick_beat4(below)["reason"]
+    unregistered = {"other": {"image_think_off": {"drop_pp": 90.0, "pairs": 12}}}  # only the three pre-registered versions may win
     assert pick_beat4(unregistered)["chosen"] is None
     assert pick_beat4({})["chosen"] is None
 
@@ -90,7 +100,7 @@ def test_pair_with_missing_half_is_skipped():
 
 
 def test_wilson_table_matches_scoring_and_proceed_rule():
-    items = select_pilot(pool())
+    items = select_pilot(pool(), min_d4_pairs=0)
     by_id = {i["item_id"]: i for i in items}
     rows = rows_for(items, lambda i: i["item_id"][-1] in "0123", "image_think_off") + rows_for(items, lambda i: False, "no_image")
     table = accuracy_table(rows, by_id)
@@ -108,12 +118,14 @@ def test_wilson_table_matches_scoring_and_proceed_rule():
 
 
 def test_lock_guess_uses_dials_field_when_present_else_says_unavailable():
-    items = [i for i in pool() if i["qtype"] == "f2_trapped"][:4]
+    items = [i for i in pool() if i["qtype"] == "f2_trapped"]
     assert lock_guess_accuracy(items)["available"] is False
     for n, i in enumerate(items):
         i["dials"] = {**i.get("dials", {}), "lock_guess_letter": "A" if n < 3 else "B"}
     got = lock_guess_accuracy(items)
-    assert got["available"] and got["n"] == 4 and got["correct"] == sum(i["answer_letter"] == i["dials"]["lock_guess_letter"] for i in items)
+    kept = [i for i in items if i["pair_role"] != "open"]  # open pair halves are left out, as `prf generate` reports it
+    assert got["available"] and got["n"] == len(kept) < len(items) and got["correct"] == sum(i["answer_letter"] == i["dials"]["lock_guess_letter"] for i in kept)
+    assert "excluding open pair halves" in got["scope"]
 
 
 def make_run_dir(root: Path) -> Path:
@@ -132,7 +144,7 @@ def make_run_dir(root: Path) -> Path:
 
 
 def run_cli(run, cache, *extra):
-    return main(["--run-dir", str(run), "--model", "fake/fake-1", "--cache-dir", str(cache), *extra])
+    return main(["--run-dir", str(run), "--model", "fake/fake-1", "--cache-dir", str(cache), "--min-d4-pairs", "0", *extra])
 
 
 def test_end_to_end_record_then_replay_with_fake_model(tmp_path, capsys):
@@ -163,9 +175,10 @@ def test_replay_without_cache_fails_loudly(tmp_path):
     assert run_cli(make_run_dir(tmp_path), tmp_path / "cache", "--mode", "replay") == 3
 
 
-def test_default_max_calls_is_200_and_unknown_model_rejected(tmp_path):
+def test_default_max_calls_covers_the_f5_pairs_and_unknown_model_rejected(tmp_path):
     from evaluate.pilot import build_parser
-    assert build_parser().parse_args(["--run-dir", "x", "--model", "m"]).max_calls == 200
+    a = build_parser().parse_args(["--run-dir", "x", "--model", "m"])
+    assert a.max_calls == 300 and a.n_f5_pairs == 6 and a.min_d4_pairs == 8
     assert main(["--run-dir", str(tmp_path), "--model", "nope/x"]) == 2
 
 
@@ -187,7 +200,7 @@ def test_pair_version_defaults_and_exclusions():
 
 
 def test_incomplete_pilot_is_never_pass():
-    items = select_pilot(pool())
+    items = select_pilot(pool(), min_d4_pairs=0)
     by_id = {i["item_id"]: i for i in items}
     table = accuracy_table(rows_for(items, lambda i: i["item_id"][-1] in "01234", "image_think_off"), by_id)
     good_lock = {"available": True, "acc": 0.2}
@@ -233,3 +246,66 @@ def test_f5_pass_fail_pairs_are_analysed_and_kept_together():
     for i in picked:
         roles.setdefault(i["pair_id"], set()).add(i["pair_role"])
     assert picked and all(r == {"pass", "fail"} for r in roles.values())
+
+
+# ---- CR-1: the pilot includes whole F5 pairs, tested on a generated run ----
+
+@pytest.fixture(scope="module")
+def generated_items(tmp_path_factory):
+    raw = tomllib.loads((ROOT / "config" / "default.toml").read_text())
+    out = tmp_path_factory.mktemp("pilot_gen")
+    s = generate_run(Config.model_validate(raw), out, raw)
+    return [json.loads(x) for x in (out / s["run_id"] / "tasks.jsonl").read_text().splitlines()]
+
+
+def test_select_pilot_on_a_generated_run_has_whole_pairs_of_all_three_versions(generated_items):
+    sel = select_pilot(generated_items)
+    assert sum(i["family"] == "F1" for i in sel) == 30
+    assert 30 <= sum(i["family"] == "F2" for i in sel) <= 36  # the 30-item F2 slice, plus whole d4 pairs if it held fewer than 8
+    assert len([i for i in select_pilot(generated_items, min_d4_pairs=0) if i["family"] == "F2"]) == 30
+    halves = {}
+    for i in sel:
+        if i["family"] == "F5":
+            assert i["pair_id"] and i["qtype"] in ("f5_fs2_room", "f5_fs1_exits")
+            halves.setdefault((i["dials"]["pair_type"], i["pair_id"]), []).append(i["pair_role"])
+    assert all(sorted(r) == ["fail", "pass"] for r in halves.values())  # both halves of every F5 pair
+    per_type = {t: sum(k[0] == t for k in halves) for t in ("sprinkler_30_45", "fs1_swing")}
+    assert per_type == {"sprinkler_30_45": 6, "fs1_swing": 6}
+    d4 = {i["pair_id"] for i in sel if i["family"] == "F2" and i["pair_id"]}
+    assert len(d4) >= 8  # enough d4_two_hop pairs for the beat-4 minimum
+    by_id = {i["item_id"]: i for i in sel}
+    rows = [{"item_id": i["item_id"], "condition": "image_think_off", "correct": side(i) == "open"} for i in sel]
+    versions = set(pair_analysis(rows, by_id))
+    assert versions == {"d4_two_hop", "sprinkler_30_45", "fs1_swing"}
+    assert len({i["item_id"] for i in select_pilot(generated_items, n_f5_pairs=3) if i["family"] == "F5"}) == 12
+
+
+def test_n_f5_pairs_zero_and_missing_f5_leave_the_old_selection(generated_items):
+    assert not [i for i in select_pilot(generated_items, n_f5_pairs=0) if i["family"] == "F5"]
+    assert len(select_pilot(pool(), min_d4_pairs=0)) == 60
+    assert len(select_pilot(pool())) == 62  # the pool has 10 whole d4 pairs; the F2 slice holds 9, so one more is added
+
+
+def test_report_says_not_measured_for_a_version_without_pairs():
+    rep = {"model": "m", "n_items": 1, "calls": 0, "complete": True, "accuracy": [], "lock_guess": {"available": False, "note": "n/a"},
+           "pairs": {"d4_two_hop": {"image_think_off": {"acc_open": 1.0, "acc_locked": 0.0, "drop_pp": 100.0, "pairs": 10, "flipped": ["A", "B", "C"], "flipped_all_clear": 3}}},
+           "beat4": pick_beat4({"d4_two_hop": {"image_think_off": {"drop_pp": 100.0, "pairs": 10}}}),
+           "proceed": {"verdict": "PASS", "rule": "r", "best_image_acc": 0.5}}
+    md = render_md(rep)
+    assert "sprinkler_30_45: not measured: no pairs" in md and "fs1_swing: not measured: no pairs" in md
+    assert "answered ALL CLEAR on the locked half: 3 of 3" in md and "CAUTION" in md
+
+
+def test_always_all_clear_model_is_flagged_and_small_versions_cannot_win():
+    items = [item(f"F5-{n}-{r}", "F5", "f5_fs2_room", f"P{n}", f"PAIR-{n}-SPK", r) for n in range(9) for r in ("pass", "fail")]
+    for i in items:
+        i["dials"] = {"pair_type": "sprinkler_30_45"}
+    by_id = {i["item_id"]: i for i in items}
+    rows = [{"item_id": i["item_id"], "condition": "image_think_off", "correct": i["pair_role"] == "pass",
+             "parsed_value": "ALL CLEAR"} for i in items]
+    pairs = pair_analysis(rows, by_id)
+    v = pairs["sprinkler_30_45"]["image_think_off"]
+    assert v["drop_pp"] == 100.0 and v["flipped_all_clear"] == 9 and len(v["flipped"]) == 9
+    assert pick_beat4(pairs)["chosen"] == "sprinkler_30_45"  # still reported, but the report carries the caution
+    few = pair_analysis([r for r in rows if r["item_id"] < "F5-6"], by_id)  # fewer than 8 complete pairs
+    assert pick_beat4(few)["chosen"] is None

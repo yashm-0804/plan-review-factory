@@ -74,12 +74,13 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
 def _trim_shortcuts(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]], q: Any) -> list[Candidate]:
     """Where "pick the lowest ID" or "most shared digits" still beats chance (door numbers follow room numbers, and way-out
     options are only the room's own doors), drop the items that cause it until the options-only gate has room to spare.
-    The paired f2_trapped items are never dropped."""
+    The paired items (f2_trapped, and both halves of the F5 sprinkler and FS1 pairs) are never dropped."""
     gone: set[str] = set()
     for qt in sorted({c.qtype for c in kept} - {"f2_trapped"}):
         grp = sorted((c for c in kept if c.qtype == qt), key=lambda c: c.item_id)
         chance = sum(1 / len(c.values) for c in grp) / len(grp)  # option counts barely change as items are dropped
-        for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance, q.shortcut_margin - 0.03):
+        keep_pairs = frozenset(k for k, c in enumerate(grp) if c.pair_id and c.pair_role in ("pass", "fail"))  # F5 pair halves
+        for i in shortcuts.trim([(c.values, c.targets, c.answer) for c in grp], chance, q.shortcut_margin - 0.03, keep_pairs):
             gone.add(grp[i].item_id)
             rejected.append((grp[i], gates_of[grp[i].item_id], ["shortcut: dropped to keep options-only guesses near chance"]))
     return [c for c in kept if c.item_id not in gone]

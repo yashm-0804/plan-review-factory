@@ -45,13 +45,25 @@ def render_checked(scene: Scene) -> tuple[Image.Image, list[tuple[str, Any]], di
     return img, labels, rec, problems or ([] if rec["passes"] else ["legibility check failed"])
 
 
+def _is_remote(cfg: Config, index: int) -> bool:
+    return random.Random(f"{cfg.seed}:{index}:remote").random() < cfg.dials.remote_room_prob
+
+
 def _remote_kind(cfg: Config, index: int) -> str | None:
-    """None for an ordinary plan, else the remote_room target kind (pair, fail or far45); a stream of its own keeps other plans unchanged."""
-    r = random.Random(f"{cfg.seed}:{index}:remote")
-    if r.random() >= cfg.dials.remote_room_prob:
+    """None for an ordinary plan, else the remote_room target kind (pair, fail or far45). Streams of their own keep other plans unchanged.
+    Kinds follow the remote_kinds weights in a fixed low-discrepancy order (not a lottery), so a run never ends up with far more
+    sprinkler pairs than failing rooms: an ALL CLEAR pass half in every pair would otherwise make "always ALL CLEAR" a shortcut."""
+    if not _is_remote(cfg, index):
         return None
+    k = sum(_is_remote(cfg, i) for i in range(index))  # this plan is the k-th remote plan
     names = sorted(cfg.dials.remote_kinds)
-    return r.choices(names, weights=[cfg.dials.remote_kinds[n] for n in names])[0]
+    total = sum(cfg.dials.remote_kinds[n] for n in names)
+    t = (random.Random(f"{cfg.seed}:remote-kind-offset").random() + k * 0.6180339887498949) % 1.0 * total
+    for n in names:
+        t -= cfg.dials.remote_kinds[n]
+        if t < 0:
+            return n
+    return names[-1]
 
 
 def make_plan(cfg: Config, index: int) -> tuple[Scene, Image.Image, dict[str, Any], list[tuple[str, Any]], int]:

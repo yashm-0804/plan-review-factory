@@ -134,3 +134,33 @@ def test_prf_run_end_to_end_with_the_fake_model(tmp_path):
     run = next((tmp_path / "out").iterdir())
     assert (run / "report" / "index.html").exists() and (run / "manifest.json").exists()
     assert prf(["verify", "--run-dir", str(run)]) == 0
+
+
+def test_every_scanned_disagreement_goes_through_the_clean_twin(small, tmp_path, monkeypatch):
+    """CR-3: a checker that is confidently wrong on a scanned sheet must not reject the item; the clean twin decides (coverage partial)."""
+    import shutil
+
+    import factory.validate as V
+    d = tmp_path / "run"
+    shutil.copytree(small[0], d)
+    items = {p.name[:-5]: json.loads(p.read_text()) for p in (d / "items").glob("*.json") if "checker" not in p.name}
+
+    def fake(run: Path):
+        for p in (run / "items").glob("*.checker_in.json"):
+            it = items[p.name.removesuffix(".checker_in.json")]
+            scanned_sheet = run == d and it["dials"].get("condition") == "scanned"
+            ans = "R999" if scanned_sheet else it["answer_value"]  # confidently wrong, on the scanned sheet only
+            (run / "items" / p.name.replace("checker_in", "checker_out")).write_text(
+                json.dumps({"item_id": it["item_id"], "answer_value": ans, "status": "ok", "coverage": "full"}))
+        return True, ""
+
+    monkeypatch.setattr(V, "run_checker", fake)
+    res = validate_run(d)
+    scanned = [i for i in items.values() if i["dials"].get("condition") == "scanned"]
+    assert scanned
+    t = res["twin_path"]
+    assert t["scanned_items"] == len(scanned) == t["sent_to_clean_twin"] == t["of_which_confident_disagreement"] and t["of_which_unsure"] == 0
+    assert t["answered_by_twin"] == len(scanned) and t["twin_agrees"] == len(scanned) and t["twin_disagrees"] == 0
+    for i in scanned:
+        v = json.loads((d / "items" / f"{i['item_id']}.json").read_text())["validation"]["checker"]
+        assert v["via_clean_twin"] is True and v["coverage"] == "partial" and v["agree"] is True

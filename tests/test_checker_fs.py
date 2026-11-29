@@ -74,9 +74,11 @@ def test_fs2_output_carries_distances_and_method_flag(run_dir, monkeypatch):
 
 
 def _plans(run_dir):
-    """(compliant plan, FS2-only plan) found with the checker's own FS2 answer on the fixture plans."""
+    """(compliant plan, FS2-only plan) found with the checker's own FS2 answer on the fixture plans (every exit swinging out in both)."""
     ok = bad = None
     for p in sorted((run_dir / "plans").iterdir()):
+        if families.f5_fs1_exits(analyze.get(p / "plan.png"), {})[0] != "ALL CLEAR":
+            continue
         ans = families.f5_fs2_room(analyze.get(p / "plan.png"), {})
         if ans[1] == "ok" and ans[0] == "ALL CLEAR":
             ok = ok or p

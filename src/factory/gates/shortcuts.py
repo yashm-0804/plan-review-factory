@@ -80,10 +80,11 @@ def accuracy(items: list[dict[str, Any]], name: str) -> float:
     return sum(hit([o["value"] for o in it["options"]], it["targets"], it["answer_value"], name) for it in items) / len(items)
 
 
-def trim(rows: list[tuple[list[Any], dict[str, str], Any]], chance: float, limit: float) -> list[int]:
+def trim(rows: list[tuple[list[Any], dict[str, str], Any]], chance: float, limit: float, protected: frozenset[int] = frozenset()) -> list[int]:
     """Indexes of rows to drop (last first) until every heuristic is within `limit` of chance, above or below, on the rest.
 
     rows are (values, targets, answer). A heuristic far below chance is a leak too (its opposite wins).
+    Rows in `protected` count towards the scores but are never dropped (stops when only protected rows are left to drop).
     """
     keep, dropped = list(range(len(rows))), []
     while keep:
@@ -92,7 +93,10 @@ def trim(rows: list[tuple[list[Any], dict[str, str], Any]], chance: float, limit
         if abs(acc[worst] - chance) <= limit:
             break
         too_high = acc[worst] > chance
-        victim = next((i for i in reversed(keep) if (hit(*rows[i], worst) > 0) == too_high), keep[-1])
+        free = [i for i in keep if i not in protected]
+        if not free:
+            break
+        victim = next((i for i in reversed(free) if (hit(*rows[i], worst) > 0) == too_high), free[-1])
         keep.remove(victim)
         dropped.append(victim)
     return dropped

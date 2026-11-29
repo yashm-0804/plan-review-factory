@@ -43,21 +43,20 @@ SIZE_SLOTS = ("longest", "middle", "shortest")
 
 
 def _size_slot(ans: list[str] | str, opts: list[list[str] | str]) -> str | None:
-    """Where the answer's size sits among the options that are sets: "longest" (none longer), "shortest" (none shorter),
-    "middle", or None when the answer is ALL CLEAR or no other option is a set. Measured against the options actually
-    shown, so "shortest" means what the shortest-set shortcut sees (it was "3rd longest" before, which is not the
-    shortest when all three wrong options are sets, and left the answer almost never shortest; core review, seed 8)."""
+    """Where the answer's size sits among the options that are sets: "shortest" (every other set is strictly longer),
+    "longest" (every other set is strictly shorter), otherwise "middle"; None when the answer is ALL CLEAR or no other
+    option is a set. Strict on purpose: the shortest-set and longest-set shortcuts split a tie between the tied options,
+    so an answer that only ties for shortest is not what the shortcut picks (core review, seeds 7-13)."""
     if ans == ALL_CLEAR:
         return None
     sizes = [len(o) for o in opts if o != ALL_CLEAR]
     if not sizes:
         return None
-    longer, shorter = any(s > len(ans) for s in sizes), any(s < len(ans) for s in sizes)
-    if not longer and shorter:
-        return "longest"
-    if longer and not shorter:
+    if all(s > len(ans) for s in sizes):
         return "shortest"
-    return "middle" if longer and shorter else None
+    if all(s < len(ans) for s in sizes):
+        return "longest"
+    return "middle"
 
 
 def trapped_options(scene: Scene, ans: list[str] | str, rng: random.Random,

@@ -17,7 +17,7 @@ STAGES: dict[str, tuple[str, str]] = {
     "generate": ("Invent floor plans, draw them, and write questions with answers", "GEN-1, GEN-2, QST-1, QST-2"),
     "validate": ("Run the quality gates and the independent pixel checker", "GATE-1, CHK-1"),
     "faults": ("Plant deliberate mistakes and prove the checker catches them", "FLT-1"),
-    "pilot": ("The small first test on one real model (about 180 calls); arguments go to evaluate.pilot", "INT-1"),
+    "pilot": ("The small first test on one real model (about 270 calls); arguments go to evaluate.pilot", "INT-1"),
     "evaluate": ("Ask the models every question, cache the replies, score them", "AI-1, AI-2"),
     "report": ("Turn results into the HTML report; arguments go to the report package", "REP-1"),
     "run": ("Do generate, validate, faults, evaluate and report in order, then write the manifest", "all of the above"),
@@ -77,7 +77,6 @@ def _generate(config_path: str, out: str) -> int:
 
 
 def _validate(run_dir: str, allow_no_checker: bool) -> int:
-
     from factory.validate import report, validate_run
 
     d = Path(run_dir)

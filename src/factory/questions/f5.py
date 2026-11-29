@@ -39,7 +39,7 @@ def _dials(scene: Scene) -> dict[str, Any]:
 
 def _fs2_options(scene: Scene, ans: Any, rng: random.Random) -> list[Any]:
     """3 wrong answers of the same size as the answer (single rooms, or sets of equal length), so set size says nothing.
-    ALL CLEAR joins sometimes; the rooms are the farthest ones and random ones, so the answer's room is no more frequent than the rest."""
+    ALL CLEAR is always one of them when it is not the answer; the rooms are the farthest ones and random ones, so the answer's room is no more frequent than the rest."""
     far = sorted(scene.derived.room_max_travel_m, key=lambda r: (-scene.derived.room_max_travel_m[r], natural_key(r)))
     rooms = [r.id for r in scene.rooms]
     size = len(ans) if isinstance(ans, list) else 1
@@ -53,7 +53,7 @@ def _fs2_options(scene: Scene, ans: Any, rng: random.Random) -> list[Any]:
             pool.append(v)
     rng.shuffle(pool)
     out = pool[:3]
-    if ans != ALL_CLEAR and rng.random() < 0.5:
+    if ans != ALL_CLEAR:  # always shown, so "pick ALL CLEAR" is right only on the ALL CLEAR items (their share is the guess's score)
         out = [ALL_CLEAR, *out[:2]]
     return out
 
@@ -74,7 +74,7 @@ def f5_fs2_room(scene: Scene, rng: random.Random) -> list[Candidate]:
                       values=[ans, *_fs2_options(scene, ans, rng)], explanation=why, tag="derived", dials=_dials(scene))]
 
 
-def f5_fs1_exits(scene: Scene, rng: random.Random) -> list[Candidate]:
+def f5_fs1_exits(scene: Scene) -> list[Candidate]:
     exits = sorted((d.exit_id for d in scene.doors if d.is_exit and d.exit_id), key=natural_key)
     bad = bad_exits(scene)
     if not exits or len(bad) > 1:
@@ -87,7 +87,7 @@ def f5_fs1_exits(scene: Scene, rng: random.Random) -> list[Candidate]:
                       dials=_dials(scene))]
 
 
-def f5_fs1_rule(scene: Scene, rng: random.Random) -> list[Candidate]:
+def f5_fs1_rule(scene: Scene) -> list[Candidate]:
     if any(d.locked for d in scene.doors) or not scene.derived.room_max_travel_m or not fs2_margin_ok(scene, scene.rule_box.fs2_limit_m):
         return []
     fs1, fs2 = bool(bad_exits(scene)), fs2_answer(scene) != ALL_CLEAR
@@ -102,4 +102,4 @@ def f5_fs1_rule(scene: Scene, rng: random.Random) -> list[Candidate]:
 
 
 def f5_candidates(scene: Scene, rng: random.Random) -> list[Candidate]:
-    return f5_fs2_room(scene, rng) + f5_fs1_exits(scene, rng) + f5_fs1_rule(scene, rng)
+    return f5_fs2_room(scene, rng) + f5_fs1_exits(scene) + f5_fs1_rule(scene)

@@ -1,6 +1,6 @@
 """Chooses which questions go into the pilot.
 
-What this does: picks 30 F1 and 30 F2 kept items, the same way every time, spread evenly over the question types, always taking both halves of a minimal pair together.
+What this does: picks 30 F1 and 30 F2 kept items, the same way every time, spread evenly over the question types, always taking both halves of a minimal pair together; tops the d4_two_hop pairs up to at least 8 whole pairs (the beat-4 rule needs 8); then adds whole pass/fail pairs of both F5 types (sprinkler_30_45 and fs1_swing, 6 each by default) so every pre-registered beat-4 version is measured.
 What it reads: the kept items from tasks.jsonl (family, qtype, pair_id, pair_role).
 What it writes: nothing; it returns the chosen items sorted by item_id. The order inside each group comes from a fixed hash, so no random numbers are used.
 """
@@ -63,8 +63,37 @@ def select_family(items: list[dict], n: int, salt: str = "pilot") -> list[dict]:
     return sorted(chosen, key=lambda i: i["item_id"])
 
 
-def select_pilot(items: list[dict], n_per_family: int = 30, salt: str = "pilot") -> list[dict]:
+F5_PAIR_TYPES = ("sprinkler_30_45", "fs1_swing")
+D4_TYPE = "d4_two_hop"
+
+
+def _whole_pairs(items: list[dict], ptype: str, salt: str) -> list[list[dict]]:
+    """Complete pairs (both halves) of one pair version, in a fixed hash order. An item with no pair_type counts as d4_two_hop."""
+    halves = [i for i in items if i.get("pair_id") and ((i.get("dials") or {}).get("pair_type") or D4_TYPE) == ptype]
+    return [u for u in _units(halves, salt) if len(u) == 2]
+
+
+def select_f5_pairs(items: list[dict], n_pairs: int, salt: str = "pilot") -> list[dict]:
+    """Up to n_pairs whole pass/fail pairs of each F5 pair type (both halves, picked by a fixed hash)."""
+    return [m for t in F5_PAIR_TYPES for u in _whole_pairs([i for i in items if i["family"] == "F5"], t, salt)[:n_pairs] for m in u]
+
+
+def top_up_d4_pairs(items: list[dict], chosen: list[dict], min_pairs: int, salt: str = "pilot") -> list[dict]:
+    """Extra whole d4_two_hop pairs, so the pilot has at least min_pairs of them (the beat-4 rule needs that many). The F2 slice alone holds about 7."""
+    have = {i["pair_id"] for i in chosen if i.get("pair_id") and ((i.get("dials") or {}).get("pair_type") or D4_TYPE) == D4_TYPE and i["family"] == "F2"}
+    extra: list[dict] = []
+    for u in _whole_pairs([i for i in items if i["family"] == "F2"], D4_TYPE, salt):
+        if len(have) + len(extra) // 2 >= min_pairs:
+            break
+        if u[0]["pair_id"] not in have:
+            extra += u
+    return extra
+
+
+def select_pilot(items: list[dict], n_per_family: int = 30, salt: str = "pilot", n_f5_pairs: int = 6, min_d4_pairs: int = 8) -> list[dict]:
     out = []
     for fam in ("F1", "F2"):
         out += select_family([i for i in items if i["family"] == fam], n_per_family, salt)
+    out += top_up_d4_pairs(items, out, min_d4_pairs, salt)
+    out += select_f5_pairs(items, n_f5_pairs, salt)
     return sorted(out, key=lambda i: i["item_id"])

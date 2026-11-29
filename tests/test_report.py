@@ -181,3 +181,22 @@ def test_heuristic_baseline_is_not_fake_and_not_provenance(tmp_path):
     assert "replayed from saved replies" in html and "replies: **replayed**" in md
     assert "<h3>Baselines</h3>" in html and "heuristic/lock-guess" in html and "## Baselines" in md
     assert "heuristic/lock-guess, with the plan image" not in html  # not a headline model card
+
+
+def test_pair_stats_splits_rows_by_pair_type(tmp_path):
+    """CR: d4, sprinkler and FS1 pairs have different chance levels, so they are never pooled into one row."""
+    from types import SimpleNamespace
+
+    items, responses = {}, []
+    for ptype, roles in (("d4_two_hop", ("open", "locked")), ("sprinkler_30_45", ("pass", "fail")), ("fs1_swing", ("pass", "fail"))):
+        for n in range(2):
+            for role in roles:
+                iid = f"{ptype}-{n}-{role}"
+                items[iid] = {"item_id": iid, "pair_id": f"PAIR-{ptype}-{n}", "pair_role": role, "dials": {"pair_type": ptype}}
+                responses.append({"item_id": iid, "model_ref": "m/x", "condition": "image", "correct": role in ("open", "pass")})
+    ps = pair_stats(SimpleNamespace(items=items, responses=responses))
+    assert ps["n_pairs"] == 6 and ps["pairs_by_type"] == {"d4_two_hop": 2, "sprinkler_30_45": 2, "fs1_swing": 2}
+    assert [r["pair_type"] for r in ps["rows"]] == ["d4_two_hop", "sprinkler_30_45", "fs1_swing"]
+    assert all(r["pair"]["n"] == 2 and r["drop"] == 1.0 for r in ps["rows"])
+    from report import charts
+    assert charts.pairs_chart(ps, tmp_path)  # draws one group per pair type
