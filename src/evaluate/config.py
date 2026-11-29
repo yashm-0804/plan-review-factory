@@ -30,10 +30,14 @@ class ModelConfig:
     thinking: str = "off"
     price_in_per_m: float = 0.0   # user-entered estimate
     price_out_per_m: float = 0.0  # user-entered estimate
+    media_resolution: str | None = None  # Gemini API only: per-image detail level; None = the adapter's default (ULTRA_HIGH)
 
     @property
     def params(self) -> dict:
-        return {"temperature": self.temperature, "max_output_tokens": self.max_output_tokens, "thinking": self.thinking}
+        p = {"temperature": self.temperature, "max_output_tokens": self.max_output_tokens, "thinking": self.thinking}
+        if self.media_resolution:  # left out when unset, so cache keys of earlier runs stay the same
+            p["media_resolution"] = self.media_resolution
+        return p
 
 
 def load_env() -> None:

@@ -182,7 +182,7 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
 def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adapters: dict) -> dict:
     """Calls each job once. Returns {cache_key: (reply, latency_ms, attempts)}."""
     by_ref = {c.ref: c for c in cfgs}
-    adapters = {ref: adapters.get(ref) or make_adapter(c.adapter, c.model_id) for ref, c in by_ref.items()}
+    adapters = {ref: adapters.get(ref) or make_adapter(c.adapter, c.model_id, c.base_url_env) for ref, c in by_ref.items()}
     sems = {ref: threading.Semaphore(c.max_concurrency) for ref, c in by_ref.items()}
     limiters = {ref: RateLimiter(c.rpm, burst=c.max_concurrency) for ref, c in by_ref.items()}
     lock, stop, state = threading.Lock(), threading.Event(), {"consec": 0}
