@@ -198,9 +198,9 @@ The free tier has a daily allowance that may be smaller than 180 calls. If the r
 
 **Reads and writes.** Reads `tasks.jsonl`, `rejected.jsonl`, `results/<eval_id>/responses.jsonl`, `scores.json`, `run_summary.json`, `faults/report.json` (optional) and the plan PNGs. Writes only inside `report/`. Wilson intervals reuse `evaluate.scoring.wilson`; numbers are recomputed from `responses.jsonl`, and a note appears if `scores.json` disagrees.
 
-## Planted faults (`src/faults/`, `python -m faults --run-dir out/<run_id>`)
+## Mutation testing of the answer checker: planted faults (`src/faults/`, `python -m faults --run-dir out/<run_id>`)
 
-The pixel checker is only worth trusting if it notices mistakes. So we break things on purpose and see whether it complains. We take a finished run and make copies in a separate folder (`faults/work/`); the original is never touched. There are three kinds of break.
+This is mutation testing of the answer checker, which the organisers' guide strongly recommends as validation evidence. The pixel checker is only worth trusting if it notices mistakes. So we break things on purpose and see whether it complains. We take a finished run and make copies in a separate folder (`faults/work/`); the original is never touched. There are three kinds of break.
 
 - **Wrong stored answer, right picture** (`answer_swap`, `set_shrink`, `verdict_flip`): the question file now says something false, but the drawing is fine. A caught fault means the checker reads the picture and disagrees with the false answer.
 - **Right stored answer, wrong picture** (`picture_lock_removed`, `picture_door_moved`, and where the run has FS rule questions `picture_scale_label`, `picture_rule_limit`): we edit the building data (unlock a door, take a door away, change a printed number), redraw the sheet, and keep the old answer. Before we count one, the factory's own door graph must confirm the true answer really changed; otherwise it is not a fault and is skipped.

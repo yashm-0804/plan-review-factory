@@ -27,8 +27,9 @@ def write_reports(run_dir: Path, specs: list[dict[str, Any]], counts: dict[str, 
                      "checker_errors": sum(x["errored"] for x in s), "requested": counts[t]}
     jsonio.write_json(run_dir / "faults" / "report.json", {"schema_version": 1, "faults": rows})
     jsonio.write_json(run_dir / "faults" / "detail.json", detail)
-    lines = ["Planted faults (checker as the judge)", ""]
-    md = ["# Planted faults", "", "| fault | planted | caught | rate | by disagreement | by unsure | errors |", "|---|---|---|---|---|---|---|"]
+    lines = ["Mutation testing of the answer checker (planted faults)", ""]
+    md = ["# Mutation testing of the answer checker (planted faults)", "",
+          "We deliberately break copies of a finished run (wrong stored answers, redrawn pictures, untouched controls) and measure how many the independent checker catches.", "", "| fault | planted | caught | rate | by disagreement | by unsure | errors |", "|---|---|---|---|---|---|---|"]
     tp = tc = 0
     for r in rows:
         d = detail[r["type"]]
