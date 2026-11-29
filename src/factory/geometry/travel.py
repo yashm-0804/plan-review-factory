@@ -105,3 +105,17 @@ def sprinkler_pair_ok(scene: Scene) -> bool:
     vals = _room_max(scene)
     inside = [r for r, m in vals.items() if PAIR_BAND_M[0] <= m <= PAIR_BAND_M[1]]
     return len(inside) == 1 and all(m <= PAIR_OTHERS_MAX_M for r, m in vals.items() if r not in inside)
+
+
+def max_travel(scene: Scene) -> float:
+    """The largest room travel distance on the plan, in metres (0 if there are no rooms)."""
+    return max(_room_max(scene).values(), default=0.0)
+
+
+def remote_ok(scene: Scene, kind: str) -> bool:
+    """Does a remote_room plan hit its target? fail: one room at 34.5 m or more at 30 m; far45: 51.75 m or more at 45 m;
+    pair: exactly one room in the sprinkler band and the rest at 25.5 m or less."""
+    if kind == "pair":
+        return sprinkler_pair_ok(scene)
+    limit = 45 if kind == "far45" else 30
+    return scene.rule_box.fs2_limit_m == limit and max_travel(scene) >= limit * (1 + FAIR_MARGIN) and fs2_margin_ok(scene, limit)

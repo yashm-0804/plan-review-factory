@@ -31,6 +31,10 @@ class Dials(BaseModel):
     sprinkler_prob: float = 0.4
     window_prob: float = 0.85
     bad_exit_swing_prob: float = 0.0  # exit door swings inward (an FS1 violation); off by default
+    remote_room_prob: float = Field(0.0, ge=0, le=1)  # share of plans built with one far suite and no locks (FS2 plans)
+    remote_kinds: dict[str, float] = {"pair": 0.5, "fail": 0.35, "far45": 0.15}  # pair: far room 34.5-38.25 m; fail: 34.5 m or more at 30 m; far45: 51.75 m or more at 45 m
+    scanned_fraction: float = Field(0.0, ge=0, le=1)  # share of plans drawn as a scan
+    scanned_strength: float = Field(0.3, ge=0, le=1)  # degrade strength for a scan (0.3: the checker stays right or unsure)
 
 
 class QuestionDials(BaseModel):
@@ -48,6 +52,7 @@ class QuestionDials(BaseModel):
     wayout_candidates_per_plan: int = Field(8, ge=0)
     wayout_margin: float = Field(0.15, ge=0)  # the second-best door's route must be this much longer
     letter_tolerance: float = 0.10  # an answer letter's share may differ this much from 1 / option count (groups of 12 or more)
+    fs1_pair_prob: float = Field(0.5, ge=0, le=1)  # share of eligible lock-free plans that get an FS1 swing-flip twin
     shortcut_margin: float = 0.15  # an answer-blind heuristic may beat chance by at most this much (gates/shortcuts.py)
 
 

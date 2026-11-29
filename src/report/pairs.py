@@ -1,26 +1,30 @@
 """Minimal-pair numbers: pair accuracy, open against locked, and the featured pairs.
 
-What this does: for each model and condition counts pairs where both halves are right, compares open and locked accuracy, and picks the pairs with the largest open-to-locked drop.
+What this does: for each model, condition and pair type (d4_two_hop, sprinkler_30_45, fs1_swing, which have different chance levels, so they are never pooled) counts pairs where both halves are right, compares open and locked accuracy, and picks the pairs with the largest open-to-locked drop.
 What it reads: a RunData (items with pair_id and pair_role, responses).
 What it writes: nothing; it returns plain dictionaries.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
-
+from evaluate.pairing import pair_halves
 from report.compute import _acc, is_baseline, is_fake
 
 SELECTION_RULE = "largest measured open-to-locked drop, from logged results"
 FEATURED = 4
 
 
+PAIR_TYPES = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
+
+
 def _pair_items(items: dict) -> dict[str, dict[str, dict]]:
-    pairs: dict[str, dict[str, dict]] = defaultdict(dict)
-    for it in items.values():
-        if it.get("pair_id") and it.get("pair_role") in ("open", "locked"):
-            pairs[it["pair_id"]][it["pair_role"]] = it
-    return {p: v for p, v in sorted(pairs.items()) if set(v) == {"open", "locked"}}
+    return pair_halves(items.values())
+
+
+def pair_type(halves: dict[str, dict]) -> str:
+    """The pair's version from dials.pair_type; pairs written before that field existed are d4_two_hop."""
+    declared = (halves["open"].get("dials") or {}).get("pair_type")
+    return declared if declared in PAIR_TYPES else "d4_two_hop"
 
 
 def pair_stats(data) -> dict:
@@ -29,20 +33,22 @@ def pair_stats(data) -> dict:
     keys = sorted({(r["model_ref"], r["condition"]) for r in data.responses})
     rows = []
     for m, c in keys:
-        both = op = lk = n = 0
-        o_ok = l_ok = 0
-        for v in pairs.values():
-            a, b = idx.get((v["open"]["item_id"], m, c)), idx.get((v["locked"]["item_id"], m, c))
-            if a is None or b is None:
-                continue
-            n += 1
-            o_ok += a
-            l_ok += b
-            both += a and b
-        if n:
-            rows.append({"model": m, "condition": c, "pair": _acc(both, n), "open": _acc(o_ok, n), "locked": _acc(l_ok, n),
-                         "drop": (o_ok - l_ok) / n})
-    return {"n_pairs": len(pairs), "rows": rows, "featured": featured(data, pairs, idx)}
+        for ptype in PAIR_TYPES:
+            both = n = o_ok = l_ok = 0
+            for v in pairs.values():
+                if pair_type(v) != ptype:
+                    continue
+                a, b = idx.get((v["open"]["item_id"], m, c)), idx.get((v["locked"]["item_id"], m, c))
+                if a is None or b is None:
+                    continue
+                n += 1
+                o_ok += a
+                l_ok += b
+                both += a and b
+            if n:
+                rows.append({"model": m, "condition": c, "pair_type": ptype, "pair": _acc(both, n), "open": _acc(o_ok, n), "locked": _acc(l_ok, n),
+                             "drop": (o_ok - l_ok) / n})
+    return {"n_pairs": len(pairs), "pairs_by_type": {t: sum(pair_type(v) == t for v in pairs.values()) for t in PAIR_TYPES}, "rows": rows, "featured": featured(data, pairs, idx)}
 
 
 def featured(data, pairs, idx) -> dict:

@@ -89,16 +89,54 @@ def downscale_check(run_dir: Path, items: list[dict[str, Any]]) -> dict[str, str
         return out
 
 
+def twin_check(run_dir: Path, items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Scanned items the checker could not read or disagreed on: re-run the checker on the same scene drawn clean (plan_clean.png).
+
+    The verdict is real but indirect, so it is recorded with coverage "partial" and via_clean_twin true. A scanned sheet can
+    make the checker confidently wrong (it overestimates FS2 distances by 20-31% at strength 0.3), so a scan misread must not
+    reject or confirm an item by itself.
+    """
+    if not items:
+        return {}
+    with tempfile.TemporaryDirectory(prefix="prftwin-") as tmp:
+        t = Path(tmp)
+        for it in items:
+            clean = (run_dir / it["image"]).with_name("plan_clean.png")
+            if clean.exists():
+                (t / it["image"]).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(clean, t / it["image"])
+        (t / "items").mkdir()
+        for it in items:
+            shutil.copy(run_dir / "items" / f"{it['item_id']}.checker_in.json", t / "items")
+        ran, _ = run_checker(t)
+        out = {}
+        for it in items:
+            p = t / "items" / f"{it['item_id']}.checker_out.json"
+            if ran and p.exists():
+                j = judge(it, p)
+                if j["status"] != "unsupported":
+                    out[it["item_id"]] = j | {"coverage": "partial", "via_clean_twin": True}
+        return out
+
+
 def validate_run(run_dir: Path) -> dict[str, Any]:
     paths = sorted(p for p in (run_dir / "items").glob("*.json") if not p.name.endswith((".checker_in.json", ".checker_out.json")))
     items = [json.loads(p.read_text()) for p in paths]
     ok, note = run_checker(run_dir)
     down = downscale_check(run_dir, items) if ok else {it["item_id"]: "not_run" for it in items}
+    verdict = {p: judge(item, p.with_name(p.stem + ".checker_out.json")) if ok else placeholder("unavailable") for p, item in zip(paths, items, strict=True)}
+    sent = [(p, it) for p, it in zip(paths, items, strict=True) if ok and it["dials"].get("condition") == "scanned" and verdict[p]["agree"] is False]
+    twins = twin_check(run_dir, [it for _, it in sent])  # every scanned disagreement ("unsure" or a different answer) goes through the clean twin
+    twin_path = {"scanned_items": sum(1 for it in items if it["dials"].get("condition") == "scanned"), "sent_to_clean_twin": len(sent),
+                 "of_which_unsure": sum(1 for p, _ in sent if verdict[p]["status"] == "unsure"),
+                 "of_which_confident_disagreement": sum(1 for p, _ in sent if verdict[p]["status"] == "ok"),
+                 "answered_by_twin": len(twins), "twin_agrees": sum(1 for v in twins.values() if v["agree"]),
+                 "twin_disagrees": sum(1 for v in twins.values() if v["agree"] is False)}
     rows: dict[tuple[str, str], list[bool | None]] = defaultdict(list)
     frag: dict[str, int] = defaultdict(int)
     for p, item in zip(paths, items, strict=True):
         v = item["validation"]
-        v["checker"] = judge(item, p.with_name(p.stem + ".checker_out.json")) if ok else placeholder("unavailable")
+        v["checker"] = twins.get(item["item_id"], verdict[p])
         v["gates"]["downscale_65"] = down.get(item["item_id"], "not_run")
         item["dials"].pop("fragile", None)
         if v["gates"]["downscale_65"] == "fail":
@@ -108,7 +146,8 @@ def validate_run(run_dir: Path) -> dict[str, Any]:
         rows[(item["family"], item["qtype"])].append(v["checker"]["agree"])
     write_jsonl(run_dir / "tasks.jsonl", items)
     return {"checker_ran": ok, "note": note, "rows": {f"{f} {q}": v for (f, q), v in sorted(rows.items())},
-            "downscale_65": {k: sum(1 for x in down.values() if x == k) for k in ("pass", "fail", "not_run")}, "fragile_by_qtype": dict(frag)}
+            "downscale_65": {k: sum(1 for x in down.values() if x == k) for k in ("pass", "fail", "not_run")}, "fragile_by_qtype": dict(frag),
+            "twin_path": twin_path}
 
 
 def report(res: dict[str, Any]) -> str:
@@ -122,6 +161,11 @@ def report(res: dict[str, Any]) -> str:
     d = res["downscale_65"]
     lines.append("  downscale_65 = resolution test: the image is shrunk to 65% and stretched back, then the checker re-reads it;\n"
                  f"    fragile means the checker failed at that resolution. pass {d['pass']}, fragile {d['fail']}, not run {d['not_run']}")
+    t = res.get("twin_path")
+    if t:
+        lines.append(f"  scanned items {t['scanned_items']}: {t['sent_to_clean_twin']} checker disagreements went through the clean twin "
+                     f"({t['of_which_unsure']} unsure, {t['of_which_confident_disagreement']} confident); twin answered {t['answered_by_twin']} "
+                     f"(agrees {t['twin_agrees']}, disagrees {t['twin_disagrees']}); coverage partial")
     for f, v in sorted(fam.items()):
         judged = [x for x in v if x is not None]
         lines.append(f"  {f} total: {sum(judged)}/{len(judged)} agree" + ("" if judged else " (no checker answers)"))

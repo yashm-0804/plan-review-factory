@@ -27,6 +27,9 @@ class Layout:
     footprint: Rect
     spaces: list[Space] = field(default_factory=list)
     parents: dict[str, str] = field(default_factory=dict)  # room -> the space its main door opens to
+    hints: dict[str, int] = field(default_factory=dict)  # room -> where along its main-door wall the door centre goes (cm)
+    no_link: set[str] = field(default_factory=set)  # rooms that never get an extra loop door
+    remote: bool = False  # the remote_room layout: no locks, one far suite
 
 
 def partition(rng: random.Random, total: int, lo: int, hi: int) -> list[int]:
@@ -48,7 +51,7 @@ def _pick_width(rng: random.Random, dials: Dials, wmax: int) -> int:
     return rng.randrange(-(-lo // STEP), hi // STEP + 1) * STEP
 
 
-def _add_room(lay: Layout, rect: Rect, use: str) -> str:
+def add_room(lay: Layout, rect: Rect, use: str) -> str:
     rid = room_id(sum(1 for s in lay.spaces if s.kind == "room") + 1)
     lay.spaces.append(Space(id=rid, kind="room", rect_cm=rect, label_pt_cm=(rect.cx, rect.cy), use=use))  # type: ignore[arg-type]
     return rid
@@ -57,7 +60,7 @@ def _add_room(lay: Layout, rect: Rect, use: str) -> str:
 def _row(lay: Layout, rng: random.Random, dials: Dials, w: int, y0: int, y1: int, use: str) -> None:
     x = 0
     for width in partition(rng, w, *dials.room_width_cm):
-        rid = _add_room(lay, Rect(x0=x, y0=y0, x1=x + width, y1=y1), use)
+        rid = add_room(lay, Rect(x0=x, y0=y0, x1=x + width, y1=y1), use)
         lay.parents[rid] = corridor_id()
         x += width
 
@@ -91,7 +94,7 @@ def layout_shop(rng: random.Random, dials: Dials, wmax: int) -> Layout:
         cuts = [y_front + h * i for i in range(n_parts)] + [y_front + dn]
         parent = corridor_id()
         for j in range(n_parts):
-            rid = _add_room(lay, Rect(x0=x, y0=cuts[j], x1=x + width, y1=cuts[j + 1]), "shop" if j == 0 else "store")
+            rid = add_room(lay, Rect(x0=x, y0=cuts[j], x1=x + width, y1=cuts[j + 1]), "shop" if j == 0 else "store")
             lay.parents[rid] = parent
             parent = rid
         x += width

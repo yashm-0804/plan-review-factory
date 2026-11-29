@@ -17,7 +17,8 @@ from typing import Any
 
 from factory.scene.model import Scene
 
-QTYPE_SHORT = {"f1_connects": "connects", "f1_locked": "locked", "f1_swing": "swing", "f2_trapped": "trapped", "f2_way_out": "wayout"}
+QTYPE_SHORT = {"f1_connects": "connects", "f1_locked": "locked", "f1_swing": "swing", "f2_trapped": "trapped", "f2_way_out": "wayout",
+               "f5_fs2_room": "fs2room", "f5_fs1_exits": "fs1exits", "f5_fs1_rule": "fs1rule"}
 ALL_CLEAR = "ALL CLEAR"
 
 
@@ -52,7 +53,8 @@ def base_dials(scene: Scene) -> dict[str, Any]:
     own = {r.id: {d.id for d in locked if r.id in d.between} for r in scene.rooms}
     two_hop = any(not own[r] for r in scene.derived.trapped)
     return {"archetype": scene.plan.archetype, "rooms": len(scene.rooms), "locked_doors": len(locked),
-            "two_hop": two_hop, "px_per_m": scene.sheet.px_per_m}
+            "two_hop": two_hop, "px_per_m": scene.sheet.px_per_m,
+            "condition": scene.sheet.condition, "scan_strength": scene.sheet.scan_strength}
 
 
 def door_distractors(scene: Scene, answer: str, exclude: set[str], prefer: list[str], rng: random.Random | None = None,

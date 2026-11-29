@@ -64,7 +64,9 @@ def test_unsupported_qtype_and_cli(run_dir):
 
 def test_f1_locked_both_shapes_and_many_locks(tmp_path_factory):
     """Single lock -> door string with targets {}; several locks -> door string per named room."""
-    rd = agree.generate(7, 24, tmp_path_factory.mktemp("lk"))
+    # Single-lock plans are rare in the default mix (1 in 72 since FS2 plans have no locks), so decoys are off here
+    # to make sure the checker sees both shapes.
+    rd = agree.generate(7, 24, tmp_path_factory.mktemp("lk"), {"decoy_prob": 0})
     stats, _, _ = agree.run(rd, qtypes={"f1_locked"})
     s = stats["f1_locked"]
     assert s["agree"] == s["n"], s["bad"][:3]

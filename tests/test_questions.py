@@ -30,7 +30,7 @@ def test_default_run_has_enough_items_and_pairs(run):
     assert q["items_by_family"]["F1"] >= 30 and q["items_by_family"]["F2"] >= 30
     assert q["pairs"] >= 10 and q["pair_items_by_role"]["open"] >= 1 and q["pair_items_by_role"]["locked"] >= 1
     assert set(q["items_by_archetype"]) == {"office", "shop"}
-    assert {it["qtype"] for it in items} == {"f1_connects", "f1_locked", "f1_swing", "f2_trapped", "f2_way_out"}
+    assert {it["qtype"] for it in items} == {"f1_connects", "f1_locked", "f1_swing", "f2_trapped", "f2_way_out", "f5_fs1_exits", "f5_fs1_rule", "f5_fs2_room"}
 
 
 def test_items_follow_the_task_format(run):
@@ -89,11 +89,36 @@ def test_options_only_heuristics_stay_within_chance_plus_15_points(run):
         assert max(v["accuracy"].values()) <= v["chance"] + 0.15, qt
 
 
-@pytest.mark.parametrize("seed", [8, 11])
-def test_options_only_heuristics_on_other_seeds(seed, tmp_path):
+@pytest.mark.parametrize("seed", [7, 8, 11, 12, 13])
+def test_options_only_heuristics_and_f5_pairs_on_other_seeds(seed, tmp_path):
+    """CR-2: the gate passes (always ALL CLEAR on f5_fs2_room included) and the F5 pairs survive the shortcut trim."""
     raw = tomllib.loads((ROOT / "config" / "default.toml").read_text()) | {"seed": seed}
-    s = generate_run(Config.model_validate(raw), tmp_path, raw)["questions"]
+    d = tmp_path
+    summary = generate_run(Config.model_validate(raw), d, raw)
+    s = summary["questions"]
     assert s["options_only_heuristics"]["pass"] and s["lock_guess_f2_trapped"]["accuracy"] <= 0.45
+    fs2 = s["options_only_heuristics"]["by_qtype"]["f5_fs2_room"]
+    assert fs2["accuracy"]["always_all_clear"] <= fs2["chance"] + 0.15
+    items = [json.loads(x) for x in (d / summary["run_id"] / "tasks.jsonl").read_text().splitlines()]
+    for ptype in ("sprinkler_30_45", "fs1_swing"):
+        pairs = {i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type") == ptype}
+        assert len(pairs) >= 8, (ptype, len(pairs))
+        for pid in pairs:  # both halves kept: the trim never splits a pair
+            assert {i["pair_role"] for i in items if i["pair_id"] == pid} == {"pass", "fail"}
+
+
+def test_default_run_keeps_at_least_nine_pairs_of_each_f5_type(run):
+    _, _, items = run
+    for ptype in ("sprinkler_30_45", "fs1_swing"):
+        assert len({i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type") == ptype}) >= 9, ptype
+
+
+def test_trim_never_drops_protected_rows_and_stops_when_only_they_are_left():
+    from factory.gates.shortcuts import trim
+    rows = [(["ALL CLEAR", ["R1"], ["R2"], ["R3"]], {}, "ALL CLEAR")] * 6  # "always ALL CLEAR" is right on every row
+    assert trim(rows, 0.25, 0.1) == [5, 4, 3, 2, 1, 0][: len(trim(rows, 0.25, 0.1))] and len(trim(rows, 0.25, 0.1)) == 6
+    out = trim(rows, 0.25, 0.1, frozenset({0, 1, 2}))
+    assert set(out) == {3, 4, 5}
 
 
 def test_way_out_is_within_chance_plus_10(run):
@@ -151,15 +176,16 @@ def test_shortcut_gate_catches_a_longest_set_leak():
 
 def test_pairs_have_both_roles_and_variant_plan(run):
     d, _, items = run
-    pairs: dict[str, dict[str, dict]] = {}
-    for i in items:
-        if i["pair_id"]:
-            pairs.setdefault(i["pair_id"], {})[i["pair_role"]] = i
-    for roles in pairs.values():
-        assert set(roles) == {"open", "locked"}
-        assert roles["open"]["plan_id"] == roles["locked"]["plan_id"] + "-v1"
-        assert roles["open"]["answer_value"] != roles["locked"]["answer_value"]
-        assert (d / "plans" / roles["open"]["plan_id"] / "plan.png").exists()
+    from evaluate.pairing import pair_halves
+    pairs = pair_halves(items)
+    assert pairs and set(pairs) == {i["pair_id"] for i in items if i["pair_id"]}  # every pair has both halves
+    for h in pairs.values():
+        o, lk = h["open"], h["locked"]
+        assert {o["pair_role"], lk["pair_role"]} in ({"open", "locked"}, {"pass", "fail"})
+        assert o["plan_id"] + "-v1" == lk["plan_id"] or lk["plan_id"] + "-v1" == o["plan_id"]  # one half is the other's variant plan
+        assert o["answer_value"] != lk["answer_value"]
+        for half in (o, lk):
+            assert (d / "plans" / half["plan_id"] / "plan.png").exists()
 
 
 def test_f2_items_link_to_f1_probes(run):
@@ -243,3 +269,35 @@ def test_validate_exit_codes_without_checker_and_with_a_fake_one(run, tmp_path, 
     conn = next(v for v in got.values() if v["qtype"] == "f1_connects")
     assert conn["validation"]["gates"]["downscale_65"] == "fail" and conn["dials"]["fragile"] is True
     assert next(v for v in got.values() if v["qtype"] == "f2_trapped")["validation"]["gates"]["downscale_65"] == "pass"
+
+
+def test_size_slot_is_strict_about_ties():
+    from factory.questions.f2 import _size_slot
+    assert _size_slot(["R1"], [["R2", "R3"], ["R4", "R5", "R6"], "ALL CLEAR"]) == "shortest"
+    assert _size_slot(["R1", "R2", "R3"], [["R4"], ["R5", "R6"], "ALL CLEAR"]) == "longest"
+    assert _size_slot(["R1", "R2"], [["R4"], ["R5", "R6", "R7"], ["R8"]]) == "middle"
+    assert _size_slot(["R1"], [["R2"], ["R3", "R4"], ["R5", "R6"]]) == "middle"  # ties for shortest: not "shortest"
+    assert _size_slot(["R1", "R2"], [["R3", "R4"], ["R5"], ["R6"]]) == "middle"  # ties for longest: not "longest"
+    assert _size_slot(["R1"], [["R2"], ["R3"], ["R4"]]) == "middle"  # all tied
+    assert _size_slot("ALL CLEAR", [["R1"], ["R2"]]) is None
+    assert _size_slot(["R1"], ["ALL CLEAR"]) is None
+
+
+def test_size_slot_matches_what_the_shortcut_heuristics_score():
+    from factory.gates.shortcuts import hit
+    from factory.questions.f2 import _size_slot
+    cases = [(["R1"], [["R2", "R3"], ["R4", "R5"], "ALL CLEAR"]), (["R1"], [["R2"], ["R3", "R4"], ["R5", "R6"]]),
+             (["R1", "R2"], [["R3", "R4"], ["R5"], ["R6"]]), (["R1", "R2", "R3"], [["R4"], ["R5", "R6"], "ALL CLEAR"])]
+    for ans, opts in cases:
+        vals = [ans, *opts]
+        slot = _size_slot(ans, opts)
+        assert (hit(vals, {}, ans, "shortest_set") == 1) == (slot == "shortest")  # a full hit only when strictly shortest
+        assert (hit(vals, {}, ans, "longest_set") == 1) == (slot == "longest")
+
+
+def test_size_target_prefers_shortest_when_possible_and_falls_back():
+    from factory.questions.f2 import _size_target
+    assert [_size_target(n, {"shortest", "middle", "longest"}) for n in (0, 4, 8, 12)] == ["shortest", "middle", "shortest", "longest"]
+    assert [_size_target(n, {"middle", "longest"}) for n in (0, 4, 8)] == ["middle", "longest", "middle"]
+    assert _size_target(0, {"longest"}) == "longest" and _size_target(0, {None}) is None and _size_target(8, set()) is None
+    assert _size_target(0, {"shortest"}) == "shortest" and _size_target(4, {"shortest"}) == "shortest"

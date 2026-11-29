@@ -12,7 +12,7 @@ import random
 from factory.config import Dials
 from factory.scene.doors import axis
 from factory.scene.layout import Layout, Retry
-from factory.scene.model import Door, RuleBox, RuleItem, ScaleBar, Sheet, TitleBlock, Wall, Window
+from factory.scene.model import Door, RuleBox, RuleItem, ScaleBar, Scene, Sheet, TitleBlock, Wall, Window
 
 PLAN_X0, PLAN_W = 72, 880  # plan area on the sheet, in pixels
 PLAN_Y0, PLAN_H = 60, 700
@@ -45,8 +45,7 @@ def corridor_label_pt(lay: Layout, doors: list[Door]) -> None:
     h.label_pt_cm = (best, r.cy)
 
 
-def make_rule_box(rng: random.Random, dials: Dials) -> RuleBox:
-    sprinklered = rng.random() < dials.sprinkler_prob
+def rule_box_for(sprinklered: bool) -> RuleBox:
     limit = 45 if sprinklered else 30
     tail = "fully sprinklered building" if sprinklered else "not sprinklered"
     return RuleBox(
@@ -56,6 +55,16 @@ def make_rule_box(rng: random.Random, dials: Dials) -> RuleBox:
                      text=f"No point is more than {limit} m from an exit, walking through door centres ({tail})."),
         ],
         fs2_limit_m=limit, sprinkler_note=sprinklered)
+
+
+def make_rule_box(rng: random.Random, dials: Dials) -> RuleBox:
+    return rule_box_for(rng.random() < dials.sprinkler_prob)
+
+
+def set_sprinkler(scene: Scene, on: bool) -> None:
+    """Turn the sprinkler note (and so the printed FS2 limit, 45 m or 30 m) on or off, in place."""
+    scene.rule_box = rule_box_for(on)
+    scene.building.sprinklered = on
 
 
 def fit_ppm(dials: Dials, lay: Layout) -> int:

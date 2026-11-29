@@ -67,15 +67,15 @@ def pairs_chart(ps: dict, out: Path) -> str | None:
         return None
     fig, ax = plt.subplots(figsize=(8, 4))
     w = 0.26
-    for i, (key, name, col) in enumerate([("open", "open half", "#2f8f5b"), ("locked", "locked half", "#d1700b"), ("pair", "both halves right", "#1f5fa8")]):
+    for i, (key, name, col) in enumerate([("open", "open / pass half", "#2f8f5b"), ("locked", "locked / fail half", "#d1700b"), ("pair", "both halves right", "#1f5fa8")]):
         xs = [j + (i - 1) * w for j in range(len(rows))]
         ys = [r[key]["acc"] for r in rows]
         err = [[max(0.0, r[key]["acc"] - r[key]["lo"]) for r in rows], [max(0.0, r[key]["hi"] - r[key]["acc"]) for r in rows]]
         ax.bar(xs, ys, w * 0.92, yerr=err, capsize=3, color=col, label=name)
-    ax.set_xticks(range(len(rows)), [r["model"] for r in rows], fontsize=8)
+    ax.set_xticks(range(len(rows)), [f"{r['model']}\n{r['pair_type']}" for r in rows], fontsize=7)
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("share answered correctly")
-    ax.set_title(f"Minimal pairs, image condition ({ps['n_pairs']} pairs)")
+    ax.set_title(f"Minimal pairs by pair type, image condition ({ps['n_pairs']} pairs)")
     ax.legend(fontsize=8)
     return _save(fig, out / "pairs.png")
 

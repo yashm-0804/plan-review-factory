@@ -58,13 +58,13 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
         wall = _between(walls, room, parent)
         assert wall is not None, f"{room} does not touch {parent}"
         into = room if rng.random() < 0.65 else parent
-        if not add(wall, [room, parent], rng.choice([80, 90, 100, 110, 120]), into):
+        if not add(wall, [room, parent], rng.choice([80, 90, 100, 110, 120]), into, force=lay.hints.get(room)):
             raise Retry(f"no space for the door of {room}")
     rooms = [s.id for s in lay.spaces if s.kind == "room"]  # 2. extra doors that make loops
     for i, a in enumerate(rooms):
         for b in rooms[i + 1:]:
             wall = _between(walls, a, b)
-            if wall is None or lay.parents.get(a) == b or lay.parents.get(b) == a:
+            if wall is None or lay.parents.get(a) == b or lay.parents.get(b) == a or {a, b} & lay.no_link:
                 continue
             _, lo, hi = axis(wall)
             if hi - lo >= LINK_MIN_WALL_CM and rng.random() < dials.link_door_prob:
@@ -81,7 +81,7 @@ def place_doors(rng: random.Random, lay: Layout, walls: list[Wall], dials: Dials
         if d.is_exit:
             n_exit += 1
             d.exit_id = exit_id(n_exit)
-    if rng.random() < dials.lock_plan_prob:  # 4. locks (never on an exit)
+    if rng.random() < dials.lock_plan_prob and not lay.remote:  # 4. locks (never on an exit)
         inner = [d for d in doors if not d.is_exit]
         picks = rng.sample(inner, min(len(inner), rng.randint(1, dials.max_locks)))
         parents = set(lay.parents.values())  # rooms that have a room behind them (suites)

@@ -79,10 +79,10 @@ Catch rate: **{{ val.faults.catch.acc|pct if val.faults.catch else "n/a" }}**{% 
 
 Selection rule for featured pairs: {{ ps.featured.rule }}.
 
-| Model | Condition | Pairs | Both halves right | Open half | Locked half |
-|---|---|---:|---:|---:|---:|
+| Model | Condition | Pair type | Pairs | Both halves right | Open / pass half | Locked / fail half |
+|---|---|---|---:|---:|---:|---:|
 {% for r in ps.rows %}
-| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.pair.n }} | **{{ r.pair.acc|pct }}** | {{ r.open.acc|pct }} | {{ r.locked.acc|pct }} |
+| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.pair_type }} | {{ r.pair.n }} | **{{ r.pair.acc|pct }}** | {{ r.open.acc|pct }} | {{ r.locked.acc|pct }} |
 {% endfor %}
 
 {% if charts.pairs %}

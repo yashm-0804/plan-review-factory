@@ -71,7 +71,7 @@ Wall ends are square and extend half a thickness past the wall end, so corners a
 - **Rule box** ("SAFETY RULES"): lists the rules that apply, each with its ID at the left, followed by its sentence, printed exactly as:
   - FS1: "Every exit door opens in the direction of escape."
   - FS2: "No point is more than 30 m from an exit, walking through door centres (not sprinklered)." or "No point is more than 45 m from an exit, walking through door centres (fully sprinklered building)."
-  The text wraps over several lines. The limit changes between sheets, so it must be read from the sheet.
+  The text wraps over several lines. The limit changes between sheets, so it must be read from the sheet. A sprinkler pair is the same plan printed with each of the two FS2 sentences; the sheets differ only in the rule box text.
 - **Legend:** one row per symbol: wall, window, door with arc, locked door, room dot, and the letters R H D E FS.
 - **Title block:** four lines: "GROUND FLOOR PLAN", the occupancy (BUSINESS or MERCANTILE BUILDING), "SHEET nn", "PROJECT nnnn". These are plain text.
 - **North arrow:** a filled arrowhead pointing up, with N above it.

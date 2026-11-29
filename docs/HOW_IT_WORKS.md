@@ -10,6 +10,8 @@ One section per part of the factory, written for the team so that at least two o
 
 **What it writes.** Nothing itself. Each stage writes its own files.
 
+**The stages wired in (QST-4 round).** `prf generate` also writes `manifest.json` (the hashes of every file). `prf validate` runs the checker. `prf faults --run-dir` starts the faults package as its own process (and says "not built yet" and exits 2 if it is missing). `prf pilot`, `prf evaluate` and `prf report` pass their arguments to those packages. `prf verify --run-dir` checks the manifest (after a stand-alone `prf validate` it reports changed files, because validate rewrites the items; run `prf run`, which writes the manifest last, or re-run the `prf generate` manifest step). `prf run --config <toml> --mode replay|record --model <ref>` does it all in order: generate, validate, faults, evaluate on every condition the evaluator supports, report, then the manifest. Replay (the default) fails loudly on a missing cached reply unless you add `--allow-missing`. Validate runs the pixel checker on every item (twice), so it dominates the time of a full run.
+
 **Why.** One command with named stages is easy to demo, easy for judges to run, and easy for us to explain. Stages that are not built yet print "not built yet" with the checklist item that will build them, so the tool never pretends to work.
 
 ## The secret-scanning hook (`.pre-commit-config.yaml`)
@@ -134,16 +136,16 @@ In plain words: we want anyone to be able to trust that the files they see are t
 
 ## The Gemini adapter and the pilot (`src/evaluate/adapters/gemini.py`, `src/evaluate/pilot*.py`)
 
-**What the pilot is.** Before spending real effort on a full evaluation, we run a small, cheap test on one real model. It asks Google's Gemini 60 questions (30 about reading doors, 30 about escaping a fire) in three ways: with the picture and Gemini's thinking turned to its lowest setting, with the picture and thinking turned up, and with no picture at all. That is about 180 questions in total. Two things come out. First, a go or no-go: are the questions neither too easy nor impossible, and can a trivial lock-guessing trick not solve them? Second, which of the three planned "wow moment" pairs (door open versus door locked) the model gets most wrong. The report picks it by a rule written down in advance: the biggest measured drop in accuracy, and at least 15 points. Nobody picks by hand.
+**What the pilot is.** Before spending real effort on a full evaluation, we run a small, cheap test on one real model. It asks Google's Gemini about 94 questions (30 about reading doors, 30 about escaping a fire, and about 34 more that belong to whole pass/fail pairs, see below) in three ways: with the picture and Gemini's thinking turned to its lowest setting, with the picture and thinking turned up, and with no picture at all. That is about 280 questions in total. Two things come out. First, a go or no-go: are the questions neither too easy nor impossible, and can a trivial lock-guessing trick not solve them? Second, which of the three planned "wow moment" pairs (door open versus door locked, sprinkler note 45 m versus 30 m, exit door opening out versus in) the model gets most wrong. The report picks it by a rule written down in advance: the biggest measured drop in accuracy, at least 15 points, and only among versions with at least 8 complete pairs. Nobody picks by hand. Because an always-ALL-CLEAR answerer is right on every pass half and wrong on every fail half, the report also counts how many flipped pairs were answered ALL CLEAR on the fail half and prints a caution when that is more than half.
 
-**How the 60 questions are chosen.** The same way every time (no dice): questions are spread evenly across the question types, and when a question has an open/locked twin, both twins are always included.
+**How the questions are chosen.** The same way every time (no dice): 30 F1 and 30 F2 questions are spread evenly across the question types, and when a question has an open/locked twin, both twins are always included. Then whole pairs are added so that every beat-4 version is measured: enough door-locked pairs for 8 in all (`--min-d4-pairs`), and 8 sprinkler pairs and 8 exit-swing pairs (`--n-f5-pairs`), both halves of each. A version with no pairs shows as "not measured: no pairs" in the report. The lock-guess figure in the report is measured on all kept trapped-room questions of the run (leaving out the open halves of pairs), not on this pair-heavy sample.
 
 **How the adapter protects us.**
 - The key is read only from `GEMINI_API_KEY` in your `.env` file. It is never saved in the cache, logs or error messages; if Google's reply happens to contain it, it is blanked out.
 - Images are never silently shrunk. Google does not publish the exact pixel size it uses inside, so the adapter asks for the highest picture-detail setting and refuses any image bigger than 1344 pixels on its long edge.
 - Gemini's newer models cannot turn thinking fully off. "Thinking off" in our reports means its lowest setting, called MINIMAL. We say so in the report.
 - Temporary problems (too many requests, server hiccups) are retried with waiting; a wrong key is not retried and prints "GEMINI_API_KEY missing or invalid: put it in .env".
-- The run stops by itself at 200 calls (change with `--max-calls`) so a mistake cannot burn the free allowance.
+- The run stops by itself at 300 calls (change with `--max-calls`) so a mistake cannot burn the free allowance.
 
 **How to run it once the key exists.**
 1. Put `GEMINI_API_KEY=your-key` in `code/plan-review-factory/.env` (copy `.env.example`; never share or commit it).
@@ -151,7 +153,7 @@ In plain words: we want anyone to be able to trust that the files they see are t
 3. Run: `uv run python -m evaluate.pilot --run-dir out/<run_id> --model gemini/gemini-3.6-flash --mode record --max-calls 200`
 4. Read `out/<run_id>/results/pilot/pilot.md`. It ends with PASS, FAIL or INCOMPLETE. INCOMPLETE means the lock-guess check is not available yet; the human results come from the team separately.
 5. Running it again costs nothing: answers are saved, and `--mode replay` re-reads them with no key at all.
-The free tier has a daily allowance that may be smaller than 180 calls. If the run stops early, wait a day and run the same command again: it continues from the saved answers.
+The free tier has a daily allowance that may be smaller than 280 calls. If the run stops early, wait a day and run the same command again: it continues from the saved answers.
 
 ## FS2 travel distance (`src/factory/geometry/travel.py`)
 
@@ -165,6 +167,16 @@ The free tier has a daily allowance that may be smaller than 180 calls. If the r
 5. *Checks.* `fs2_verdicts(scene, limit_m)` lists rooms beyond the limit. `fs2_margin_ok` is true only if every room is at most 85% or at least 115% of the limit, so no room is a close call. `sprinkler_pair_ok` is true when exactly one room is between 34.5 and 38.25 m and every other room is at most 25.5 m: that room fails at 30 m and passes at 45 m.
 
 **Reads and writes.** Reads a scene. Returns the three derived fields (`door_exit_dist_m`, `room_max_travel_m`, `remote_pt_cm`); it does not save anything. A scene with a locked door is refused with an error, because FS2 plans have none.
+
+## The remote_room plans, the F5 questions and the scanned dial (`src/factory/scene/remote.py`, `questions/f5.py`, `pipeline.py`)
+
+**What it does.** The safety questions need plans where exactly one room is far from the exit and every other room is clearly near it. Ordinary plans never look like that: a room that breaks the 30 m limit always has neighbours at 32 to 36 m, so no room is clear of the 15% margin. So a share of plans (`remote_room_prob`) are built differently: a short corridor (10 to 18 m) with ordinary rooms along it and one exit at its west end, then a front room and a long back room past its east end. The back room is the only far room. There are no locked doors on these plans. Each plan is aimed at one of three targets: a room at 34.5 m or more (breaks 30 m), a room between 34.5 and 38.25 m (the sprinkler pair), or a room at 51.75 m or more (breaks 45 m). The generator keeps drawing until the target is hit; the hard targets (pair, 45 m) fall back to the plain 30 m case after half the tries. The kinds follow the `remote_kinds` weights in a fixed order (not by dice), so a run always has about as many failing rooms as sprinkler pairs. That matters: every sprinkler pass half is ALL CLEAR, so without enough failing rooms "always answer ALL CLEAR" would beat chance. ALL CLEAR is always one of the options when it is not the answer, and the pair halves are never dropped by the options-only trim.
+
+**The questions.** Three types, all on the same sheet rule box. "Which room contains a point beyond the FS2 limit printed on this sheet?" is asked only when no room is within 15% of the printed limit. "Which exit breaks FS1?" and "Which rule in the box does this plan break?" use the exit swings (some exits are drawn opening inward on purpose); the rule question is never asked when both rules are broken. Wrong answers have the same size as the right one, so the length of an answer gives nothing away; the options-only guess gate (16 heuristics) trims what is left.
+
+**The pairs.** A sprinkler pair is the same plan twice, with the sprinkler note on and off: the same room fails at 30 m and passes at 45 m. An FS1 pair is the same plan with one exit's swing flipped. Their roles are `fail` and `pass`. Each pair item records `dials.pair_type` (`d4_two_hop`, `sprinkler_30_45` or `fs1_swing`). Every trapped-rooms item records `dials.lock_guess_letter`, the option the offline "all doors of a room locked" guess would pick. Dials never reach the models.
+
+**The scanned dial.** A share of plans (`scanned_fraction`, 25% by default) are drawn clean and then degraded at strength 0.3 (slight blur, noise, tilt), and `plan.png` is the degraded sheet. The clean drawing is also kept as `plan_clean.png`. To be honest about the checker: the scan strength was measured on F1 and F2 only. On scanned FS2 sheets the checker can be confidently wrong: it overestimates walking distances by 20 to 31% (clean sheets are within 0.98 to 1.04 of the scene), which can flip a room over the limit. So `prf validate` sends every scanned item where the checker disagrees with the key (an "unsure" or a different answer) to the clean twin instead, and records the result with `coverage: partial` and `via_clean_twin: true`. A scan misread therefore never rejects or confirms an item by itself, and scanned FS2 items are validated through their clean twin. The validate printout says how many items took this path (`twin_path` in the result). A scanned item's check says "the answer is right for this plan", not "the checker read the scanned image". The report must say so.
 
 ## The scanned look (`src/factory/render/degrade.py`)
 

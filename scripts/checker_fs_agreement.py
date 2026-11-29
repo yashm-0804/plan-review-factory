@@ -22,7 +22,7 @@ from checker import analyze, families, fs2, rules  # noqa: E402
 def generate(seed, count, out):
     """Generate `count` lock-free plans (lock_plan_prob 0, as FS2 plans have no locked doors)."""
     text = (ROOT / "config" / "default.toml").read_text()
-    for key, val in (("seed", seed), ("count", count), ("lock_plan_prob", 0.0)):
+    for key, val in (("seed", seed), ("count", count), ("lock_plan_prob", 0.0), ("scanned_fraction", 0)):  # clean sheets only
         text = re.sub(rf"^{key} = [\d.]+", f"{key} = {val}", text, flags=re.M)
     cfg = Path(out) / "cfg.toml"
     cfg.write_text(text)

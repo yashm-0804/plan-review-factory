@@ -16,11 +16,15 @@ sys.path.insert(0, str(ROOT / "src"))
 from checker import analyze, cli  # noqa: E402
 
 
-def generate(seed, count, out):
-    """Run the generator CLI with a config copy that has the wanted seed and count."""
+def generate(seed, count, out, overrides=None):
+    """Run the generator CLI with a config copy that has the wanted seed and count (and any `key = value` overrides)."""
     text = (ROOT / "config" / "default.toml").read_text()
+    for key, value in (overrides or {}).items():
+        text, n = re.subn(rf"^{key} = [^\n#]+", f"{key} = {value} ", text, flags=re.M)
+        assert n == 1, f"override {key} not found in default.toml"
     text = re.sub(r"^seed = \d+", f"seed = {seed}", text, flags=re.M)
     text = re.sub(r"^count = \d+", f"count = {count}", text, flags=re.M)
+    text = re.sub(r"^scanned_fraction = [\d.]+", "scanned_fraction = 0", text, flags=re.M)  # clean sheets only: scans are checked through their clean twin
     cfg = Path(out) / "cfg.toml"
     cfg.write_text(text)
     subprocess.run(["uv", "run", "prf", "generate", "--config", str(cfg), "--out", str(Path(out) / "gen")],

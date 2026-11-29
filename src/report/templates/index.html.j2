@@ -118,18 +118,18 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 {% else %}<div class="note">Not run yet. The planted-fault test has not produced <code>faults/report.json</code> for this run.</div>{% endif %}
 
 <h2 id="pairs">Minimal pairs</h2>
-<p class="sub">Two plans identical except one door: open in one, locked in the other. The model must change its answer.</p>
+<p class="sub">Two plans identical except one change: a door locked, an exit door's swing reversed, or the walking-distance limit changed by the sprinkler note. The model must change its answer. "Open" is the half where the rule is met; "locked" is the half where the change takes effect.</p>
 {% if ps.rows %}
-<table><tr><th>Model</th><th>Condition</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open half</th><th class="num">Locked half</th><th class="num">Open minus locked</th></tr>
-{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
+<table><tr><th>Model</th><th>Condition</th><th>Pair type</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open / pass half</th><th class="num">Locked / fail half</th><th class="num">Open minus locked</th></tr>
+{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td>{{ r.pair_type }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
 {% if charts.pairs %}<img class="chart" src="assets/{{ charts.pairs }}" alt="Chart: open half, locked half and pair accuracy per model">{% endif %}
 {% else %}<div class="note">No complete pairs have replies yet.</div>{% endif %}
 <h3>Featured pairs</h3>
 <p><strong>Selection rule:</strong> {{ ps.featured.rule }}. Based on: {{ ps.featured.basis }}.</p>
 <div class="pairs">
 {% for p in ps.featured.pairs %}<div class="pair"><strong>{{ p.pair_id }}</strong> · drop {{ p.drop|pp }}<div class="imgs">
-<figure>{% if p.open_img %}<img src="{{ p.open_img }}" alt="Open version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.open_why }}</span>{% endif %}<figcaption>Open: {{ p.open.item_id }}</figcaption></figure>
-<figure>{% if p.locked_img %}<img src="{{ p.locked_img }}" alt="Locked version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.locked_why }}</span>{% endif %}<figcaption>Locked: {{ p.locked.item_id }}</figcaption></figure></div></div>
+<figure>{% if p.open_img %}<img src="{{ p.open_img }}" alt="Open version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.open_why }}</span>{% endif %}<figcaption>Open / pass: {{ p.open.item_id }}</figcaption></figure>
+<figure>{% if p.locked_img %}<img src="{{ p.locked_img }}" alt="Locked version of {{ p.pair_id }}" loading="lazy">{% else %}<span class="muted">{{ p.locked_why }}</span>{% endif %}<figcaption>Locked / fail: {{ p.locked.item_id }}</figcaption></figure></div></div>
 {% else %}<p class="muted">No pairs to feature.</p>{% endfor %}
 </div>
 
