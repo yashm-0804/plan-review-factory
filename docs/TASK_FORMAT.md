@@ -105,7 +105,7 @@ Written by the planted-faults harness (FLT-1), read by the report. Absent until 
 
 | Field | Meaning |
 |---|---|
-| `type` | `answer_swap`, `set_shrink`, `verdict_flip`, `picture_lock_removed`, `picture_door_moved`, `picture_scale_label` or `null` |
+| `type` | `answer_swap`, `set_shrink`, `verdict_flip`, `picture_lock_removed`, `picture_door_moved`, `picture_scale_label`, `picture_rule_limit` or `null`. The file is written only when every copy got a checker verdict; a run with checker errors writes only `report.md` (marked INCOMPLETE) and `detail.json` |
 | `planted` | How many items were corrupted with this fault (for `null`: how many clean items were run through the same checks) |
 | `caught` | How many corrupted items the checks flagged (0 for `null`) |
 | `false_alarms` | For `null`: clean items wrongly flagged. For other types: flags on the untouched halves, if any |

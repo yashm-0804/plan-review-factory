@@ -199,3 +199,13 @@ The free tier has a daily allowance that may be smaller than 180 calls. If the r
 **Safe by design.** Everything a model wrote is escaped before it goes into the page (Jinja2 auto-escaping), so a reply containing `<script>` is shown as text and never runs. The Markdown summary does not copy model text at all. Same inputs give the same files, byte for byte: nothing reads the clock, and the only date shown comes from `run_summary.json`.
 
 **Reads and writes.** Reads `tasks.jsonl`, `rejected.jsonl`, `results/<eval_id>/responses.jsonl`, `scores.json`, `run_summary.json`, `faults/report.json` (optional) and the plan PNGs. Writes only inside `report/`. Wilson intervals reuse `evaluate.scoring.wilson`; numbers are recomputed from `responses.jsonl`, and a note appears if `scores.json` disagrees.
+
+## Mutation testing of the answer checker: planted faults (`src/faults/`, `python -m faults --run-dir out/<run_id>`)
+
+This is mutation testing of the answer checker, which the organisers' guide strongly recommends as validation evidence. The pixel checker is only worth trusting if it notices mistakes. So we break things on purpose and see whether it complains. We take a finished run and make copies in a separate folder (`faults/work/`); the original is never touched. There are three kinds of break.
+
+- **Wrong stored answer, right picture** (`answer_swap`, `set_shrink`, `verdict_flip`): the question file now says something false, but the drawing is fine. A caught fault means the checker reads the picture and disagrees with the false answer.
+- **Right stored answer, wrong picture** (`picture_lock_removed`, `picture_door_moved`, and where the run has FS rule questions `picture_scale_label`, `picture_rule_limit`): we edit the building data (unlock a door, take a door away, change a printed number), redraw the sheet, and keep the old answer. Before we count one, the factory's own door graph must confirm the true answer really changed; otherwise it is not a fault and is skipped.
+- **Untouched copies** (`null`): used to count false alarms, where the checker complains about a copy that is perfectly fine.
+
+The checker answers each copy as a separate program (`python -m checker`), in parallel batches. A fault counts as caught when the checker's answer differs from the stored one, or when it says it is unsure; the report keeps these two apart. Items are chosen with a fixed seed, spread evenly over question types, so the same run always gives the same faults and the same numbers. The result is `faults/report.json` (catch and false-alarm rates for the report page), plus `faults/report.md` and `faults/detail.json`. Defaults are 40 per answer fault, 20 per picture fault and 40 untouched copies; change them with `--n` and `--n-picture`.
