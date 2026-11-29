@@ -178,7 +178,7 @@ def test_replay_without_cache_fails_loudly(tmp_path):
 def test_default_max_calls_covers_the_f5_pairs_and_unknown_model_rejected(tmp_path):
     from evaluate.pilot import build_parser
     a = build_parser().parse_args(["--run-dir", "x", "--model", "m"])
-    assert a.max_calls == 300 and a.n_f5_pairs == 6 and a.min_d4_pairs == 8
+    assert a.max_calls == 300 and a.n_f5_pairs == 8 and a.min_d4_pairs == 8
     assert main(["--run-dir", str(tmp_path), "--model", "nope/x"]) == 2
 
 
@@ -270,7 +270,7 @@ def test_select_pilot_on_a_generated_run_has_whole_pairs_of_all_three_versions(g
             halves.setdefault((i["dials"]["pair_type"], i["pair_id"]), []).append(i["pair_role"])
     assert all(sorted(r) == ["fail", "pass"] for r in halves.values())  # both halves of every F5 pair
     per_type = {t: sum(k[0] == t for k in halves) for t in ("sprinkler_30_45", "fs1_swing")}
-    assert per_type == {"sprinkler_30_45": 6, "fs1_swing": 6}
+    assert per_type == {"sprinkler_30_45": 8, "fs1_swing": 8}
     d4 = {i["pair_id"] for i in sel if i["family"] == "F2" and i["pair_id"]}
     assert len(d4) >= 8  # enough d4_two_hop pairs for the beat-4 minimum
     by_id = {i["item_id"]: i for i in sel}

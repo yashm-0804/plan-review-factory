@@ -1,6 +1,6 @@
 """The pilot: the cheapest real test, run before the full evaluation.
 
-What this does: picks 30 F1 and 30 F2 questions plus enough extra door-locked pairs for 8 in all, plus about 6 whole pass/fail pairs of each F5 type (sprinkler and FS1), asks one model each with the picture (thinking off), with the picture (thinking on) and without the picture (about 270 calls), then writes the pilot report. Run: python -m evaluate.pilot --run-dir out/<run_id> --model gemini/<id> --mode record
+What this does: picks 30 F1 and 30 F2 questions plus enough extra door-locked pairs for 8 in all, plus 8 whole pass/fail pairs of each F5 type (sprinkler and FS1), asks one model each with the picture (thinking off), with the picture (thinking on) and without the picture (about 280 calls), then writes the pilot report. Run: python -m evaluate.pilot --run-dir out/<run_id> --model gemini/<id> --mode record
 What it reads: the run folder (tasks.jsonl, images), config/models.toml and the cache; the key comes from .env inside the model adapter.
 What it writes: results/<eval_id>/pilot.json and pilot.md (plus the usual responses and scores for each of the two sub-runs under results/<eval_id>/). Stops at --max-calls.
 """
@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-calls", type=int, default=300, help="most model requests the whole pilot may make (retries count)")
     p.add_argument("--max-cost-usd", type=float, default=float(os.environ.get("PRF_MAX_COST_USD", "5")))
     p.add_argument("--n-per-family", type=int, default=30)
-    p.add_argument("--n-f5-pairs", type=int, default=6, help="whole pass/fail pairs taken from each F5 type (sprinkler_30_45, fs1_swing)")
+    p.add_argument("--n-f5-pairs", type=int, default=8, help="whole pass/fail pairs taken from each F5 type (sprinkler_30_45, fs1_swing)")
     p.add_argument("--min-d4-pairs", type=int, default=8, help="top the d4_two_hop (door locked) pairs up to at least this many whole pairs")
     p.add_argument("--eval-id", default="pilot")
     p.add_argument("--models-config", type=Path, default=None)

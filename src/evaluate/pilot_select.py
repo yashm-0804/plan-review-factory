@@ -1,6 +1,6 @@
 """Chooses which questions go into the pilot.
 
-What this does: picks 30 F1 and 30 F2 kept items, the same way every time, spread evenly over the question types, always taking both halves of a minimal pair together; tops the d4_two_hop pairs up to at least 8 whole pairs (the beat-4 rule needs 8); then adds whole pass/fail pairs of both F5 types (sprinkler_30_45 and fs1_swing, 6 each by default) so every pre-registered beat-4 version is measured.
+What this does: picks 30 F1 and 30 F2 kept items, the same way every time, spread evenly over the question types, always taking both halves of a minimal pair together; tops the d4_two_hop pairs up to at least 8 whole pairs (the beat-4 rule needs 8); then adds whole pass/fail pairs of both F5 types (sprinkler_30_45 and fs1_swing, 8 each by default (the beat-4 rule needs 8)) so every pre-registered beat-4 version is measured.
 What it reads: the kept items from tasks.jsonl (family, qtype, pair_id, pair_role).
 What it writes: nothing; it returns the chosen items sorted by item_id. The order inside each group comes from a fixed hash, so no random numbers are used.
 """
@@ -90,7 +90,7 @@ def top_up_d4_pairs(items: list[dict], chosen: list[dict], min_pairs: int, salt:
     return extra
 
 
-def select_pilot(items: list[dict], n_per_family: int = 30, salt: str = "pilot", n_f5_pairs: int = 6, min_d4_pairs: int = 8) -> list[dict]:
+def select_pilot(items: list[dict], n_per_family: int = 30, salt: str = "pilot", n_f5_pairs: int = 8, min_d4_pairs: int = 8) -> list[dict]:
     out = []
     for fam in ("F1", "F2"):
         out += select_family([i for i in items if i["family"] == fam], n_per_family, salt)
