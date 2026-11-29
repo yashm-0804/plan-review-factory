@@ -20,7 +20,7 @@ from evaluate.baselines import DEFAULT_WRONG_IMAGE_N, choose_wrong_image, wrong_
 from evaluate.cache import Cache, build_record, cache_path, make_cache_key
 from evaluate.config import ModelConfig
 from evaluate.parser import is_hedged, parse_reply
-from evaluate.lockguess import lockguess_rows
+from evaluate.lockguess import LOCKGUESS_WARNING, lockguess_rows
 from evaluate.prompts import IMPLEMENTED, build_request, uses_image
 from evaluate.resilience import Budget, BudgetExceeded, FatalCallError, RateLimiter, call_with_retry
 from evaluate.scoring import score
@@ -163,7 +163,10 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
         summary.skipped = sum(1 for j in todo if j.key not in done and j.key not in {f[0] for f in summary.failed})
     n_model_rows = len(rows)
     if lockguess:
-        rows += lockguess_rows(items)  # pseudo-model: no calls, scored like a model
+        lg = lockguess_rows(items)
+        if not lg and any(i.get("qtype") == "f2_trapped" for i in items):
+            warn(summary, LOCKGUESS_WARNING)
+        rows += lg  # pseudo-model: no calls, scored like a model
     rows.sort(key=lambda r: (r["item_id"], r["model_ref"], r["condition"]))
     complete = not (summary.misses or summary.failed or summary.skipped)
     out = run_dir / "results" / eval_id

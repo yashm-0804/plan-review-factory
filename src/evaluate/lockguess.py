@@ -10,6 +10,7 @@ from __future__ import annotations
 from evaluate import PROMPT_VERSION
 
 MODEL_REF = "heuristic/lock-guess"
+LOCKGUESS_WARNING = "lock-guess baseline unavailable: items lack dials.lock_guess_letter"
 
 
 def guess_letter(item: dict) -> str | None:

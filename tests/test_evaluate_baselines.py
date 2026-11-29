@@ -114,3 +114,11 @@ def test_wrong_image_run_records_source_key_and_replays(tmp_path):
 def test_cache_key_changes_with_substituted_image():
     k = lambda ident: make_cache_key("fake", "m", {}, "v", "s", "u", ident, "r")
     assert k({"plan_id": "P1", "image_pixel_sha256": "a"}) != k({"plan_id": "P2", "image_pixel_sha256": "b"})
+
+
+def test_missing_lock_guess_field_warns_once(tmp_path, capsys):
+    run = make_run(tmp_path)  # f2_trapped items, no dials.lock_guess_letter
+    s = go(run, tmp_path, "record", ["image"])
+    assert s.warnings.count("lock-guess baseline unavailable: items lack dials.lock_guess_letter") == 1
+    assert capsys.readouterr().err.count("lock-guess baseline unavailable") == 1
+    assert not [r for r in rows_of(run) if r["model_ref"] == MODEL_REF]

@@ -13,7 +13,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from report import REPORT_VERSION, charts
-from report.compute import is_fake, overview, pct, validation
+from report.compute import is_baseline, is_fake, overview, pct, validation
 from report.load import load_run
 from report.pairs import pair_stats
 
@@ -62,7 +62,7 @@ def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = N
     ov, val, ps = overview(data), validation(data), pair_stats(data)
     _copy_pairs(data.run_dir, ps, assets)
     ctx = {
-        "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "is_fake": is_fake,
+        "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "is_fake": is_fake, "is_baseline": is_baseline,
         "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(data.items),
         "charts": {"accuracy": charts.accuracy_chart(ov, assets), "pairs": charts.pairs_chart(ps, assets),
                    "agreement": charts.agreement_chart(val, assets)},

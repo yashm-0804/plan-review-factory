@@ -14,8 +14,13 @@ from evaluate.scoring import wilson
 AGREE_TARGET = 0.98
 
 
+def is_baseline(model_ref: str) -> bool:
+    """A pseudo-model such as heuristic/lock-guess: a baseline shown beside chance, not a model and not fake."""
+    return model_ref.split("/")[0].lower() == "heuristic"
+
+
 def is_fake(model_ref: str) -> bool:
-    return model_ref.split("/")[0].lower() in ("fake", "mock", "heuristic") or "fake" in model_ref.lower()
+    return model_ref.split("/")[0].lower() in ("fake", "mock") or "fake" in model_ref.lower()
 
 
 def pct(x: float) -> str:
@@ -33,7 +38,7 @@ def chance_of(item: dict) -> float:
 
 
 def provenance(responses: list[dict]) -> str:
-    flags = {bool(r.get("from_cache")) for r in responses}
+    flags = {bool(r.get("from_cache")) for r in responses if not is_baseline(r["model_ref"])}
     if flags == {True}:
         return "replayed"
     if flags == {False}:
@@ -44,7 +49,7 @@ def provenance(responses: list[dict]) -> str:
 def overview(data) -> dict:
     items = data.items
     rows = [r for r in data.responses if r["item_id"] in items]
-    models = sorted({r["model_ref"] for r in rows})
+    models = sorted({r["model_ref"] for r in rows if not is_baseline(r["model_ref"])})
     by_q: dict[tuple, list] = defaultdict(list)
     by_f: dict[tuple, list] = defaultdict(list)
     for r in rows:
@@ -69,8 +74,18 @@ def overview(data) -> dict:
             rs = [r for r in rows if r["model_ref"] == m and r["condition"] == c]
             entry[c] = _acc(sum(1 for r in rs if r["correct"]), len(rs)) if rs else None
         head.append(entry)
+    base = []
+    for m in sorted({r["model_ref"] for r in rows if is_baseline(r["model_ref"])}):
+        rs = [r for r in rows if r["model_ref"] == m]
+        base.append({"label": m, **_acc(sum(1 for r in rs if r["correct"]), len(rs))})
+    sb = (data.scores or {}).get("baselines") or {}
+    for key, label in (("chance", "chance (guessing)"), ("majority_letter", "majority letter")):
+        e = sb.get(key) or []
+        n = sum(x["n"] for x in e)
+        if n:
+            base.append({"label": label, "n": n, "acc": sum(x["acc"] * x["n"] for x in e) / n, "lo": None, "hi": None})
     return {
-        "models": models, "any_fake": any(is_fake(m) for m in models), "all_fake": bool(models) and all(is_fake(m) for m in models),
+        "baselines": base, "models": models, "any_fake": any(is_fake(m) for m in models), "all_fake": bool(models) and all(is_fake(m) for m in models),
         "provenance": provenance(rows), "n_responses": len(rows), "qrows": qrows, "frows": frows, "headline": head,
         "chance_q": chance_q, "warnings": _score_warnings(data, qrows), "examples": _examples(rows, items),
         "date": data.summary.get("created") or data.summary.get("date") or "not recorded",
