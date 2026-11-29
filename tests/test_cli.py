@@ -13,9 +13,10 @@ def test_help_lists_every_stage(capsys):
         assert stage in out
 
 
-def test_unbuilt_stage_says_so_honestly(capsys):
+def test_stage_without_its_arguments_says_what_it_needs(capsys):
+    """`faults` is built now; run with no folder it says what to give instead of pretending (it used to say "not built yet")."""
     assert main(["faults"]) == 2
-    assert "not built yet" in capsys.readouterr().out
+    assert "--run-dir" in capsys.readouterr().out
 
 
 def test_prf_runs_as_a_module():

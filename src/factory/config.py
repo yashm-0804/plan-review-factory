@@ -33,6 +33,7 @@ class Dials(BaseModel):
     bad_exit_swing_prob: float = 0.0  # exit door swings inward (an FS1 violation); off by default
     remote_room_prob: float = Field(0.0, ge=0, le=1)  # share of plans built with one far suite and no locks (FS2 plans)
     remote_kinds: dict[str, float] = {"pair": 0.5, "fail": 0.35, "far45": 0.15}  # pair: far room 34.5-38.25 m; fail: 34.5 m or more at 30 m; far45: 51.75 m or more at 45 m
+    fs1_plan_prob: float = Field(0.0, ge=0, le=1)  # share of ordinary (not remote_room) plans drawn lock-free with every exit swinging outward: each gets an FS1 swing-flip twin, so the lock plans can stay at lock_plan_prob
     scanned_fraction: float = Field(0.0, ge=0, le=1)  # share of plans drawn as a scan
     scanned_strength: float = Field(0.3, ge=0, le=1)  # degrade strength for a scan (0.3: the checker stays right or unsure)
 

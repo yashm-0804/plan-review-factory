@@ -7,14 +7,12 @@ What it writes: nothing; it returns plain dictionaries.
 
 from __future__ import annotations
 
-from evaluate.pairing import pair_halves
+from evaluate.pairing import PAIR_TYPES, pair_halves, pair_type_of
 from report.compute import _acc, is_baseline, is_fake
 
 SELECTION_RULE = "largest measured open-to-locked drop, from logged results"
 FEATURED = 4
 
-
-PAIR_TYPES = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
 
 
 def _pair_items(items: dict) -> dict[str, dict[str, dict]]:
@@ -23,8 +21,7 @@ def _pair_items(items: dict) -> dict[str, dict[str, dict]]:
 
 def pair_type(halves: dict[str, dict]) -> str:
     """The pair's version from dials.pair_type; pairs written before that field existed are d4_two_hop."""
-    declared = (halves["open"].get("dials") or {}).get("pair_type")
-    return declared if declared in PAIR_TYPES else "d4_two_hop"
+    return pair_type_of(halves["open"])
 
 
 def pair_stats(data) -> dict:

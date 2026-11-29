@@ -16,12 +16,22 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 SIDES = ("open", "locked")
+# The three pre-registered pair versions (PLAN.md). The one place these are listed; pilot_report, pilot_select and report/pairs read them from here.
+PAIR_TYPES = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
+D4_TYPE = "d4_two_hop"
+F5_PAIR_TYPES = tuple(t for t in PAIR_TYPES if t != D4_TYPE)
 _SIDE_OF_ROLE = {"open": "open", "pass": "open", "locked": "locked", "fail": "locked"}
 
 
 def side(item: dict) -> str | None:
     """"open" or "locked" from the item's pair_role; None when it has no role or an unknown one."""
     return _SIDE_OF_ROLE.get(item.get("pair_role") or "")
+
+
+def pair_type_of(item: dict) -> str:
+    """The pair version from dials.pair_type. A pair item with no (or an unknown) pair_type counts as d4_two_hop: pairs written before the field existed are all of that kind."""
+    declared = (item.get("dials") or {}).get("pair_type")
+    return declared if declared in PAIR_TYPES else D4_TYPE
 
 
 def pair_halves(items: Iterable[dict]) -> dict[str, dict[str, dict]]:

@@ -89,9 +89,9 @@ def test_options_only_heuristics_stay_within_chance_plus_15_points(run):
         assert max(v["accuracy"].values()) <= v["chance"] + 0.15, qt
 
 
-@pytest.mark.parametrize("seed", [7, 8, 11, 12, 13])
+@pytest.mark.parametrize("seed", [8, 11, 13, 22, 31, 40, 50, 54])  # 22, 31, 40, 50, 54 failed the gate or the pair minimum when the plan mix was tuned on 7-13 only
 def test_options_only_heuristics_and_f5_pairs_on_other_seeds(seed, tmp_path):
-    """CR-2: the gate passes (always ALL CLEAR on f5_fs2_room included) and the F5 pairs survive the shortcut trim."""
+    """The gate passes (lock guess at most 0.45, always ALL CLEAR on f2_trapped and f5_fs2_room included) and every pair type keeps at least 8 whole pairs."""
     raw = tomllib.loads((ROOT / "config" / "default.toml").read_text()) | {"seed": seed}
     d = tmp_path
     summary = generate_run(Config.model_validate(raw), d, raw)
@@ -100,23 +100,26 @@ def test_options_only_heuristics_and_f5_pairs_on_other_seeds(seed, tmp_path):
     fs2 = s["options_only_heuristics"]["by_qtype"]["f5_fs2_room"]
     assert fs2["accuracy"]["always_all_clear"] <= fs2["chance"] + 0.15
     items = [json.loads(x) for x in (d / summary["run_id"] / "tasks.jsonl").read_text().splitlines()]
-    for ptype in ("sprinkler_30_45", "fs1_swing"):
-        pairs = {i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type") == ptype}
+    f2t = s["options_only_heuristics"]["by_qtype"]["f2_trapped"]
+    assert f2t["accuracy"]["always_all_clear"] <= f2t["chance"] + 0.15
+    for ptype in ("d4_two_hop", "sprinkler_30_45", "fs1_swing"):
+        pairs = {i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type", "d4_two_hop") == ptype}
         assert len(pairs) >= 8, (ptype, len(pairs))
         for pid in pairs:  # both halves kept: the trim never splits a pair
-            assert {i["pair_role"] for i in items if i["pair_id"] == pid} == {"pass", "fail"}
+            assert {i["pair_role"] for i in items if i["pair_id"] == pid} in ({"pass", "fail"}, {"open", "locked"})
 
 
-def test_default_run_keeps_at_least_nine_pairs_of_each_f5_type(run):
+def test_default_run_keeps_at_least_nine_pairs_of_each_type(run):
     _, _, items = run
-    for ptype in ("sprinkler_30_45", "fs1_swing"):
-        assert len({i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type") == ptype}) >= 9, ptype
+    for ptype in ("d4_two_hop", "sprinkler_30_45", "fs1_swing"):
+        assert len({i["pair_id"] for i in items if i["pair_id"] and i["dials"].get("pair_type", "d4_two_hop") == ptype}) >= 9, ptype
 
 
 def test_trim_never_drops_protected_rows_and_stops_when_only_they_are_left():
     from factory.gates.shortcuts import trim
     rows = [(["ALL CLEAR", ["R1"], ["R2"], ["R3"]], {}, "ALL CLEAR")] * 6  # "always ALL CLEAR" is right on every row
-    assert trim(rows, 0.25, 0.1) == [5, 4, 3, 2, 1, 0][: len(trim(rows, 0.25, 0.1))] and len(trim(rows, 0.25, 0.1)) == 6
+    dropped = trim(rows, 0.25, 0.1)
+    assert dropped == [5, 4, 3, 2, 1, 0][: len(dropped)] and len(dropped) == 6
     out = trim(rows, 0.25, 0.1, frozenset({0, 1, 2}))
     assert set(out) == {3, 4, 5}
 

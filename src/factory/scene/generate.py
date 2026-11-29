@@ -24,13 +24,14 @@ def pick_archetype(rng: random.Random, cfg: Config) -> str:
     return rng.choices(names, weights=[cfg.archetype_mix[n] for n in names])[0]
 
 
-def generate_scene(rng: random.Random, cfg: Config, index: int, archetype: str, remote: str | None = None) -> Scene:
+def generate_scene(rng: random.Random, cfg: Config, index: int, archetype: str, remote: str | None = None, fs1_plan: bool = False,
+                   lock_plan: bool | None = None) -> Scene:
     d = cfg.dials
     wmax = PLAN_W * 100 // d.px_per_m[0]
     lay = layout_remote(rng, d, wmax, archetype, remote) if remote else (layout_office if archetype == "office" else layout_shop)(rng, d, wmax)
     ppm = fit_ppm(d, lay)
     walls = build_walls(lay.spaces, lay.footprint)
-    doors = place_doors(rng, lay, walls, d)
+    doors = place_doors(rng, lay, walls, d, fs1_plan, lock_plan)
     corridor_label_pt(lay, doors)
     windows = add_windows(rng, lay, walls, d)
     rule_box = make_rule_box(rng, d)
