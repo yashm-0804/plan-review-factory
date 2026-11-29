@@ -12,6 +12,7 @@ pictures above the designed size so nothing is resized before the model sees it.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import urllib.error
@@ -70,6 +71,9 @@ class OllamaAdapter(Adapter):
             raise AdapterError(None, f"Ollama connection problem: {scrub(str(e.reason))[:200]}") from None
         except TimeoutError:
             raise AdapterError(None, f"Ollama took longer than {TIMEOUT_S}s") from None
+        except (ConnectionError, http.client.HTTPException, json.JSONDecodeError, OSError) as e:
+            # the server dropped mid-reply (killed, out of memory) or sent half a body: retry instead of ending the run
+            raise AdapterError(None, f"Ollama reply was cut off ({type(e).__name__}); retrying") from None
         msg = data.get("message") or {}
         usage = {"in_tokens": int(data.get("prompt_eval_count") or 0), "out_tokens": int(data.get("eval_count") or 0)}
         reason = str(data.get("done_reason") or "stop")

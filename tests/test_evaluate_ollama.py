@@ -93,3 +93,20 @@ def test_host_from_env(monkeypatch):
     assert host() == "http://10.0.0.5:11434"
     monkeypatch.setenv("MY_OLLAMA", "https://box.local/")
     assert make_adapter("ollama", "m", "MY_OLLAMA").url == "https://box.local/api/chat"
+
+
+def test_dropped_or_half_reply_is_retryable():
+    """Review CR-1: Ollama killed or out of memory mid-call must be retried, not crash the whole evaluation."""
+    import http.client
+    for err in (ConnectionResetError(54, "reset"), http.client.RemoteDisconnected("gone"), http.client.IncompleteRead(b"{")):
+        with pytest.raises(AdapterError) as e:
+            OllamaAdapter("m", opener=Opener(error=err)).answer(req())
+        assert e.value.status is None and is_retryable(e.value)
+
+
+def test_truncated_reply_is_not_scored_from_a_stray_letter():
+    from evaluate.parser import parse_reply
+    assert parse_reply("Looking at D4 ... so maybe B or", "length") == (None, "unparseable")
+    assert parse_reply("Looking at D4 ... so maybe B or", "max_tokens") == (None, "unparseable")
+    assert parse_reply("reasoning\nANSWER: C", "length") == ("C", "ok")  # an ANSWER line still counts
+    assert parse_reply("so B", "ok") == ("B", "fallback")
