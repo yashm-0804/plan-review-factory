@@ -16,9 +16,11 @@ from pathlib import Path
 
 from evaluate import PROMPT_VERSION, RENDERER_VERSION
 from evaluate.adapters import make_adapter
+from evaluate.baselines import DEFAULT_WRONG_IMAGE_N, choose_wrong_image, wrong_image_subset
 from evaluate.cache import Cache, build_record, cache_path, make_cache_key
 from evaluate.config import ModelConfig
 from evaluate.parser import is_hedged, parse_reply
+from evaluate.lockguess import LOCKGUESS_WARNING, lockguess_rows
 from evaluate.prompts import IMPLEMENTED, build_request, uses_image
 from evaluate.resilience import Budget, BudgetExceeded, FatalCallError, RateLimiter, call_with_retry
 from evaluate.scoring import score
@@ -40,6 +42,7 @@ class Job:
     key: str
     image_hash: str | None
     cached: dict | None = None
+    wrong_image_of: str | None = None
 
 
 @dataclass
@@ -66,7 +69,7 @@ def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int,
     value = next((o["value"] for o in job.item["options"] if o["letter"] == letter), None)
     cfg = job.cfg
     return {
-        "item_id": job.item["item_id"], "model_ref": cfg.ref, "condition": job.condition, "wrong_image_of": None,
+        "item_id": job.item["item_id"], "model_ref": cfg.ref, "condition": job.condition, "wrong_image_of": job.wrong_image_of,
         "prompt_version": PROMPT_VERSION, "cache_key": job.key, "from_cache": from_cache, "raw_text": text,
         "parsed_letter": letter, "parsed_value": value, "parse_status": status,
         "hedged": status in ("ok", "fallback") and is_hedged(text),
@@ -76,28 +79,46 @@ def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int,
     }
 
 
-def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str, renderer_version: str, summary: Summary):
+def load_png(run_dir: Path, item: dict, summary: Summary, who: str) -> tuple[bytes, str]:
+    img_path = run_dir / item["image"]
+    if not img_path.exists():
+        raise SystemExit(f"Image not found for {who}: {img_path}")
+    png = img_path.read_bytes()
+    actual = pixel_sha256(png)
+    if actual != item["image_pixel_sha256"]:
+        warn(summary, f"{who}: image pixels differ from the item's image_pixel_sha256 (image changed since the item was written)")
+    return png, actual
+
+
+def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str, renderer_version: str, summary: Summary,
+                 wrong_image_n: int = DEFAULT_WRONG_IMAGE_N):
     jobs = []
+    wrong = {i["item_id"] for i in wrong_image_subset(items, wrong_image_n)} if "wrong_image" in conditions else set()
     for item in items:
         png, actual_hash = None, None
-        if any(uses_image(c) for c in conditions):
-            img_path = run_dir / item["image"]
-            if img_path.exists():
-                png = img_path.read_bytes()
-                actual_hash = pixel_sha256(png)
-                if actual_hash != item["image_pixel_sha256"]:
-                    warn(summary, f"{item['item_id']}: image pixels differ from the item's image_pixel_sha256 (image changed since the item was written)")
+        if any(uses_image(c) for c in conditions if c != "wrong_image") or item["item_id"] in wrong:
+            png, actual_hash = load_png(run_dir, item, summary, item["item_id"])
+        for cond in conditions:
+            other = None
+            if cond == "wrong_image":
+                if item["item_id"] not in wrong:
+                    continue
+                other = choose_wrong_image(item, items)
+                if other is None:
+                    warn(summary, f"{item['item_id']}: no other plan picture to substitute; skipped for wrong_image")
+                    continue
+                use_png, use_hash = load_png(run_dir, other, summary, f"{item['item_id']} (wrong image {other['plan_id']})")
+                src = other
             else:
-                raise SystemExit(f"Image not found for {item['item_id']}: {img_path}")
-        for cfg in cfgs:
-            for cond in conditions:
-                req = build_request(item, cond, png, cfg.params)
-                ident = {"plan_id": item["plan_id"], "image_pixel_sha256": item["image_pixel_sha256"]} if uses_image(cond) else None
+                use_png, use_hash, src = png, actual_hash, item
+            for cfg in cfgs:
+                req = build_request(item, cond, use_png, cfg.params)
+                ident = {"plan_id": src["plan_id"], "image_pixel_sha256": src["image_pixel_sha256"]} if uses_image(cond) else None
                 key = make_cache_key(cfg.adapter, cfg.model_id, cfg.params, PROMPT_VERSION, req.system, req.user_text, ident, renderer_version)
-                job = Job(item, cfg, cond, req, key, actual_hash if ident else None)
+                job = Job(item, cfg, cond, req, key, use_hash if ident else None, wrong_image_of=other["plan_id"] if other else None)
                 if mode != "live":
                     job.cached = caches[cfg.ref].get(key)
-                    if job.cached and ident and job.cached.get("image_pixel_sha256") != actual_hash:
+                    if job.cached and ident and job.cached.get("image_pixel_sha256") != use_hash:
                         warn(summary, f"{item['item_id']} [{cond}]: cached reply was recorded on different pixels than the current image; treat with care")
                 jobs.append(job)
     return jobs
@@ -105,16 +126,17 @@ def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str
 
 def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditions: list[str], mode: str,
              max_calls: int, max_cost_usd: float, cache_root: Path, allow_missing: bool = False,
-             eval_id: str = "eval", renderer_version: str = RENDERER_VERSION, adapters: dict | None = None) -> Summary:
+             eval_id: str = "eval", renderer_version: str = RENDERER_VERSION, adapters: dict | None = None,
+             wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, lockguess: bool = True) -> Summary:
     bad = [c for c in conditions if c not in IMPLEMENTED]
     if bad:
-        raise SystemExit(f"Condition(s) not available yet: {', '.join(bad)} (wrong_image arrives with AI-3).")
+        raise SystemExit(f"Condition(s) not available yet: {', '.join(bad)}.")
     summary = Summary()
     caches = {c.ref: Cache(cache_path(cache_root, c.adapter, c.model_id)) for c in cfgs}
     for ref, cache in caches.items():
         if cache.skipped_lines:
             warn(summary, f"{ref}: skipped {cache.skipped_lines} unreadable cache line(s)")
-    jobs = prepare_jobs(items, cfgs, conditions, run_dir, caches, mode, renderer_version, summary)
+    jobs = prepare_jobs(items, cfgs, conditions, run_dir, caches, mode, renderer_version, summary, wrong_image_n)
     rows: list[dict] = []
     todo = []
     for job in jobs:
@@ -139,11 +161,17 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
                 r, latency, attempts = done[j.key]
                 rows.append(make_row(j, r.text, r.usage, r.raw_status, latency, attempts, False))
         summary.skipped = sum(1 for j in todo if j.key not in done and j.key not in {f[0] for f in summary.failed})
+    n_model_rows = len(rows)
+    if lockguess:
+        lg = lockguess_rows(items)
+        if not lg and any(i.get("qtype") == "f2_trapped" for i in items):
+            warn(summary, LOCKGUESS_WARNING)
+        rows += lg  # pseudo-model: no calls, scored like a model
     rows.sort(key=lambda r: (r["item_id"], r["model_ref"], r["condition"]))
     complete = not (summary.misses or summary.failed or summary.skipped)
     out = run_dir / "results" / eval_id
     write_jsonl(out / "responses.jsonl", rows)
-    write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, len(jobs) - len(rows)))
+    write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, len(jobs) - n_model_rows))
     write_json(out / "run_summary.json", {
         "mode": mode, "calls": summary.calls, "jobs_ok": summary.jobs_ok, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": [f[1] for f in summary.failed],
         "skipped": summary.skipped, "est_cost_usd": summary.est_cost_usd, "stop_reason": summary.stop_reason,
@@ -177,7 +205,7 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
                 with lock:
                     summary.failed.append((job.key, f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}"))
                     state["consec"] += 1
-                    if "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
+                    if e.stop_run or "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
                         summary.stop_reason = summary.stop_reason or f"Stopped: {e}"
                         stop.set()
                 return

@@ -25,7 +25,9 @@ class BudgetExceeded(Exception):
 
 
 class FatalCallError(Exception):
-    """A failure that retrying cannot fix (bad key, bad request)."""
+    """A failure that retrying cannot fix (bad key, bad request). stop_run is set when no later request can work either."""
+
+    stop_run = False
 
 
 class Budget:
@@ -102,6 +104,10 @@ def call_with_retry(adapter: Adapter, request: Request, budget: Budget, price_in
             last = scrub(str(err))
             if not is_retryable(err):
                 hint = " (key missing or wrong? check your .env)" if err.status in (401, 403) else ""
+                if err.quota_exhausted:
+                    fatal = FatalCallError(last)
+                    fatal.stop_run = True
+                    raise fatal from None
                 raise FatalCallError(f"The model service rejected the request with status {err.status}{hint}: {last}") from None
             delay = min(BACKOFF_CAP, BACKOFF_BASE * 2 ** (attempt - 1)) * (0.5 + rng() / 2)
             if err.retry_after:

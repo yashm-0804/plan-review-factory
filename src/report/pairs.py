@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from report.compute import _acc, is_fake
+from report.compute import _acc, is_baseline, is_fake
 
 SELECTION_RULE = "largest measured open-to-locked drop, from logged results"
 FEATURED = 4
@@ -47,7 +47,7 @@ def pair_stats(data) -> dict:
 
 def featured(data, pairs, idx) -> dict:
     """Pairs ranked by drop (open right, locked wrong) across image-condition models; real models first."""
-    models = sorted({r["model_ref"] for r in data.responses if r["condition"] == "image"})
+    models = sorted({r["model_ref"] for r in data.responses if r["condition"] == "image" and not is_baseline(r["model_ref"])})
     real = [m for m in models if not is_fake(m)]
     use, basis = (real, "real models") if real else (models, "fake model (pipeline demo only)")
     scored = []

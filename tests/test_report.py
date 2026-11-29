@@ -165,3 +165,19 @@ def test_paths_are_contained(tmp_path):
     assert all((run / "report") in p.parents or p == run / "report" for p in new), new
     assert not any(p.read_bytes() == b"secret" for p in (run / "report").rglob("*.png"))
     assert "outside the run folder" in (run / "report" / "index.html").read_text(encoding="utf-8")
+
+
+def test_heuristic_baseline_is_not_fake_and_not_provenance(tmp_path):
+    import json
+    run = make_run(tmp_path, models=("demo/model-y", "heuristic/lock-guess"))
+    f = run / "results" / "ev1" / "responses.jsonl"
+    rows = [json.loads(x) for x in f.read_text().splitlines()]
+    for r in rows:
+        r["from_cache"] = not r["model_ref"].startswith("heuristic/")  # the pseudo-model makes no calls
+    f.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
+    html, md = build_report(run, None)
+    html, md = html.read_text(encoding="utf-8"), md.read_text(encoding="utf-8")
+    assert "A fake stand-in model" not in html and "FAKE MODEL" not in html and "fake stand-in" not in md
+    assert "replayed from saved replies" in html and "replies: **replayed**" in md
+    assert "<h3>Baselines</h3>" in html and "heuristic/lock-guess" in html and "## Baselines" in md
+    assert "heuristic/lock-guess, with the plan image" not in html  # not a headline model card

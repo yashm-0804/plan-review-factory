@@ -62,7 +62,7 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None) -> dic
             complete = False
             break
         s = run_eval(args.run_dir, items, [c], conds, args.mode, left, max(0.0, args.max_cost_usd - cost), args.cache_dir,
-                     allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters)
+                     allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters, lockguess=False)
         calls, cost = calls + s.calls, cost + s.est_cost_usd
         if s.stop_reason or s.failed or s.skipped:
             complete = False

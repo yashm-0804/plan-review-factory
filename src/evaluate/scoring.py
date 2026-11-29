@@ -2,13 +2,15 @@
 
 What this does: counts correct answers per (family, qtype, model, condition) and adds a 95% Wilson interval; unparseable and refused replies are counted separately (and score as wrong).
 What it reads: the response rows and the items.
-What it writes: nothing itself; it returns the scores.json content (TASK_FORMAT section 5).
+What it writes: nothing itself; adds chance and majority-letter baselines per question type; it returns the scores.json content (TASK_FORMAT section 5).
 """
 
 from __future__ import annotations
 
 import math
 from collections import defaultdict
+
+from evaluate.baselines import chance_and_majority
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -38,4 +40,5 @@ def score(rows: list[dict], items: dict[str, dict], complete: bool, missing_n: i
             "refusal_n": sum(1 for r in rs if r["parse_status"] == "refusal"),
             "fallback_n": sum(1 for r in rs if r["parse_status"] == "fallback"),
         })
-    return {"schema_version": 1, "complete": complete, "missing_n": missing_n, "rows": out}
+    return {"schema_version": 1, "complete": complete, "missing_n": missing_n, "rows": out,
+            "baselines": chance_and_majority(list(items.values()))}

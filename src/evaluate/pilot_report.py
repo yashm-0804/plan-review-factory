@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from evaluate.lockguess import guess_letter
 from evaluate.scoring import wilson
 
 MIN_DROP_PP = 15.0
@@ -84,15 +85,11 @@ def pick_beat4(pairs: dict) -> dict:
 
 
 def lock_guess_accuracy(items: list[dict]) -> dict:
-    """Offline lock guess on the pilot's f2_trapped items. Needs a guess from AI-2 (evaluate.lockguess or an item field)."""
-    try:
-        from evaluate.lockguess import guess_letter  # AI-2 provides this
-    except ImportError:
-        guess_letter = lambda it: it.get("lock_guess_letter")  # noqa: E731
+    """Offline lock guess on the pilot's f2_trapped items. Uses evaluate.lockguess.guess_letter; INCOMPLETE until the factory writes dials.lock_guess_letter."""
     trapped = [i for i in items if i["qtype"] == "f2_trapped"]
     guesses = [(i, guess_letter(i)) for i in trapped]
     if not trapped or any(g is None for _, g in guesses):
-        return {"available": False, "note": "No lock-guess module or item field yet (AI-2). Not computed: the question text and options alone do not say which doors are locked."}
+        return {"available": False, "note": "No dials.lock_guess_letter on the f2_trapped items yet. Not computed: the question text and options alone do not say which doors are locked."}
     k = sum(1 for i, g in guesses if g == i["answer_letter"])
     lo, hi = wilson(k, len(trapped))
     return {"available": True, "n": len(trapped), "correct": k, "acc": k / len(trapped), "wilson_lo": lo, "wilson_hi": hi}
