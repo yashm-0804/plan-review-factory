@@ -10,6 +10,8 @@ One section per part of the factory, written for the team so that at least two o
 
 **What it writes.** Nothing itself. Each stage writes its own files.
 
+**The stages wired in (QST-4 round).** `prf generate` also writes `manifest.json` (the hashes of every file). `prf validate` runs the checker. `prf faults --run-dir` starts the faults package as its own process (and says "not built yet" and exits 2 if it is missing). `prf pilot`, `prf evaluate` and `prf report` pass their arguments to those packages. `prf verify --run-dir` checks the manifest. `prf run --config <toml> --mode replay|record --model <ref>` does it all in order: generate, validate, faults, evaluate on every condition the evaluator supports, report, then the manifest. Replay (the default) fails loudly on a missing cached reply unless you add `--allow-missing`. Validate runs the pixel checker on every item (twice), so it dominates the time of a full run.
+
 **Why.** One command with named stages is easy to demo, easy for judges to run, and easy for us to explain. Stages that are not built yet print "not built yet" with the checklist item that will build them, so the tool never pretends to work.
 
 ## The secret-scanning hook (`.pre-commit-config.yaml`)
@@ -161,6 +163,16 @@ The free tier has a daily allowance that may be smaller than 180 calls. If the r
 5. *Checks.* `fs2_verdicts(scene, limit_m)` lists rooms beyond the limit. `fs2_margin_ok` is true only if every room is at most 85% or at least 115% of the limit, so no room is a close call. `sprinkler_pair_ok` is true when exactly one room is between 34.5 and 38.25 m and every other room is at most 25.5 m: that room fails at 30 m and passes at 45 m.
 
 **Reads and writes.** Reads a scene. Returns the three derived fields (`door_exit_dist_m`, `room_max_travel_m`, `remote_pt_cm`); it does not save anything. A scene with a locked door is refused with an error, because FS2 plans have none.
+
+## The remote_room plans, the F5 questions and the scanned dial (`src/factory/scene/remote.py`, `questions/f5.py`, `pipeline.py`)
+
+**What it does.** The safety questions need plans where exactly one room is far from the exit and every other room is clearly near it. Ordinary plans never look like that: a room that breaks the 30 m limit always has neighbours at 32 to 36 m, so no room is clear of the 15% margin. So a share of plans (`remote_room_prob`) are built differently: a short corridor (10 to 18 m) with ordinary rooms along it and one exit at its west end, then a front room and a long back room past its east end. The back room is the only far room. There are no locked doors on these plans. Each plan is aimed at one of three targets: a room at 34.5 m or more (breaks 30 m), a room between 34.5 and 38.25 m (the sprinkler pair), or a room at 51.75 m or more (breaks 45 m). The generator keeps drawing until the target is hit; the hard targets (pair, 45 m) fall back to the plain 30 m case after half the tries.
+
+**The questions.** Three types, all on the same sheet rule box. "Which room contains a point beyond the FS2 limit printed on this sheet?" is asked only when no room is within 15% of the printed limit. "Which exit breaks FS1?" and "Which rule in the box does this plan break?" use the exit swings (some exits are drawn opening inward on purpose); the rule question is never asked when both rules are broken. Wrong answers have the same size as the right one, so the length of an answer gives nothing away; the options-only guess gate (16 heuristics) trims what is left.
+
+**The pairs.** A sprinkler pair is the same plan twice, with the sprinkler note on and off: the same room fails at 30 m and passes at 45 m. An FS1 pair is the same plan with one exit's swing flipped. Their roles are `fail` and `pass`. Each pair item records `dials.pair_type` (`d4_two_hop`, `sprinkler_30_45` or `fs1_swing`). Every trapped-rooms item records `dials.lock_guess_letter`, the option the offline "all doors of a room locked" guess would pick. Dials never reach the models.
+
+**The scanned dial.** A share of plans (`scanned_fraction`, 25% by default) are drawn clean and then degraded at strength 0.3 (slight blur, noise, tilt), and `plan.png` is the degraded sheet. The clean drawing is also kept as `plan_clean.png`. To be honest about the checker: on scanned sheets it sometimes answers "unsure" (it is never confidently wrong at this strength). For those items `prf validate` runs the checker on the clean twin instead and records the result with `coverage: partial` and `via_clean_twin: true`. So a scanned item's check says "the answer is right for this plan", not "the checker read the scanned image". The report must say so.
 
 ## The scanned look (`src/factory/render/degrade.py`)
 

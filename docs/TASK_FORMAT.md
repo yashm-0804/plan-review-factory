@@ -14,7 +14,7 @@ One file per question. `tasks.jsonl` holds the same objects, one per line, sorte
 | `item_id` | str | `"P0007-F2-trapped-01"` | `<plan_id>-<family>-<qtype short>-<nn>` |
 | `plan_id` | str | `"P0007"` | A pair variant has its own plan ID, for example `"P0007-v1"` |
 | `family` | str | `"F2"` | `F1` (door reading) or `F2` (escape reachability); later F3 to F5 |
-| `qtype` | str | `"f2_trapped"` | One of `f1_connects`, `f1_locked`, `f1_swing`, `f2_trapped`, `f2_way_out`, `f5_fs1_exits`, `f5_fs1_rule`, `f5_fs2_room` (the three `f5_*` types: checker supports; generator questions pending QST-4) |
+| `qtype` | str | `"f2_trapped"` | One of `f1_connects`, `f1_locked`, `f1_swing`, `f2_trapped`, `f2_way_out`, `f5_fs1_exits`, `f5_fs1_rule`, `f5_fs2_room` (the three `f5_*` types are generated since QST-4: `f5_fs2_room`, `f5_fs1_exits`, `f5_fs1_rule`) |
 | `tier` | str | `"MUST"` | |
 | `tag` | str | `"derived"` | `read` or `derived` |
 | `question` | str | `"With the locked doors as drawn, which rooms can no longer reach an exit?"` | The exact text shown to models and humans |
@@ -27,7 +27,7 @@ One file per question. `tasks.jsonl` holds the same objects, one per line, sorte
 | `image_pixel_sha256` | str | | sha256 of the decoded RGB pixel bytes (not the file bytes) |
 | `seed` | int | `7` | The run seed |
 | `dials` | object | `{"archetype":"shop","rooms":12,"locked_doors":2,"two_hop":true,"px_per_m":24}` | |
-| `pair_id`, `pair_role` | str or null | `"PAIR-P0007-D10"`, `"locked"` | Minimal pairs share `pair_id`; `pair_role` is `open` or `locked` |
+| `pair_id`, `pair_role` | str or null | `"PAIR-P0007-D10"`, `"locked"` | Minimal pairs share `pair_id`; `pair_role` is `open` or `locked` (locked-door pairs) or `pass` or `fail` (sprinkler and FS1 pairs: `fail` is the 30 m sheet or the inward exit; `pass` is the 45 m sheet or the outward exit) |
 | `links` | object | `{"probes":["P0007-v1-F1-locked-01"]}` | F1 items about the doors this F2 answer depends on (for attribution) |
 | `explanation` | str | `"D10 is locked. R11's only door leads into R10, so both are cut off."` | Built from the scene; shown in reports and human checks, **never to models** |
 | `validation` | object | see section 4 | Filled by the gates and the validator |
@@ -75,7 +75,9 @@ How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. I
 - `downscale_65` is a **resolution test**, not a legibility measure: `prf validate` shrinks the image to 65%, stretches it back to full size, and has the checker re-read it. It is `"not_run"` until then, `"pass"` if the checker still gives our answer, and `"fail"` if its answer is missing, unsure or different; such an item is kept and tagged fragile (`dials.fragile: true`). Fragile means the checker failed at that resolution; it says nothing about whether a model or a person can read the sheet. It stays `"not_run"` for question types the checker does not cover.
 - `checker.status` is the checker's own (`ok`, `unsure`, `unsupported`) or, written by the factory, `not_run` (generate has run, validate has not) or `unavailable` (validate could not run the checker). `agree` is `true` or `false` for `ok` and `unsure` (`unsure` counts as disagreement), and `null` otherwise.
 - The checker's `answer_value` is compared with the item's directly; a single ID equals a one-element list. For `f1_locked` the checker returns one door ID, scoped by `targets.room` when present.
-- Extra `dials` keys the factory writes: `chance` (1 / number of options), `trap_kind` and `lock_guess_right` (F2 trapped), `way_out_margin` and `viable_doors` (way out), `fragile`. Dials and explanations are for reports and are never shown to models.
+- **F5 answers.** `f5_fs2_room`: a room ID, a sorted list of room IDs, or `ALL CLEAR` (asked only when no room is within 15% of the printed limit; FS2 plans have no locked doors). `f5_fs1_exits`: an exit ID or `ALL CLEAR`; options are the exits plus `ALL CLEAR` (2 or 3 options). `f5_fs1_rule`: `FS1`, `FS2` or `ALL CLEAR`; never asked when both rules are broken.
+- **Scanned items.** `dials.condition` is `clean` or `scanned`, and `dials.scan_strength` is 0 or 0.3. A scanned item's `image` is the degraded sheet; the clean drawing is `plans/<plan_id>/plan_clean.png`. Where the checker returns `unsure` on the scan, `validation.checker` comes from running it on the clean twin and carries `via_clean_twin: true` and `coverage: "partial"`.
+- Extra `dials` keys the factory writes: `condition`, `scan_strength`, `pair_type` (`d4_two_hop`, `sprinkler_30_45`, `fs1_swing`), `lock_guess_letter` (f2_trapped: the option letter the offline lock guess picks, or null), `fs2_limit_m`, `sprinklered`, `remote_room` (`pair`, `fail`, `far45` or null), `bad_exits`, `max_travel_m` (F5), `chance` (1 / number of options), `trap_kind` and `lock_guess_right` (F2 trapped), `way_out_margin` and `viable_doors` (way out), `fragile`. Dials and explanations are for reports and are never shown to models.
 
 ## 5. Model responses: `results/<eval_id>/responses.jsonl`
 

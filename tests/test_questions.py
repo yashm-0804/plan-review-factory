@@ -30,7 +30,7 @@ def test_default_run_has_enough_items_and_pairs(run):
     assert q["items_by_family"]["F1"] >= 30 and q["items_by_family"]["F2"] >= 30
     assert q["pairs"] >= 10 and q["pair_items_by_role"]["open"] >= 1 and q["pair_items_by_role"]["locked"] >= 1
     assert set(q["items_by_archetype"]) == {"office", "shop"}
-    assert {it["qtype"] for it in items} == {"f1_connects", "f1_locked", "f1_swing", "f2_trapped", "f2_way_out"}
+    assert {it["qtype"] for it in items} == {"f1_connects", "f1_locked", "f1_swing", "f2_trapped", "f2_way_out", "f5_fs1_exits", "f5_fs1_rule", "f5_fs2_room"}
 
 
 def test_items_follow_the_task_format(run):
