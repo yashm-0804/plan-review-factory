@@ -41,8 +41,9 @@ price_out_per_m = 7.50      # USD per 1M output tokens (thinking tokens included
 # Tested 2026-11-29 on plan P0035: system prompt and thinking MINIMAL / HIGH work; media resolution ULTRA_HIGH is refused
 # (400), so HIGH is used. "high demand" 503s are common: they are retried with backoff. The free daily limit for Gemma 4
 # is not published on the rate-limit page (checked 2026-11-29); a daily-quota 429 stops the run cleanly.
-# Prices are 0: the free tier charges nothing. max_output_tokens is larger than Gemini's because Gemma tends to reason
-# in the reply before the ANSWER line.
+# Prices are 0: the free tier charges nothing. Gemma writes its reasoning in the reply before the ANSWER line, even
+# with thinking off. In the early pilot on 2026-11-29, 17 of 60 picture replies hit a 512-token limit and were cut off
+# before the ANSWER line (all F2 trapped-room questions), so the limit is 4096. Free, so only time is spent.
 ["gemini/gemma-4-26b-a4b-it"]
 adapter = "gemini"
 model_id = "gemma-4-26b-a4b-it"
@@ -50,7 +51,7 @@ api_key_env = "GEMINI_API_KEY"
 media_resolution = "HIGH"
 max_concurrency = 2
 rpm = 15
-max_output_tokens = 512
+max_output_tokens = 4096
 temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # free tier
@@ -63,7 +64,7 @@ api_key_env = "GEMINI_API_KEY"
 media_resolution = "HIGH"
 max_concurrency = 2
 rpm = 15
-max_output_tokens = 512
+max_output_tokens = 4096
 temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # free tier
@@ -77,7 +78,7 @@ adapter = "ollama"
 model_id = "gemma4:e4b"
 base_url_env = "OLLAMA_HOST"
 max_concurrency = 1
-max_output_tokens = 512
+max_output_tokens = 4096
 temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # runs locally
