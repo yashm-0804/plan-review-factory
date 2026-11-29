@@ -41,17 +41,26 @@ def load_pool(run_dir: Path) -> list[dict[str, Any]]:
     return pool
 
 
+PLANT_ERRORS: dict[str, int] = {}
+
+
 def plant(run_dir: Path, pool: list[dict[str, Any]], counts: dict[str, int], shards: int) -> list[dict[str, Any]]:
     """Write every copy's checker_in (and altered picture) into work/shardK and return one spec per copy."""
     work = run_dir / "faults" / "work"
     shutil.rmtree(work, ignore_errors=True)
+    PLANT_ERRORS.clear()
     specs: list[dict[str, Any]] = []
     for kind in ALL_TYPES:
         rng = random.Random(f"faults:{pool[0]['seed'] if pool else 0}:{kind}")
         for it in stratified(pool, f"{kind}:{pool[0]['seed'] if pool else 0}"):
             if len([s for s in specs if s["type"] == kind]) >= counts[kind]:
                 break
-            spec = _one(kind, it, run_dir, rng)
+            try:
+                spec = _one(kind, it, run_dir, rng)
+            except Exception as e:  # one bad copy must not stop the run; it is counted and shown in the reports
+                print(f"warning: could not plant {kind} on {it['item_id']}: {type(e).__name__}: {e}", file=sys.stderr)
+                PLANT_ERRORS[kind] = PLANT_ERRORS.get(kind, 0) + 1
+                continue
             if spec:
                 specs.append(spec)
     for i, s in enumerate(specs):
@@ -119,7 +128,13 @@ def main(argv: list[str] | None = None) -> int:
         print("no checker-agreed items in this run; run `prf validate` first", file=sys.stderr)
         return 1
     counts = {**{t: a.n for t in ANSWER_FAULTS}, **{t: a.n_picture for t in pictures.PICTURE_FAULTS}, "null": a.n}
+    # A stale report from an earlier run must never survive a failed one (review CR-2).
+    (run_dir / "faults" / "report.json").unlink(missing_ok=True)
     specs = plant(run_dir, pool, counts, a.shards)
     detect(run_dir, specs, a.shards)
-    print(write_reports(run_dir, specs, counts))
+    text, complete = write_reports(run_dir, specs, counts, dict(PLANT_ERRORS))
+    print(text)
+    if not complete:
+        print("INCOMPLETE: the checker errored on some copies, so faults/report.json was not written. See faults/report.md and faults/detail.json.", file=sys.stderr)
+        return 2
     return 0

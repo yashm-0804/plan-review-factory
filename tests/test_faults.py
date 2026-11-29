@@ -100,3 +100,27 @@ def test_corrupt_answer_always_differs(run_dir):
             w = corrupt_answer(kind, it, rng)
             if w is not None:
                 assert w != it["answer_value"]
+
+
+def test_checker_failure_is_incomplete_not_clean(run_dir, report, monkeypatch):
+    """Review CR-1: with the checker unavailable, the run must not write a clean-looking 0/N report.json."""
+    import faults.run as fr
+    monkeypatch.setattr(fr, "run_checker", lambda d: (False, "checker missing (simulated)"))
+    assert main(["--run-dir", str(run_dir), "--n", "2", "--n-picture", "1", "--shards", "1"]) == 2
+    assert not (run_dir / "faults" / "report.json").exists()
+    assert "INCOMPLETE" in (run_dir / "faults" / "report.md").read_text()
+    assert sum(d["checker_errors"] for d in json.loads((run_dir / "faults" / "detail.json").read_text()).values()) > 0
+
+
+def test_plant_error_is_counted_not_fatal(run_dir, monkeypatch):
+    """Review CR-2: a render error on one copy is skipped and counted; it does not crash the run."""
+    import faults.run as fr
+
+    def boom(*a, **k):
+        raise RuntimeError("render failed (simulated)")
+
+    monkeypatch.setattr(fr.pictures, "redraw", boom)
+    counts = {**{t: 2 for t in fr.ANSWER_FAULTS}, **{t: 1 for t in fr.pictures.PICTURE_FAULTS}, "null": 2}
+    specs = fr.plant(run_dir, fr.load_pool(run_dir), counts, 1)
+    assert specs and not any(s["type"] in fr.pictures.PICTURE_FAULTS for s in specs)
+    assert sum(fr.PLANT_ERRORS.values()) > 0
