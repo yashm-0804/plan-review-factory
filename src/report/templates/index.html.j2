@@ -68,16 +68,22 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 </div>
 {% for h in ov.headline if h.fake %}<p class="muted">Pipeline demo (fake): {{ h.model }} scored {{ h.image.acc|pct if h.image else "n/a" }} with the image.</p>{% endfor %}
 
+{% if ov.baselines %}<h3>Baselines</h3>
+<p class="muted">Scores with no model. If these are near the models' scores, the questions can be solved without the picture.</p>
+<table><tr><th>Baseline</th><th>n</th><th>Accuracy</th></tr>
+{% for b in ov.baselines %}<tr><td>{{ b.label }}</td><td class="num">{{ b.n }}</td><td class="num"><strong>{{ b.acc|pct }}</strong>{% if b.lo is not none %} <span class="muted">({{ b.lo|pct }} to {{ b.hi|pct }})</span>{% endif %}</td></tr>{% endfor %}</table>
+{% endif %}
+
 {% if charts.accuracy %}<img class="chart" src="assets/{{ charts.accuracy }}" alt="Chart: accuracy by condition for each model with 95% intervals and a chance line">{% endif %}
 
 <h3>By question family{% if ov.any_fake %} (pipeline demo where marked fake){% endif %}</h3>
 <table><tr><th>Family</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th>Bar</th></tr>
-{% for r in ov.frows %}<tr><td>{{ r.family }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td>{{ bar(r) }}</td></tr>
+{% for r in ov.frows %}<tr><td>{{ r.family }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td>{{ bar(r) }}</td></tr>
 {% endfor %}</table>
 
 <h3>By question type (dashed line = chance)</h3>
 <table><tr><th>Type</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th class="num">Chance</th><th>Bar</th></tr>
-{% for r in ov.qrows %}<tr><td>{{ r.qtype }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td class="num">{{ r.chance|pct }}</td><td>{{ bar(r) }}</td></tr>
+{% for r in ov.qrows %}<tr><td>{{ r.qtype }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td class="num">{{ r.chance|pct }}</td><td>{{ bar(r) }}</td></tr>
 {% endfor %}</table>
 
 {% if ov.examples %}<h3>What the models said when wrong (text shown as plain text)</h3>
@@ -115,7 +121,7 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 <p class="sub">Two plans identical except one door: open in one, locked in the other. The model must change its answer.</p>
 {% if ps.rows %}
 <table><tr><th>Model</th><th>Condition</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open half</th><th class="num">Locked half</th><th class="num">Open minus locked</th></tr>
-{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
+{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
 {% if charts.pairs %}<img class="chart" src="assets/{{ charts.pairs }}" alt="Chart: open half, locked half and pair accuracy per model">{% endif %}
 {% else %}<div class="note">No complete pairs have replies yet.</div>{% endif %}
 <h3>Featured pairs</h3>

@@ -85,7 +85,9 @@ One line per (item, model, condition), sorted by item, model, then condition.
 
 `item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | fallback | unparseable | refusal), hedged (true when the reply says it cannot see or is unsure but still gives a letter), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
 
-`scores.json`: for each (family, qtype, model, condition): `n, correct, acc, wilson_lo, wilson_hi` (95%), plus `unparseable_n`.
+`scores.json`: for each (family, qtype, model, condition): `n, correct, acc, wilson_lo, wilson_hi` (95%), plus `unparseable_n`. It also has `baselines: {chance: [...], majority_letter: [...]}`, each entry `{family, qtype, n, acc}` (majority adds `letter`).
+
+`wrong_image_of` is the plan_id whose picture was shown (only on `wrong_image` rows, a stratified subset, default 300 items). The pseudo-model `heuristic/lock-guess` writes `condition: image` rows with `attempts: 0`, zero usage and `cache_key: null`, for f2_trapped items that carry `dials.lock_guess_letter`.
 
 ## 6. Model reply format
 

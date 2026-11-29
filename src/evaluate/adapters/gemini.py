@@ -47,10 +47,34 @@ def check_image(png: bytes, max_edge: int) -> None:
                                 f"(limit {max_edge}px long edge, PNG). Refusing a silent resize.")
 
 
-def map_error(exc: Exception) -> AdapterError:
+def quota_info(exc: Exception) -> tuple[str, str, float] | None:
+    """(quota id, quota value, retry seconds) from a 429's error details, or None if there are none."""
+    body = getattr(exc, "details", None)
+    err = body.get("error", body) if isinstance(body, dict) else {}
+    quota_id, value, delay = "", "?", 0.0
+    for d in err.get("details", []) if isinstance(err, dict) else []:
+        kind = str(d.get("@type", "")) if isinstance(d, dict) else ""
+        if kind.endswith("QuotaFailure"):
+            for v in d.get("violations", []):
+                quota_id = quota_id or str(v.get("quotaId", ""))
+                value = str(v.get("quotaValue", value)) if v.get("quotaId") else value
+        elif kind.endswith("RetryInfo"):
+            try:
+                delay = float(str(d.get("retryDelay", "0")).rstrip("s"))
+            except ValueError:
+                pass
+    return (quota_id, value, delay) if quota_id or delay else None
+
+
+def map_error(exc: Exception, model: str = "") -> AdapterError:
     code = getattr(exc, "code", None)
     msg = redact(getattr(exc, "message", None) or exc)
     status = redact(getattr(exc, "status", None) or "")
+    if code == 429:
+        q = quota_info(exc)
+        if q and ("PerDay" in q[0] or q[2] > 300):  # a daily limit: retrying only burns the call budget
+            return AdapterError(429, f"Gemini daily quota exhausted for {model or 'this model'} (limit {q[1]}/day); resets in about "
+                                     f"{q[2] / 3600:.0f}h. Enable billing or use another model.", quota_exhausted=True)
     if isinstance(code, int):
         keyish = "API key" in msg or "API_KEY" in msg
         if code == 401 or (code in (400, 403) and keyish):
@@ -112,7 +136,7 @@ class GeminiAdapter(Adapter):
         try:
             resp = client.models.generate_content(model=self.model_id, contents=contents, config=config)
         except Exception as exc:  # SDK errors, timeouts, dropped connections
-            raise map_error(exc) from None
+            raise map_error(exc, self.model_id) from None
         u = resp.usage_metadata
         reply_tokens = int(getattr(u, "candidates_token_count", 0) or 0)
         thought_tokens = int(getattr(u, "thoughts_token_count", 0) or 0)

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from evaluate import RENDERER_VERSION
 from evaluate.config import load_env, load_items, load_models
+from evaluate.baselines import DEFAULT_WRONG_IMAGE_N
 from evaluate.prompts import IMPLEMENTED
 from evaluate.runner import ReplayMiss, run_eval
 from evaluate.util import scrub
@@ -33,6 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-dir", type=Path, default=Path("cache"))
     p.add_argument("--eval-id", default="eval")
     p.add_argument("--renderer-version", default=RENDERER_VERSION)
+    p.add_argument("--wrong-image-n", type=int, default=DEFAULT_WRONG_IMAGE_N, help="size of the stratified wrong_image subset")
     p.add_argument("--limit", type=int, default=None, help="only the first N items (by item_id)")
     return p
 
@@ -50,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     items = load_items(args.run_dir, args.limit)
     try:
         summary = run_eval(args.run_dir, items, [models[r] for r in refs], conditions, args.mode, args.max_calls,
-                           args.max_cost_usd, args.cache_dir, args.allow_missing, args.eval_id, args.renderer_version)
+                           args.max_cost_usd, args.cache_dir, args.allow_missing, args.eval_id, args.renderer_version, wrong_image_n=args.wrong_image_n)
     except ReplayMiss as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 3

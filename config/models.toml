@@ -14,19 +14,22 @@ thinking = "off"
 price_in_per_m = 0.10       # estimate, user-entered
 price_out_per_m = 0.50      # estimate, user-entered
 
-# Google Gemini (INT-1). Model ID taken from Google's model list on 2026-11-28 (https://aistudio.google.com/docs/models);
-# whether it is on the free tier is UNKNOWN: check it in AI Studio and change model_id here if it is not.
-# rpm is a cautious guess because Google's page did not give free-tier numbers for this model: UNKNOWN. Raise it to the
-# value AI Studio shows for your key. Free tier means price 0 (user-entered estimate, not read from Google).
+# Google Gemini (INT-1). Model ID taken from Google's model list on 2026-11-28 (https://aistudio.google.com/docs/models).
+# Paid billing is on. Prices are the CONSERVATIVE launch-doc rates, USD per 1M tokens, checked 2026-11-28:
+#   https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6 (1.50 in / 7.50 out)
+# Google's pricing page shows an introductory 0.75 / 3.75 through 2026-12-31 (https://ai.google.dev/gemini-api/docs/pricing);
+# we use the higher pair so --max-cost-usd errs on the safe side. ASSUMPTION: thinking tokens are billed as output tokens
+# (the adapter adds them to out_tokens, so est_cost_usd counts them at the output rate).
+# rpm and max_concurrency are config values: the paid tier allows more than the free one; lower them if a per-minute 429 appears.
 # thinking "off" means Gemini's lowest level (MINIMAL): these models cannot switch thinking fully off.
 ["gemini/gemini-3.6-flash"]
 adapter = "gemini"
 model_id = "gemini-3.6-flash"
 api_key_env = "GEMINI_API_KEY"
-max_concurrency = 1
-rpm = 5
+max_concurrency = 4
+rpm = 60
 max_output_tokens = 256
 temperature = 0
 thinking = "off"
-price_in_per_m = 0.0        # estimate, user-entered (free tier)
-price_out_per_m = 0.0       # estimate, user-entered (free tier)
+price_in_per_m = 1.50       # USD per 1M input tokens, see comment above
+price_out_per_m = 7.50      # USD per 1M output tokens (thinking tokens included), see comment above

@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from evaluate.scoring import wilson  # noqa: E402
-from report.compute import is_fake  # noqa: E402
+from report.compute import is_baseline, is_fake  # noqa: E402
 
 PALETTE = ["#1f5fa8", "#d1700b", "#2f8f5b", "#7a4aa5"]
 
@@ -28,7 +28,7 @@ def _save(fig, path: Path) -> str:
 
 
 def accuracy_chart(ov: dict, out: Path) -> str | None:
-    rows = [r for r in ov["frows"]]
+    rows = [r for r in ov["frows"] if not is_baseline(r["model"])]
     if not rows:
         return None
     models = sorted({r["model"] for r in rows})

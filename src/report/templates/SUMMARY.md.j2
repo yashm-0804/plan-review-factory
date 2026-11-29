@@ -13,6 +13,14 @@ Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.proven
 > Warning: {{ w|md }}
 
 {% endfor %}
+{% if ov.baselines %}
+## Baselines
+
+| Baseline | n | Accuracy |
+|---|---:|---:|
+{% for b in ov.baselines %}| {{ b.label|md }} | {{ b.n }} | {{ b.acc|pct }} |
+{% endfor %}
+{% endif %}
 ## Overview
 
 Intervals are 95% Wilson intervals. Chance is the score from guessing.
@@ -20,13 +28,13 @@ Intervals are 95% Wilson intervals. Chance is the score from guessing.
 | Model | Condition | Family | n | Accuracy | 95% interval |
 |---|---|---|---:|---:|---|
 {% for r in ov.frows %}
-| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.family }} | {{ r.n }} | **{{ r.acc|pct }}** | {{ r.lo|pct }} to {{ r.hi|pct }} |
+| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.family }} | {{ r.n }} | **{{ r.acc|pct }}** | {{ r.lo|pct }} to {{ r.hi|pct }} |
 {% endfor %}
 
 | Type | Model | Condition | n | Accuracy | Chance |
 |---|---|---|---:|---:|---:|
 {% for r in ov.qrows %}
-| {{ r.qtype }} | {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.n }} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) | {{ r.chance|pct }} |
+| {{ r.qtype }} | {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.n }} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) | {{ r.chance|pct }} |
 {% endfor %}
 
 {% if charts.accuracy %}
@@ -74,7 +82,7 @@ Selection rule for featured pairs: {{ ps.featured.rule }}.
 | Model | Condition | Pairs | Both halves right | Open half | Locked half |
 |---|---|---:|---:|---:|---:|
 {% for r in ps.rows %}
-| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% endif %} | {{ r.condition|cond }} | {{ r.pair.n }} | **{{ r.pair.acc|pct }}** | {{ r.open.acc|pct }} | {{ r.locked.acc|pct }} |
+| {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.pair.n }} | **{{ r.pair.acc|pct }}** | {{ r.open.acc|pct }} | {{ r.locked.acc|pct }} |
 {% endfor %}
 
 {% if charts.pairs %}

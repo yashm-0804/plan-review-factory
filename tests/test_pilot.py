@@ -107,13 +107,13 @@ def test_wilson_table_matches_scoring_and_proceed_rule():
     assert proceed_rule(accuracy_table(hi, by_id), lock_ok)["verdict"] == "FAIL"  # 100% is above 80%
 
 
-def test_lock_guess_uses_item_field_when_present_else_says_unavailable():
+def test_lock_guess_uses_dials_field_when_present_else_says_unavailable():
     items = [i for i in pool() if i["qtype"] == "f2_trapped"][:4]
     assert lock_guess_accuracy(items)["available"] is False
     for n, i in enumerate(items):
-        i["lock_guess_letter"] = "A" if n < 3 else "B"
+        i["dials"] = {**i.get("dials", {}), "lock_guess_letter": "A" if n < 3 else "B"}
     got = lock_guess_accuracy(items)
-    assert got["available"] and got["n"] == 4 and got["correct"] == sum(i["answer_letter"] == i["lock_guess_letter"] for i in items)
+    assert got["available"] and got["n"] == 4 and got["correct"] == sum(i["answer_letter"] == i["dials"]["lock_guess_letter"] for i in items)
 
 
 def make_run_dir(root: Path) -> Path:
