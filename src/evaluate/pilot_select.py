@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 from collections import defaultdict
 
+from evaluate.pairing import SIDES, side
+
 
 def _rank(key: str, salt: str) -> str:
     return hashlib.sha256(f"{salt}|{key}".encode()).hexdigest()
@@ -23,8 +25,8 @@ def _units(items: list[dict], salt: str) -> list[list[dict]]:
             by_pair[it["pair_id"]].append(it)
     pairs, used = [], set()
     for pid, members in by_pair.items():
-        if {m.get("pair_role") for m in members} >= {"open", "locked"}:
-            chosen = [next(m for m in members if m["pair_role"] == r) for r in ("open", "locked")]
+        if {side(m) for m in members} >= set(SIDES):
+            chosen = [next(m for m in members if side(m) == s) for s in SIDES]
             pairs.append((pid, chosen))
             used.update(m["item_id"] for m in chosen)
     singles = [[it] for it in items if it["item_id"] not in used]

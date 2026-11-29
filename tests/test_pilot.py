@@ -208,3 +208,28 @@ def test_stopped_stage_stops_the_pilot_and_printed_line_matches(tmp_path, capsys
     assert len(rep["stops"]) == 1 and "think_off" in rep["stops"][0] and "not started" in rep["stops"][0]
     assert always_403.calls <= 10  # the second stage never ran
     assert not (run / "results" / "pilot" / "think_on").exists()
+
+
+def test_f5_pass_fail_pairs_are_analysed_and_kept_together():
+    """F5 pairs use pass/fail roles. They must count in the pair analysis, stay whole in selection, and show in the report pairs."""
+    from evaluate.pairing import pair_halves
+    from evaluate.pilot_select import select_family
+    items = []
+    for n, kind in enumerate(["fs1_swing", "sprinkler_30_45"] * 3):
+        pid = f"PAIR-P{n:03d}-{kind}"
+        for role, ans in (("pass", "B"), ("fail", "A")):
+            it = item(f"P{n:03d}-{role}-F5", "F5", "f5_fs1_exits" if kind == "fs1_swing" else "f5_fs2_rooms", f"P{n:03d}-{role}", pid, role, ans)
+            it["dials"]["pair_type"] = kind
+            items.append(it)
+    by_id = {i["item_id"]: i for i in items}
+    assert len(pair_halves(items)) == 6
+    rows = [{"item_id": i["item_id"], "condition": "image_think_off", "correct": i["pair_role"] == "pass"} for i in items]
+    pa = pair_analysis(rows, by_id)
+    assert set(pa) == {"fs1_swing", "sprinkler_30_45"}
+    for v in pa.values():
+        assert v["image_think_off"]["pairs"] == 3 and v["image_think_off"]["drop_pp"] == 100.0
+    picked = select_family(items, 4)
+    roles = {}
+    for i in picked:
+        roles.setdefault(i["pair_id"], set()).add(i["pair_role"])
+    assert picked and all(r == {"pass", "fail"} for r in roles.values())

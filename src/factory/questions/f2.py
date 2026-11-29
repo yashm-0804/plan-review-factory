@@ -39,9 +39,25 @@ def _central_rank(ans: list[str] | str, opts: list[list[str] | str]) -> int:
     return 1 + sum(t < tot[0] for t in tot[1:])
 
 
-def _size_rank(ans: list[str] | str, opts: list[list[str] | str]) -> int:
-    """1 + how many of the options that are sets are strictly longer than the answer (0 if the answer is ALL CLEAR)."""
-    return 0 if ans == ALL_CLEAR else 1 + sum(o != ALL_CLEAR and len(o) > len(ans) for o in opts)
+SIZE_SLOTS = ("longest", "middle", "shortest")
+
+
+def _size_slot(ans: list[str] | str, opts: list[list[str] | str]) -> str | None:
+    """Where the answer's size sits among the options that are sets: "longest" (none longer), "shortest" (none shorter),
+    "middle", or None when the answer is ALL CLEAR or no other option is a set. Measured against the options actually
+    shown, so "shortest" means what the shortest-set shortcut sees (it was "3rd longest" before, which is not the
+    shortest when all three wrong options are sets, and left the answer almost never shortest; core review, seed 8)."""
+    if ans == ALL_CLEAR:
+        return None
+    sizes = [len(o) for o in opts if o != ALL_CLEAR]
+    if not sizes:
+        return None
+    longer, shorter = any(s > len(ans) for s in sizes), any(s < len(ans) for s in sizes)
+    if not longer and shorter:
+        return "longest"
+    if longer and not shorter:
+        return "shortest"
+    return "middle" if longer and shorter else None
 
 
 def trapped_options(scene: Scene, ans: list[str] | str, rng: random.Random,
@@ -75,16 +91,36 @@ def trapped_options(scene: Scene, ans: list[str] | str, rng: random.Random,
     rng.shuffle(uniq)
     uniq = uniq[:16]
     n = int(scene.plan.plan_id[1:5])  # targets cycle with the plan number, so every rank is used equally often
-    want_c, want_s = n % 4 + 1, n // 4 % 3 + 1
-    best: tuple[int, list[list[str] | str]] | None = None
-    for combo in itertools.combinations(uniq, max(0, 3 - len(must))):
-        opts = [*must, *combo]
-        score = 2 * (_central_rank(ans, opts) == want_c) + (_size_rank(ans, opts) == want_s)
-        if best is None or score > best[0]:
-            best = (score, opts)
-            if score == 3:
-                break
-    return (best[1] if best else must)[:3]
+    combos = [[*must, *c] for c in itertools.combinations(uniq, max(0, 3 - len(must)))]
+    if not combos:
+        return must[:3]
+    ranks = [(_central_rank(ans, o), _size_slot(ans, o)) for o in combos]
+    want_c, want_s = n % 4 + 1, _size_target(n, {s for _, s in ranks})
+    # Both targets if some combination meets both; otherwise alternate by plan number which target gives way, so neither
+    # shortcut (most central, shortest or longest set) collects all the compromises.
+    if (want_c, want_s) in ranks:
+        target = (want_c, want_s)
+    elif n // 12 % 2:
+        target = min((r for r in ranks if r[1] == want_s), key=lambda r: abs(r[0] - want_c), default=None)
+    else:
+        target = next((r for r in ranks if r[0] == want_c), None)
+    i = ranks.index(target) if target in ranks else 0
+    return combos[i][:3]
+
+
+def _size_target(n: int, feasible: set[str | None]) -> str | None:
+    """The size slot to aim for. A wrong lock guess is usually a subset of the answer (two-hop traps), so it must be shown and
+    makes "shortest" impossible for many items. "Shortest" is therefore taken more often where it is possible, and "middle"
+    rather than "longest" where it isn't, so that over a run the answer is the shortest and the longest set about equally
+    often (both shortcuts near chance; the shortest-set shortcut was 5-8% against 25% chance before, seeds 7 and 8)."""
+    if "shortest" in feasible:
+        order = ("shortest", "middle", "shortest", "longest")
+    else:
+        order = ("middle", "longest", "middle")
+    for slot in (order[n // 4 % len(order)], *SIZE_SLOTS):
+        if slot in feasible:
+            return slot
+    return None
 
 
 def f2_trapped(scene: Scene, rng: random.Random, contrast: list[str] | str | None = None, force: bool = False) -> list[Candidate]:

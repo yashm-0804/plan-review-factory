@@ -151,15 +151,16 @@ def test_shortcut_gate_catches_a_longest_set_leak():
 
 def test_pairs_have_both_roles_and_variant_plan(run):
     d, _, items = run
-    pairs: dict[str, dict[str, dict]] = {}
-    for i in items:
-        if i["pair_id"]:
-            pairs.setdefault(i["pair_id"], {})[i["pair_role"]] = i
-    for roles in pairs.values():
-        assert set(roles) == {"open", "locked"}
-        assert roles["open"]["plan_id"] == roles["locked"]["plan_id"] + "-v1"
-        assert roles["open"]["answer_value"] != roles["locked"]["answer_value"]
-        assert (d / "plans" / roles["open"]["plan_id"] / "plan.png").exists()
+    from evaluate.pairing import pair_halves
+    pairs = pair_halves(items)
+    assert pairs and set(pairs) == {i["pair_id"] for i in items if i["pair_id"]}  # every pair has both halves
+    for h in pairs.values():
+        o, lk = h["open"], h["locked"]
+        assert {o["pair_role"], lk["pair_role"]} in ({"open", "locked"}, {"pass", "fail"})
+        assert o["plan_id"] + "-v1" == lk["plan_id"] or lk["plan_id"] + "-v1" == o["plan_id"]  # one half is the other's variant plan
+        assert o["answer_value"] != lk["answer_value"]
+        for half in (o, lk):
+            assert (d / "plans" / half["plan_id"] / "plan.png").exists()
 
 
 def test_f2_items_link_to_f1_probes(run):

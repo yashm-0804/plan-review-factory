@@ -7,8 +7,7 @@ What it writes: nothing; it returns plain dictionaries.
 
 from __future__ import annotations
 
-from collections import defaultdict
-
+from evaluate.pairing import pair_halves
 from report.compute import _acc, is_baseline, is_fake
 
 SELECTION_RULE = "largest measured open-to-locked drop, from logged results"
@@ -16,11 +15,7 @@ FEATURED = 4
 
 
 def _pair_items(items: dict) -> dict[str, dict[str, dict]]:
-    pairs: dict[str, dict[str, dict]] = defaultdict(dict)
-    for it in items.values():
-        if it.get("pair_id") and it.get("pair_role") in ("open", "locked"):
-            pairs[it["pair_id"]][it["pair_role"]] = it
-    return {p: v for p, v in sorted(pairs.items()) if set(v) == {"open", "locked"}}
+    return pair_halves(items.values())
 
 
 def pair_stats(data) -> dict:

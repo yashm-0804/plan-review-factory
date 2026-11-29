@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from evaluate.lockguess import guess_letter
+from evaluate.pairing import pair_halves, side
 from evaluate.scoring import wilson
 
 MIN_DROP_PP = 15.0
@@ -20,7 +21,7 @@ PRE_REGISTERED = ("d4_two_hop", "sprinkler_30_45", "fs1_swing")
 
 
 def pair_version(item: dict) -> str | None:
-    if item.get("pair_role") not in ("open", "locked"):
+    if side(item) is None:
         return None
     declared = (item.get("dials") or {}).get("pair_type")
     return declared if declared in PRE_REGISTERED else "d4_two_hop"
@@ -42,15 +43,10 @@ def accuracy_table(rows: list[dict], items: dict[str, dict]) -> list[dict]:
 def pair_analysis(rows: list[dict], items: dict[str, dict]) -> dict:
     """Per pair version and image condition: accuracy open, accuracy locked, drop in points, and the list of flipped pairs."""
     ans = {(r["item_id"], r["condition"]): r["correct"] for r in rows}
-    pairs = defaultdict(dict)
-    for it in items.values():
-        if it.get("pair_id") and it.get("pair_role") in ("open", "locked"):
-            pairs[it["pair_id"]][it["pair_role"]] = it
+    pairs = pair_halves(items.values())
     out = {}
     for cond in IMAGE_CONDITIONS:
-        for pid, roles in sorted(pairs.items()):
-            if set(roles) != {"open", "locked"}:
-                continue
+        for pid, roles in pairs.items():
             o, l = ans.get((roles["open"]["item_id"], cond)), ans.get((roles["locked"]["item_id"], cond))
             if o is None or l is None:
                 continue
