@@ -40,6 +40,7 @@ pair_prob = 0.4             # share of eligible plans that also get a -v1 minima
 f1_connects_per_plan = 2
 f1_swing_per_plan = 1
 wayout_candidates_per_plan = 8
+way_out_per_plan = 2        # most way-out questions kept per plan, so they do not crowd out the other types
 wayout_margin = 0.15        # the second-best door's route must be at least 15% longer
 letter_tolerance = 0.10     # an answer letter's share may differ this much from 1 / option count (groups of 12 or more items)
 fs1_pair_prob = 1.0         # share of eligible lock-free plans that also get an FS1 swing-flip twin

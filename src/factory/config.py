@@ -51,6 +51,7 @@ class QuestionDials(BaseModel):
     f1_connects_per_plan: int = Field(2, ge=0)
     f1_swing_per_plan: int = Field(1, ge=0)
     wayout_candidates_per_plan: int = Field(8, ge=0)
+    way_out_per_plan: int = Field(2, ge=1)  # most f2_way_out questions kept per plan (after the gates), so they do not crowd out the other types
     wayout_margin: float = Field(0.15, ge=0)  # the second-best door's route must be this much longer
     letter_tolerance: float = 0.10  # an answer letter's share may differ this much from 1 / option count (groups of 12 or more)
     fs1_pair_prob: float = Field(0.5, ge=0, le=1)  # share of eligible lock-free plans that get an FS1 swing-flip twin

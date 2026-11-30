@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from demo import pages
-from demo.reportdata import QTYPE_ORDER, build_report
+from demo.reportdata import QTYPE_LABEL, QTYPE_ORDER, build_report
 from demo.select import select_demo_items
 from demo.testrun import ModelState, run_model, write_results
 from evaluate.config import ModelConfig, load_env, load_items, load_models
@@ -139,8 +139,7 @@ class DemoApp:
             for it in items:
                 by_plan.setdefault(it["plan_id"], []).append(it)
             if run_id:
-                gen["plans"] = [{"plan_id": p, "image": f"/files/{run_id}/{its[0]['image']}", "questions": [q["question"] for q in its[:3]]}
-                                for p, its in sorted(by_plan.items())]
+                gen["plans"] = [plan_card(run_id, p, its) for p, its in sorted(by_plan.items())]
                 gen["n_items"], gen["n_test"] = len(items), len(self.test_items)
                 gen["missing_types"] = [q for q in QTYPE_ORDER if q not in {i["qtype"] for i in items}]
             testing = self.testing
@@ -169,6 +168,19 @@ class DemoApp:
             with m.lock:
                 models.append({"ref": m.ref, "label": m.label, "state": m.state, "message": m.message, "rows": dict(m.rows)})
         return pages.report_fragment(build_report(self.test_items, models))
+
+
+def plan_card(run_id: str, plan_id: str, items: list[dict]) -> dict:
+    """One plan's card: `questions` has one question of each type the plan has (first by item ID within the type), in the fixed type order;
+    `all_questions` has every question. Each entry is {"type", "label", "text"}."""
+    def entry(it: dict) -> dict:
+        return {"type": it["qtype"], "label": QTYPE_LABEL.get(it["qtype"], it["qtype"]), "text": it["question"]}
+
+    ordered = sorted(items, key=lambda i: i["item_id"])
+    present = {i["qtype"] for i in ordered}
+    firsts = [next(i for i in ordered if i["qtype"] == q) for q in [*QTYPE_ORDER, *sorted(present - set(QTYPE_ORDER))] if q in present]
+    return {"plan_id": plan_id, "image": f"/files/{run_id}/{ordered[0]['image']}", "questions": [entry(i) for i in firsts],
+            "all_questions": [entry(i) for i in ordered]}
 
 
 def make_handler(app: DemoApp):

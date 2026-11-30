@@ -7,6 +7,7 @@ What it writes: nothing; it returns accuracy per question type and heuristic, an
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from typing import Any
@@ -110,4 +111,42 @@ def shortcut_report(items: list[dict[str, Any]], margin: float) -> dict[str, Any
         chance = sum(1 / len(i["options"]) for i in grp) / len(grp)
         acc = {h: round(accuracy(grp, h), 4) for h in HEURISTICS}
         out[qt] = {"n": len(grp), "chance": round(chance, 4), "accuracy": acc, "pass": all(abs(a - chance) <= margin for a in acc.values())}
+    return {"by_qtype": out, "pass": all(v["pass"] for v in out.values())}
+
+
+PHRASING_MIN_P = 0.001  # eight question types are tested per run, so a fair run fails this about 1 time in 125
+
+
+def _chi2_p(x: float, df: int) -> float:
+    """Upper-tail probability of a chi-square value (Wilson-Hilferty normal approximation; no scipy needed)."""
+    if df <= 0:
+        return 1.0
+    z = ((x / df) ** (1 / 3) - (1 - 2 / (9 * df))) / math.sqrt(2 / (9 * df))
+    return 0.5 * math.erfc(z / math.sqrt(2))
+
+
+def phrasing_report(items: list[dict[str, Any]], min_p: float = PHRASING_MIN_P) -> dict[str, Any]:
+    """Does the phrasing id predict the answer letter? Per question type, a chi-square test of independence between the phrasing and the
+    answer letter, run separately for each option count and summed. `pass` if p is at least `min_p` for every type. (A "guess the letter
+    from the phrasing" accuracy is too noisy at about 50 items per type: a fair run beat chance by 16 points on one type.) Needs only the
+    options, never the image. Items without a phrasing dial are skipped."""
+    out: dict[str, Any] = {}
+    for qt in sorted({i["qtype"] for i in items}):
+        grp = [i for i in items if i["qtype"] == qt and i["dials"].get("phrasing")]
+        if not grp:
+            continue
+        chi2, df = 0.0, 0
+        for k in sorted({len(i["options"]) for i in grp}):
+            part = [i for i in grp if len(i["options"]) == k]
+            rows = Counter(i["dials"]["phrasing"] for i in part)
+            cols = Counter(i["answer_letter"] for i in part)
+            cells = Counter((i["dials"]["phrasing"], i["answer_letter"]) for i in part)
+            if len(rows) < 2 or len(cols) < 2:
+                continue
+            n = len(part)
+            chi2 += sum((cells[(r, c)] - rows[r] * cols[c] / n) ** 2 / (rows[r] * cols[c] / n) for r in rows for c in cols)
+            df += (len(rows) - 1) * (len(cols) - 1)
+        p = _chi2_p(chi2, df)
+        out[qt] = {"n": len(grp), "phrasings": len({i["dials"]["phrasing"] for i in grp}), "chi2": round(chi2, 2), "df": df,
+                   "p": round(p, 4), "pass": p >= min_p}
     return {"by_qtype": out, "pass": all(v["pass"] for v in out.values())}

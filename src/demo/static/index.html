@@ -7,7 +7,7 @@ button{font-size:16px;padding:8px 16px;margin:4px 8px 4px 0;cursor:pointer}
 button:disabled{cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:8px 0}
 .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.plan{border:1px solid #bbb;padding:8px;font-size:13px}.plan img{width:100%;border:1px solid #ddd}
+.qtype{display:inline-block;font-size:11px;background:#eef;border:1px solid #cce;border-radius:3px;padding:0 4px;margin-right:2px;color:#335;white-space:nowrap}.more{font-size:12px;margin-top:4px;cursor:pointer}.plan{border:1px solid #bbb;padding:8px;font-size:13px}.plan img{width:100%;border:1px solid #ddd}
 .cards{display:flex;flex-wrap:wrap;gap:16px}
 .card{border:2px solid #999;padding:12px;width:300px;cursor:pointer}.card.sel{border-color:#06c}
 .card.failed{border-color:#c00}.card img{width:120px;border:1px solid #ccc}
@@ -70,7 +70,17 @@ function render() {
     (g.plans || []).forEach(function (p) {
       var d = el('div', 'plan'); var img = el('img'); img.src = p.image; img.alt = 'plan ' + p.plan_id; d.appendChild(img);
       d.appendChild(el('p', '', p.plan_id)); var ul = el('ul');
-      p.questions.forEach(function (q) { ul.appendChild(el('li', '', q)); }); d.appendChild(ul); plans.appendChild(d);
+      var fill = function (list) {
+        ul.textContent = '';
+        list.forEach(function (q) { var li = el('li'); li.appendChild(el('span', 'qtype', q.label)); li.appendChild(document.createTextNode(' ' + q.text)); ul.appendChild(li); });
+      };
+      fill(p.questions); d.appendChild(ul);
+      if (p.all_questions.length > p.questions.length) {
+        var open = false, btn = el('button', 'more', 'show all ' + p.all_questions.length + ' questions');
+        btn.onclick = function () { open = !open; fill(open ? p.all_questions : p.questions); btn.textContent = open ? 'show fewer' : 'show all ' + p.all_questions.length + ' questions'; };
+        d.appendChild(btn);
+      }
+      plans.appendChild(d);
     });
   }
   var cards = document.getElementById('cards'); cards.textContent = '';
