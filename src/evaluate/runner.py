@@ -99,7 +99,7 @@ def warn(summary: Summary, msg: str) -> None:
 
 def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int, attempts: int, from_cache: bool) -> dict:
     valid = "".join(o["letter"] for o in job.item["options"])
-    letter, status = parse_reply(text, raw_status, valid)
+    letter, status = parse_reply(text, raw_status, valid, job.item["options"])
     value = next((o["value"] for o in job.item["options"] if o["letter"] == letter), None)
     cfg = job.cfg
     return {

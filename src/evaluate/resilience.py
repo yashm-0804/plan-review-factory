@@ -31,7 +31,7 @@ COOLDOWN_CAP = 600.0
 SHORT_PAUSE_BASE = 2.0  # first two busy replies in a streak: 2 s, then 4 s (with jitter), before the long cool-down starts
 DEFAULT_MAX_BUSY_WAIT_MIN = 90.0
 WAIT_CHUNK_S = 15.0
-PROVIDER_NAMES = {"gemini": "Google", "groq": "Groq", "ollama": "Ollama"}
+PROVIDER_NAMES = {"gemini": "Google", "groq": "Groq", "ollama": "Ollama", "cloudflare": "Cloudflare"}
 
 
 class BudgetExceeded(Exception):

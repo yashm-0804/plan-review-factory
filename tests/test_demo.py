@@ -256,7 +256,8 @@ def fresh_app(generated_root, tmp_path, adapters=None):
     root = tmp_path / "repo"
     shutil.copytree(generated_root, root)
     models = root / "config" / "models.toml"  # no waiting between fake calls in tests
-    models.write_text(re.sub(r"(?m)^rpm = \d+", "rpm = 60000", models.read_text(encoding="utf-8")), encoding="utf-8")
+    text = re.sub(r"(?m)^rpm = \d+", "rpm = 60000", models.read_text(encoding="utf-8"))
+    models.write_text(re.sub(r"(?m)^tpm_out = \d+", "tpm_out = 100000000", text), encoding="utf-8")
     app = DemoApp(repo_root=root, adapter_factory=(lambda ref: adapters.get(ref)) if adapters is not None else None, sync=True)
     (root / "cache").mkdir(exist_ok=True)
     # load the already generated run into the app, as a finished generate would
@@ -283,7 +284,7 @@ def call(base, path, body=None, headers=None):
 
 
 def all_ok_adapters():
-    return {"gemini/gemma-4-26b-a4b-it": ScriptedAdapter(), "gemini/gemma-4-31b-it": ScriptedAdapter(), "groq/qwen3.8-27b": ScriptedAdapter()}
+    return {ref: ScriptedAdapter() for ref, _ in DEMO_MODELS}
 
 
 def test_server_binds_localhost_only(generated_root, tmp_path):
@@ -295,8 +296,7 @@ def test_server_binds_localhost_only(generated_root, tmp_path):
 
 
 def test_full_flow_generate_test_results_report(generated_root, tmp_path, monkeypatch):
-    for k in ("GEMINI_API_KEY", "GROQ_API_KEY"):
-        monkeypatch.setenv(k, "k" * 20)
+    set_keys(monkeypatch)
     adapters = all_ok_adapters()
     app = fresh_app(generated_root, tmp_path, adapters)
     server, base = serve(app)
@@ -310,14 +310,14 @@ def test_full_flow_generate_test_results_report(generated_root, tmp_path, monkey
         assert all(m["answered"] == m["total"] == len(app.test_items) for m in st["models"])
         assert all(a.calls == len(app.test_items) for a in adapters.values())
         # per-model detail: escaped, with thumbnail link, right answer and collapsible reply
-        code, html = call(base, "/fragment/model?ref=gemini%2Fgemma-4-26b-a4b-it")
+        code, html = call(base, "/fragment/model?ref=groq%2Fqwen3.8-27b")
         html = html.decode()
         assert code == 200 and "<script>" not in html and "&lt;script&gt;" in html and "<details>" in html and "Right answer" in html and "/files/" in html
         assert call(base, "/fragment/model?ref=nope")[0] == 404
         # report
         code, rep = call(base, "/fragment/report")
         rep = rep.decode()
-        assert code == 200 and "Overall" in rep and "Minimal pairs" in rep and "Gemma 4 26B" in rep and "<script>" not in rep
+        assert code == 200 and "Overall" in rep and "Minimal pairs" in rep and "Alibaba" in rep and "Meta" in rep and "Mistral" in rep and "<script>" not in rep
         # picture served; traversal refused
         img = st["generate"]["plans"][0]["image"]
         assert call(base, img)[0] == 200
@@ -337,8 +337,14 @@ def test_full_flow_generate_test_results_report(generated_root, tmp_path, monkey
         server.shutdown()
 
 
+def set_keys(monkeypatch):
+    for k in ("GROQ_API_KEY", "CLOUDFLARE_API_TOKEN"):
+        monkeypatch.setenv(k, "k" * 20)
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a" * 32)
+
+
 def test_missing_groq_key_fails_only_that_card(generated_root, tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "k" * 20)
+    set_keys(monkeypatch)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     adapters = all_ok_adapters()
     app = fresh_app(generated_root, tmp_path, adapters)
@@ -348,14 +354,13 @@ def test_missing_groq_key_fails_only_that_card(generated_root, tmp_path, monkeyp
     assert by["groq/qwen3.8-27b"]["state"] == "failed"
     assert by["groq/qwen3.8-27b"]["message"] == "No GROQ_API_KEY yet. A teammate needs a free Groq account; put the key in .env"
     assert adapters["groq/qwen3.8-27b"].calls == 0
-    assert by["gemini/gemma-4-26b-a4b-it"]["state"] == "done" and by["gemini/gemma-4-31b-it"]["state"] == "done"
+    assert by["ollama/llama3.2-vision:11b"]["state"] == "done" and by["cloudflare/mistral-small-3.1"]["state"] == "done"
     assert st["all_finished"]  # failed counts as finished, so View report appears
     assert "No GROQ_API_KEY yet" in app.report_html()
 
 
 def test_replay_only_makes_no_calls_and_replays_the_cache(generated_root, tmp_path, monkeypatch):
-    for k in ("GEMINI_API_KEY", "GROQ_API_KEY"):
-        monkeypatch.setenv(k, "k" * 20)
+    set_keys(monkeypatch)
     adapters = all_ok_adapters()
     app = fresh_app(generated_root, tmp_path, adapters)
     # nothing cached yet: replay-only fails every card without calling anything, and without needing keys
@@ -365,7 +370,7 @@ def test_replay_only_makes_no_calls_and_replays_the_cache(generated_root, tmp_pa
     assert [m["state"] for m in app.status()["models"]] == ["failed"] * 3
     assert "replay only" in app.status()["models"][0]["message"].lower()
     # record once, then replay-only gives every answer from the cache
-    monkeypatch.setenv("GROQ_API_KEY", "k" * 20)
+    set_keys(monkeypatch)
     app.start_test(False)
     calls = {k: a.calls for k, a in adapters.items()}
     monkeypatch.delenv("GROQ_API_KEY")

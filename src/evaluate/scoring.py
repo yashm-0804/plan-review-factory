@@ -33,12 +33,16 @@ def score(rows: list[dict], items: dict[str, dict], complete: bool, missing_n: i
     for (fam, qtype, model, cond), rs in sorted(groups.items()):
         n, k = len(rs), sum(1 for r in rs if r["correct"])
         lo, hi = wilson(k, n)
-        out.append({
+        row = {
             "family": fam, "qtype": qtype, "model": model, "condition": cond,
             "n": n, "correct": k, "acc": k / n, "wilson_lo": lo, "wilson_hi": hi,
             "unparseable_n": sum(1 for r in rs if r["parse_status"] == "unparseable"),
             "refusal_n": sum(1 for r in rs if r["parse_status"] == "refusal"),
             "fallback_n": sum(1 for r in rs if r["parse_status"] == "fallback"),
-        })
+        }
+        value_n = sum(1 for r in rs if r["parse_status"] == "value")  # replies that named the option's value, not its letter
+        if value_n:  # only written when it happens, so earlier scores.json files stay identical
+            row["value_n"] = value_n
+        out.append(row)
     return {"schema_version": 1, "complete": complete, "missing_n": missing_n, "rows": out,
             "baselines": chance_and_majority(list(items.values()))}

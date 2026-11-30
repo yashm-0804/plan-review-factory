@@ -25,8 +25,9 @@ from evaluate.config import ModelConfig, load_env, load_items, load_models
 HOST, PORT = "127.0.0.1", 8765
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = Path(__file__).resolve().parent / "static" / "index.html"
-DEMO_MODELS = (("gemini/gemma-4-26b-a4b-it", "Gemma 4 26B"), ("gemini/gemma-4-31b-it", "Gemma 4 31B"),
-               ("groq/qwen3.8-27b", "Qwen 3.8 27B (Groq)"))
+# Three vendors (decision 2026-11-30): Alibaba on Groq, Meta on this computer, Mistral on Cloudflare. Gemma stays out of the cards.
+DEMO_MODELS = (("groq/qwen3.8-27b", "Qwen 3.8 27B (Alibaba, on Groq)"), ("ollama/llama3.2-vision:11b", "Llama 3.2 Vision 11B (Meta, local)"),
+               ("cloudflare/mistral-small-3.1", "Mistral Small 3.1 24B (Mistral, on Cloudflare)"))
 MIN_PLANS, MAX_PLANS, DEFAULT_PLANS, DEFAULT_SEED = 4, 24, 16, 7  # 16, not 8: below about 16 plans the factory's balance gates drop F1 connects and locked questions
 MAX_BODY = 4096
 

@@ -104,8 +104,67 @@ model_id = "qwen/qwen3.8-27b"
 api_key_env = "GROQ_API_KEY"
 max_concurrency = 1
 rpm = 1     # 900 reserved output tokens against a 1000-per-minute plan: one question a minute
+tpm_out = 1000              # output tokens a minute the plan allows; pacing reserves max_output_tokens per request against it
 max_output_tokens = 900     # the free plan allows 1000 output tokens per minute and counts the full reservation (tested 2026-11-30); reasoning is off
 temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # free tier
 price_out_per_m = 0.0       # free tier
+
+# ---- The demo page's three vendors (decision 2026-11-30): Qwen 3.8 (Alibaba, on Groq, above), Llama 3.2 Vision (Meta, local)
+# and Mistral Small 3.1 (Mistral, on Cloudflare). Gemma 4 26B (Google, above) stays for the full evaluation, not on a demo card.
+
+# Llama 3.2 Vision 11B (Meta), running locally in Ollama: free, no key, no daily limit, but slow. Download 7.8 GB
+# (https://ollama.com/library/llama3.2-vision, checked 2026-11-30); about 8 to 10 GB of memory while it runs, so run it
+# alone (one call at a time) on a 16 GB Mac. Digest: not known yet, the download was still running on 2026-11-30; fill it in
+# from `ollama list` (the ID column) once `ollama pull llama3.2-vision:11b` has finished. English is the only language it supports.
+# Picture handling (Hugging Face Mllama docs, checked 2026-11-30): the model cuts a picture into at most 4 tiles of fixed size
+# (grids 1x1, 1x2, 1x3, 1x4, 2x1, 2x2, 3x1, 4x1; about 560 px a tile in Meta's processor setting, which I could not re-check).
+# So a 1344x896 plan is shrunk to fit a canvas of about 1120 px (a 2x2 grid) before the model sees it: fine door labels may lose
+# detail. We still send the plan as it is; this is the model's own limit and is the reason it may score lower.
+["ollama/llama3.2-vision:11b"]
+adapter = "ollama"
+model_id = "llama3.2-vision:11b"
+base_url_env = "OLLAMA_HOST"
+max_concurrency = 1
+max_output_tokens = 512     # it answers in a line or two; 512 leaves room for a short explanation before ANSWER:
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # runs locally
+price_out_per_m = 0.0       # runs locally
+
+# Mistral Small 3.1 24B (Mistral) on Cloudflare Workers AI, free plan. Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in .env
+# (a free Cloudflare account, token with Workers AI permission). Checked 2026-11-30:
+#   limits: https://developers.cloudflare.com/workers-ai/platform/limits/ says 300 requests a minute for text generation models
+#     that do not need the paid plan; this model does not need it. 300 is far above our need, so rpm is kept low on purpose.
+#   free allocation: https://developers.cloudflare.com/workers-ai/platform/pricing/ gives 10,000 neurons a day, resets 00:00 UTC.
+#     Measured by the project lead on a 1344x896 plan: about 53 neurons a question, so about 188 questions a day.
+#   when the day's neurons run out: error 3036 (HTTP 429), https://developers.cloudflare.com/workers-ai/platform/errors/ ;
+#     the adapter treats it as a stop for the whole run. Error 3040 (out of capacity) and 503 count as "busy".
+#   model price (only for reference, nothing is charged on the free plan): 31,876 neurons per M input tokens, 50,488 per M output.
+# The reply is the model's answer line only (one test reply was 7 tokens), so 400 output tokens is a generous limit; reasoning is off.
+["cloudflare/mistral-small-3.1"]
+adapter = "cloudflare"
+model_id = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+api_key_env = "CLOUDFLARE_API_TOKEN"   # the account id (CLOUDFLARE_ACCOUNT_ID) is read by the adapter and checked by the demo page too
+max_concurrency = 2
+rpm = 30
+max_output_tokens = 400
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # free plan
+price_out_per_m = 0.0       # free plan
+
+# Backup if Mistral Small misbehaves: Llama 4 Scout 17B (Meta, also on Cloudflare, same keys). Not measured by us. By the
+# project's rough arithmetic in research/notes/free-vision-models-2026-11-30.md it costs more neurons a question than Mistral
+# (about 140 questions a day against about 188). Same settings as above; uncomment to use it.
+# ["cloudflare/llama-4-scout"]
+# adapter = "cloudflare"
+# model_id = "@cf/meta/llama-4-scout-17b-16e-instruct"
+# max_concurrency = 2
+# rpm = 30
+# max_output_tokens = 400
+# temperature = 0
+# thinking = "off"
+# price_in_per_m = 0.0
+# price_out_per_m = 0.0
