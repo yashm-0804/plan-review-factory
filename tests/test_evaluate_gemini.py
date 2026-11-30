@@ -272,3 +272,21 @@ def test_gemma_media_resolution_from_config_and_cache_keys_unchanged():
     assert models["gemini/gemma-4-26b-a4b-it"].params["media_resolution"] == "HIGH"
     assert "media_resolution" not in models["gemini/gemini-3.6-flash"].params
     assert models["gemini/gemma-4-26b-a4b-it"].price_in_per_m == 0 and models["ollama/gemma4:e4b"].price_out_per_m == 0
+
+
+def test_a_stalled_call_becomes_a_retryable_error():
+    """2026-11-29: a reply stalled mid-read for 25 minutes past the SDK timeout. The adapter must give up and let the retry loop work."""
+    import threading
+    from evaluate.adapters.base import AdapterError, is_retryable
+    release = threading.Event()
+
+    class Stalled(FakeClient):
+        def generate_content(self, model, contents, config):
+            release.wait(5)
+            return self.response
+
+    with pytest.raises(AdapterError) as e:
+        GeminiAdapter("m", Stalled(), deadline_s=0.2).answer(req())
+    release.set()
+    assert is_retryable(e.value) and "no reply within" in str(e.value)
+    assert GeminiAdapter("m", FakeClient(), deadline_s=5).answer(req()).text  # a normal call still works

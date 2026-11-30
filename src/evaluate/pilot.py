@@ -70,6 +70,12 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None, all_it
         if s.stop_reason or s.failed or s.skipped:
             complete = False
             why = scrub(s.stop_reason or (s.failed[0][1] if s.failed else "some requests were not answered"))
+            if not s.stop_reason and not s.skipped and all("Gave up after" in str(msg) for _, msg in s.failed):
+                # only temporary failures that ran out of retries (a busy free tier): the next stage can still work
+                stops.append(f"stage {label}: {len(s.failed)} requests still failed after every retry ({why}); the next stage "
+                             "still ran. Run the same command again to ask only the missing ones (the rest come from the cache)")
+                read_stage(args, label, rows)
+                continue
             stops.append(f"stage {label} stopped: {why} (failed={len(s.failed)}, skipped={s.skipped}); later stages were not started")
             read_stage(args, label, rows)
             break

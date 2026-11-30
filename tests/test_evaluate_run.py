@@ -132,11 +132,11 @@ def test_no_retry_on_client_errors(status):
     assert ad.calls == 1 and str(status) in str(e.value)
 
 
-def test_gives_up_after_six_attempts():
+def test_gives_up_after_eight_attempts():
     ad = FakeAdapter("fake-1", script=[500] * 10)
-    with pytest.raises(FatalCallError, match="6 attempts"):
+    with pytest.raises(FatalCallError, match="8 attempts"):
         call_with_retry(ad, options_request(), Budget(10, 1.0), 0, 0, sleep=lambda s: None)
-    assert ad.calls == 6
+    assert ad.calls == 8
 
 
 def test_retries_count_against_budget():

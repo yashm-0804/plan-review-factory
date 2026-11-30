@@ -14,9 +14,11 @@ import time
 from evaluate.adapters.base import Adapter, AdapterError, Reply, Request, is_retryable
 from evaluate.util import scrub
 
-MAX_ATTEMPTS = 6
+# 8 attempts with waits of 2, 4, 8 ... up to 120 s (about 4 minutes in all): the free Gemma API answered 503 "high demand"
+# for minutes at a time on 2026-11-29, and 6 attempts capped at 60 s gave up on 11 of 188 questions.
+MAX_ATTEMPTS = 8
 BACKOFF_BASE = 2.0
-BACKOFF_CAP = 60.0
+BACKOFF_CAP = 120.0
 IMAGE_TOKENS_GUESS = 1600
 
 

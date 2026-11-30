@@ -144,14 +144,16 @@ In plain words: we want anyone to be able to trust that the files they see are t
 - The key is read only from `GEMINI_API_KEY` in your `.env` file. It is never saved in the cache, logs or error messages; if Google's reply happens to contain it, it is blanked out.
 - Images are never silently shrunk. Google does not publish the exact pixel size it uses inside, so the adapter asks for the highest picture-detail setting and refuses any image bigger than 1344 pixels on its long edge.
 - Gemini's newer models cannot turn thinking fully off. "Thinking off" in our reports means its lowest setting, called MINIMAL. We say so in the report.
-- Temporary problems (too many requests, server hiccups) are retried with waiting; a wrong key is not retried and prints "GEMINI_API_KEY missing or invalid: put it in .env".
+- Temporary problems (too many requests, server hiccups, "high demand") are retried up to 8 times, waiting 2, 4, 8 … up to 120 seconds between tries (about 4 minutes in all); a wrong key is not retried and prints "GEMINI_API_KEY missing or invalid: put it in .env".
+- Every call has a hard 5-minute limit. On 2026-11-29 the free API twice left a reply hanging for 12 and 25 minutes, past the SDK's own timeout; now such a call counts as a temporary problem and is retried.
+- If a few questions still fail after every retry, the pilot notes them and still runs the next stage; it stops early only for the call limit, a daily quota or a wrong key. Run the same command again to ask only the missing questions.
 - The run stops by itself at 450 calls (change with `--max-calls`) so a mistake cannot burn the free allowance. The pilot needs about 280 answers, and the free Gemma API takes about 1.4 to 1.5 attempts per answer (retries count against the limit), so a full pilot uses about 350 to 420 calls.
 
 **How to run it once the key exists.**
 1. Put `GEMINI_API_KEY=your-key` in `code/plan-review-factory/.env` (copy `.env.example`; never share or commit it).
 2. Generate a run of questions with `prf` (you need `out/<run_id>/tasks.jsonl`).
 3. Run: `uv run python -m evaluate.pilot --run-dir out/<run_id> --model gemini/gemini-3.6-flash --mode record --max-calls 450`
-4. Read `out/<run_id>/results/pilot/pilot.md`. It ends with PASS, FAIL or INCOMPLETE. INCOMPLETE means the lock-guess check is not available yet; the human results come from the team separately.
+4. Read `out/<run_id>/results/pilot/pilot.md`. It ends with PASS, FAIL or INCOMPLETE. INCOMPLETE means some answers are missing (run it again) or the lock-guess check is not available yet; the human results come from the team separately.
 5. Running it again costs nothing: answers are saved, and `--mode replay` re-reads them with no key at all.
 The free tier has a daily allowance that may be smaller than the 350 to 420 calls a pilot needs. If the run stops early, wait a day and run the same command again: it continues from the saved answers.
 

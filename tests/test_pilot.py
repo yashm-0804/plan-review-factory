@@ -344,3 +344,31 @@ def test_lock_guess_report_shows_both_numbers_against_the_limit():
     md = render_md({"model": "m", "n_items": 1, "calls": 0, "complete": True, "accuracy": [], "lock_guess": lg, "pairs": {},
                     "beat4": {"chosen": None, "reason": "r"}, "proceed": {"verdict": "FAIL", "rule": "r", "best_image_acc": 0.5}})
     assert "OVER the limit" in md and "Without the open pair halves" in md
+
+
+def test_temporary_failures_do_not_stop_the_next_stage(tmp_path, monkeypatch):
+    """A busy free tier: one question keeps getting 503 until its retries run out. The thinking-on stage must still run."""
+    import evaluate.runner
+    from evaluate.adapters.base import AdapterError
+    from evaluate.adapters.fake import FakeAdapter
+    from evaluate.config import load_models
+    from evaluate.pilot import build_parser, run_pilot
+    from evaluate.resilience import call_with_retry
+
+    monkeypatch.setattr(evaluate.runner, "call_with_retry", lambda *a, **k: call_with_retry(*a, **k, sleep=lambda s: None))
+    run, cache = make_run_dir(tmp_path), tmp_path / "cache"
+    args = build_parser().parse_args(["--run-dir", str(run), "--cache-dir", str(cache), "--model", "fake/fake-1", "--mode", "record"])
+    items = select_pilot([json.loads(x) for x in (run / "tasks.jsonl").read_text().splitlines()])
+    unlucky = items[0]["question"]
+
+    class Busy(FakeAdapter):
+        def answer(self, request):
+            if request.params.get("thinking") == "off" and request.image_png_bytes is not None and unlucky in request.user_text:
+                raise AdapterError(503, "high demand")
+            return super().answer(request)
+
+    rep = run_pilot(args, items, load_models()["fake/fake-1"], adapters={"fake/fake-1": Busy("fake-1")})
+    assert not rep["complete"] and rep["proceed"]["verdict"] == "INCOMPLETE"
+    assert len(rep["stops"]) == 1 and "next stage still ran" in rep["stops"][0]
+    on = [r for r in rep["accuracy"] if r["condition"] == "image_think_on" and r["family"] == "ALL"]
+    assert on and on[0]["n"] == len(items)

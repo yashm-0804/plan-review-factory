@@ -11,6 +11,7 @@ import io
 import os
 import re
 import sys
+import threading
 
 from PIL import Image
 
@@ -20,6 +21,9 @@ from evaluate.util import scrub
 KEY_ENV = "GEMINI_API_KEY"
 KEY_HELP = "GEMINI_API_KEY missing or invalid: put it in .env"
 TIMEOUT_MS = 120_000
+# A hard limit on the whole call. The SDK timeout above did not end a reply that stalled mid-read: on 2026-11-29 two
+# connections sat with no data for 12 and 25 minutes. Past this limit the call becomes a retryable error.
+DEADLINE_S = 300.0
 # Google does not publish the pixel size it uses inside a media_resolution level (checked 2026-11-28),
 # so no-resize cannot be proven. We (1) ask for the highest per-image level and (2) refuse any image whose
 # long edge is above what the project designed for. Raise via the max_edge_px request param (REP-5 dial).
@@ -88,12 +92,38 @@ def map_error(exc: Exception, model: str = "") -> AdapterError:
     return AdapterError(None, f"Gemini connection problem ({type(exc).__name__}): {msg[:200]}")
 
 
+class DeadlinePassed(Exception):
+    pass
+
+
+def within_deadline(fn, seconds: float):
+    """fn() in a background thread; DeadlinePassed if it has not returned after `seconds`.
+    A stalled thread can't be stopped from outside, so it is left to finish or die with the process (it is a daemon)."""
+    box: dict = {}
+
+    def run():
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # handed back to the caller below
+            box["error"] = exc
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(seconds)
+    if t.is_alive():
+        raise DeadlinePassed()
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
 class GeminiAdapter(Adapter):
     name = "gemini"
 
-    def __init__(self, model_id: str, client=None):
+    def __init__(self, model_id: str, client=None, deadline_s: float = DEADLINE_S):
         super().__init__(model_id)
         self._client = client
+        self.deadline_s = deadline_s
         self._checked_tokens = False
 
     def client(self):
@@ -142,7 +172,10 @@ class GeminiAdapter(Adapter):
         contents, config = self.build(request)
         client = self.client()
         try:
-            resp = client.models.generate_content(model=self.model_id, contents=contents, config=config)
+            resp = within_deadline(lambda: client.models.generate_content(model=self.model_id, contents=contents, config=config),
+                                   self.deadline_s)
+        except DeadlinePassed:
+            raise AdapterError(None, f"Gemini gave no reply within {self.deadline_s:.0f}s (the connection stalled); retrying") from None
         except Exception as exc:  # SDK errors, timeouts, dropped connections
             raise map_error(exc, self.model_id) from None
         u = resp.usage_metadata
