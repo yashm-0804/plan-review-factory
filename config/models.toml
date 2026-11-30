@@ -91,7 +91,8 @@ price_out_per_m = 0.0       # runs locally
 #   models page: https://console.groq.com/docs/models lists qwen/qwen3.8-27b under PREVIEW models (evaluation only).
 #   rate limits: https://console.groq.com/docs/rate-limits shows 30 requests/min, 1K requests/day, 8K tokens/min, 200K tokens/day
 #     for this model on the base plan (exact figures for our key are on the console's limits page). One picture costs about
-#     2,300 tokens, so 8K tokens/min allows about 2 questions a minute: rpm = 2, one call at a time. 24 demo questions take ~12 min.
+#     2,300 tokens. Measured on our key 2026-11-30: 1,000 OUTPUT tokens per minute, counting each request's full max_tokens,
+#     so replies are capped at 900 and paced at rpm = 1, one call at a time. 24 demo questions take about 24 minutes.
 #   reasoning: https://console.groq.com/docs/reasoning, reasoning_effort "none" switches reasoning off (thinking = "off").
 # The key's own model list (checked by the project lead 2026-11-30) shows qwen/qwen3.8-27b as the only model with image input
 #   (text+image, 16384 max completion tokens, 131072 context). It runs on the user's free Groq plan (no payment method).

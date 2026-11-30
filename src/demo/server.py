@@ -235,7 +235,7 @@ def make_handler(app: DemoApp):
             if path == "/api/generate":
                 try:
                     count, seed = int(body.get("count", DEFAULT_PLANS)), int(body.get("seed", DEFAULT_SEED))
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):  # OverflowError: JSON allows Infinity
                     return self._json(400, {"error": "count and seed must be whole numbers"})
                 code, obj = app.start_generate(count, seed)
             elif path == "/api/test":
