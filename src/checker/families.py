@@ -4,7 +4,7 @@ What it writes: (answer_value, status, notes) tuples; "unsure" whenever a label 
 import os
 import re
 
-from . import fs2, regions, rules, swing
+from . import fs2, regions, rules, scale, swing
 
 
 def _num(label):
@@ -170,6 +170,10 @@ def fs2_rooms(a):
     limit = a._limit
     if limit is None:
         return None, "unsure", "no FS2 limit read from the rule box", {}
+    if not hasattr(a, "_bar_label"):  # the number under the scale bar's right end, which a reader uses for the scale
+        a._bar_label = scale.read_end_label(a.rgb, getattr(a, "bar_x1", 0))
+    if a._bar_label is not None and a._bar_label != scale.BAR_METRES:
+        return None, "unsure", f"the scale bar is labelled {a._bar_label} m but drawn as the {scale.BAR_METRES:.0f} m bar", {}
     method = os.environ.get("CHECKER_FS2_METHOD", "A").upper()
     dist = (fs2.distances_b if method == "B" else fs2.distances_a)(a)
     if isinstance(dist, str):

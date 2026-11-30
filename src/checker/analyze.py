@@ -17,7 +17,7 @@ _cache = {}
 class Analysis:
     def __init__(self, path):
         self.rgb = ink.load(path)
-        self.ppm, _, _ = scale.read_scale(self.rgb)
+        self.ppm, _, self.bar_x1 = scale.read_scale(self.rgb)
         walls, bars, _ = ink.wall_mask(self.rgb)
         self.geo = regions.build(walls, bars, self.ppm or 24.0) if self.ppm else None
         self.labels = ocr.read_plan(self.rgb) if self.geo else []
