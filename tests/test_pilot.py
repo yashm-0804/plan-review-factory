@@ -349,7 +349,8 @@ def test_lock_guess_report_shows_both_numbers_against_the_limit():
 
 
 def test_temporary_failures_do_not_stop_the_next_stage(tmp_path, monkeypatch):
-    """A busy free tier: one question keeps getting 503 until its retries run out. The thinking-on stage must still run."""
+    """A flaky free tier: one question keeps getting a real server error (500) until its retries run out. The thinking-on stage must still run.
+    (A 503 "high demand" is a busy reply now and is covered in test_evaluate_busy.py.)"""
     import evaluate.runner
     from evaluate.adapters.base import AdapterError
     from evaluate.adapters.fake import FakeAdapter
@@ -366,7 +367,7 @@ def test_temporary_failures_do_not_stop_the_next_stage(tmp_path, monkeypatch):
     class Busy(FakeAdapter):
         def answer(self, request):
             if request.params.get("thinking") == "off" and request.image_png_bytes is not None and unlucky in request.user_text:
-                raise AdapterError(503, "high demand")
+                raise AdapterError(500, "internal error")
             return super().answer(request)
 
     rep = run_pilot(args, items, load_models()["fake/fake-1"], adapters={"fake/fake-1": Busy("fake-1")})

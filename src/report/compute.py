@@ -88,13 +88,22 @@ def overview(data) -> dict:
         "baselines": base, "models": models, "any_fake": any(is_fake(m) for m in models), "all_fake": bool(models) and all(is_fake(m) for m in models),
         "provenance": provenance(rows), "n_responses": len(rows), "qrows": qrows, "frows": frows, "headline": head,
         "chance_q": chance_q, "warnings": _score_warnings(data, qrows), "examples": _examples(rows, items),
-        "date": _date(data.summary), "meta": _meta(data.summary),
+        "date": _date(data.summary), "meta": _meta(data.summary), "busy": _busy(data.summary),
     }
 
 
 def _date(summary: dict) -> str:
     m = summary.get("run_meta") or {}
     return m.get("started_utc") or summary.get("created") or summary.get("date") or "not recorded"
+
+
+def _busy(summary: dict) -> dict | None:
+    """Totals of the "provider was busy" counts (kept in run_summary.json outside run_meta, so they are covered by prf verify), or None if never busy."""
+    per = {k: v for k, v in (summary.get("busy") or {}).items() if isinstance(v, dict) and v.get("busy_replies")}
+    if not per:
+        return None
+    return {"busy_replies": sum(v["busy_replies"] for v in per.values()), "busy_min": round(sum(v.get("busy_wait_s", 0) for v in per.values()) / 60),
+            "cooldowns": sum(v.get("cooldowns", 0) for v in per.values()), "models": sorted(per)}
 
 
 def _meta(summary: dict) -> dict | None:

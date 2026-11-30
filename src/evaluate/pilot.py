@@ -18,6 +18,7 @@ from evaluate import RENDERER_VERSION
 from evaluate.config import load_env, load_items, load_models
 from evaluate.pilot_report import (accuracy_table, lock_guess_accuracy, pair_analysis, pick_beat4, proceed_rule, render_md)
 from evaluate.pilot_select import select_pilot
+from evaluate.resilience import DEFAULT_MAX_BUSY_WAIT_MIN
 from evaluate.runner import ReplayMiss, run_eval
 from evaluate.util import scrub, write_json
 
@@ -32,7 +33,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--run-dir", required=True, type=Path)
     p.add_argument("--model", required=True, help="one model reference from config/models.toml, e.g. gemini/gemini-3.6-flash")
     p.add_argument("--mode", choices=["record", "replay"], default="replay", help="record: call on a cache miss and save; replay: cache only")
-    p.add_argument("--max-calls", type=int, default=450, help="most model requests the whole pilot may make (retries count; the free Gemma API needs about 1.4 to 1.5 attempts per answer, about 280 answers, so about 410)")
+    p.add_argument("--max-calls", type=int, default=450, help="most model requests the whole pilot may make (retries of real errors count, \"busy\" replies do not; about 280 answers, so about 300 to 350)")
+    p.add_argument("--max-busy-wait-min", type=float, default=DEFAULT_MAX_BUSY_WAIT_MIN,
+                   help="most minutes the whole pilot may spend waiting on \"busy\" replies; then it stops and a rerun continues from the cache")
     p.add_argument("--max-cost-usd", type=float, default=float(os.environ.get("PRF_MAX_COST_USD", "5")))
     p.add_argument("--n-per-family", type=int, default=30)
     p.add_argument("--n-f5-pairs", type=int, default=8, help="whole pass/fail pairs taken from each F5 type (sprinkler_30_45, fs1_swing)")
@@ -57,6 +60,7 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None, all_it
     """Runs both stages under one shared call and cost allowance. Returns the pilot report dictionary.
     all_items: every kept item of the run (the lock guess is measured on these, not on the pair-heavy sample); defaults to items."""
     calls, cost, stops, rows, complete = 0, 0.0, [], [], True
+    busy = {"busy_replies": 0, "busy_wait_s": 0.0, "cooldowns": 0}
     for label, thinking, conds in STAGES:
         c = dataclasses.replace(cfg, thinking=thinking, max_output_tokens=max(cfg.max_output_tokens, THINKING_ON_MAX_TOKENS) if thinking == "on" else cfg.max_output_tokens)
         left = args.max_calls - calls
@@ -65,8 +69,12 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None, all_it
             complete = False
             break
         s = run_eval(args.run_dir, items, [c], conds, args.mode, left, max(0.0, args.max_cost_usd - cost), args.cache_dir,
-                     allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters, lockguess=False)
+                     allow_missing=False, eval_id=f"{args.eval_id}/{label}", renderer_version=args.renderer_version, adapters=adapters, lockguess=False,
+                     max_busy_wait_min=max(0.0, getattr(args, "max_busy_wait_min", DEFAULT_MAX_BUSY_WAIT_MIN) - busy["busy_wait_s"] / 60))
         calls, cost = calls + s.calls, cost + s.est_cost_usd
+        for b in s.busy.values():
+            for k in busy:
+                busy[k] = round(busy[k] + b[k], 1)
         if s.stop_reason or s.failed or s.skipped:
             complete = False
             why = scrub(s.stop_reason or (s.failed[0][1] if s.failed else "some requests were not answered"))
@@ -84,7 +92,7 @@ def run_pilot(args, items: list[dict], cfg, adapters: dict | None = None, all_it
     table = accuracy_table(rows, by_id)
     lock, pairs = lock_guess_accuracy(all_items if all_items is not None else items), pair_analysis(rows, by_id)
     return {"schema_version": 1, "model": args.model, "mode": args.mode, "n_items": len(items), "calls": calls, "est_cost_usd": cost,
-            "complete": complete, "stops": stops, "accuracy": table, "lock_guess": lock, "pairs": pairs, "beat4": pick_beat4(pairs),
+            "complete": complete, "stops": stops, "busy": busy, "accuracy": table, "lock_guess": lock, "pairs": pairs, "beat4": pick_beat4(pairs),
             "proceed": proceed_rule(table, lock, complete), "item_ids": sorted(by_id)}
 
 

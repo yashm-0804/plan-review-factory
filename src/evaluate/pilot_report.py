@@ -147,6 +147,9 @@ def render_md(rep: dict) -> str:
          "## Accuracy (95% Wilson interval)", "", "| Family | Question type | Condition | n | Accuracy | Interval |", "|---|---|---|---|---|---|"]
     for t in rep["accuracy"]:
         L.append(f"| {t['family']} | {t['qtype']} | {t['condition']} | {t['n']} | {t['acc']:.0%} | {t['wilson_lo']:.0%} to {t['wilson_hi']:.0%} |")
+    b = rep.get("busy")
+    if b and b.get("busy_replies"):
+        L[3:3] = [f"Provider was busy: {b['busy_replies']} busy replies (not counted as calls), {b['busy_wait_s'] / 60:.0f} min waited, {b['cooldowns']} cool-downs.", ""]
     lg = rep["lock_guess"]
     L += ["", "## Lock guess (offline, f2_trapped)", "",
           (f"Over all kept f2_trapped items: {lg['acc']:.0%} ({lg['correct']}/{lg['n']}), against the {LOCK_MAX:.0%} pilot limit: "

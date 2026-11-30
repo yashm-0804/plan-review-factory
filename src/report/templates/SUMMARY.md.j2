@@ -4,6 +4,8 @@ Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.proven
 
 {% if ov.meta %}The run date, times, model settings and the code commit are in run_details.html (not covered by prf verify, because they change on every run).
 {% endif %}
+{% if ov.busy %}Provider was busy: {{ ov.busy.busy_replies }} "busy" replies (not counted as calls), about {{ ov.busy.busy_min }} min spent waiting, {{ ov.busy.cooldowns }} cool-down pause(s).
+{% endif %}
 
 {% if ov.all_fake %}
 > **FAKE MODEL, NOT FINDINGS.** Every reply came from a stand-in model. The tables only show that the pipeline works.

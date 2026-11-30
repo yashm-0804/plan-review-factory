@@ -16,6 +16,7 @@ from evaluate import RENDERER_VERSION
 from evaluate.config import load_env, load_items, load_models
 from evaluate.baselines import DEFAULT_WRONG_IMAGE_N
 from evaluate.prompts import IMPLEMENTED
+from evaluate.resilience import DEFAULT_MAX_BUSY_WAIT_MIN
 from evaluate.runner import ReplayMiss, run_eval
 from evaluate.util import scrub
 
@@ -27,7 +28,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--mode", choices=["record", "replay", "live"], default="replay",
                    help="record: call on a cache miss and save; replay: cache only; live: call, no cache read or write")
     p.add_argument("--conditions", default="image,no_image,options_only", help=f"comma-separated, from: {', '.join(IMPLEMENTED)}")
-    p.add_argument("--max-calls", type=int, default=50, help="most model requests this run may make (retries count)")
+    p.add_argument("--max-calls", type=int, default=50, help="most model requests this run may make (retries of real errors count; \"busy\" replies do not)")
+    p.add_argument("--max-busy-wait-min", type=float, default=DEFAULT_MAX_BUSY_WAIT_MIN,
+                   help="most minutes (per model) the run may spend waiting on \"busy\" replies before it stops; run it again later to continue from the cache")
     p.add_argument("--max-cost-usd", type=float, default=float(os.environ.get("PRF_MAX_COST_USD", "5")), help="estimated spend limit in dollars")
     p.add_argument("--allow-missing", action="store_true", help="replay only: count cache misses instead of failing")
     p.add_argument("--models-config", type=Path, default=None)
@@ -52,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     items = load_items(args.run_dir, args.limit)
     try:
         summary = run_eval(args.run_dir, items, [models[r] for r in refs], conditions, args.mode, args.max_calls,
-                           args.max_cost_usd, args.cache_dir, args.allow_missing, args.eval_id, args.renderer_version, wrong_image_n=args.wrong_image_n)
+                           args.max_cost_usd, args.cache_dir, args.allow_missing, args.eval_id, args.renderer_version, wrong_image_n=args.wrong_image_n,
+                           max_busy_wait_min=args.max_busy_wait_min)
     except ReplayMiss as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 3
@@ -63,6 +67,10 @@ def main(argv: list[str] | None = None) -> int:
         raise
     print(f"Done: {summary.calls} calls, {summary.cache_hits} from cache, est. cost ${summary.est_cost_usd:.4f}; "
           f"results in {args.run_dir / 'results' / args.eval_id}")
+    for ref, b in summary.busy.items():
+        if b["busy_replies"]:
+            print(f"Provider was busy for {ref}: {b['busy_replies']} busy replies (not counted as calls), {b['busy_wait_s'] / 60:.0f} min waited, "
+                  f"{b['cooldowns']} cool-downs.", file=sys.stderr)
     if summary.stop_reason:
         print(f"STOPPED EARLY: {scrub(summary.stop_reason)}", file=sys.stderr)
     for f in summary.failed[:5]:  # (cache_key, message)
