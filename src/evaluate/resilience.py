@@ -174,7 +174,7 @@ class BusyGate:
             if self.should_stop():
                 raise StopRequested()
             with self.lock:
-                if self.busy_wait_s >= self.max_wait_s:
+                if self.busy_wait_s > 0 and self.busy_wait_s >= self.max_wait_s:  # never 'too busy' before any busy reply (review CR-2)
                     raise self._too_long()
                 left = self.until - self.clock()
             if left <= 0:
@@ -221,7 +221,7 @@ class BusyGate:
 def call_with_retry(adapter: Adapter, request: Request, budget: Budget, price_in: float, price_out: float,
                     limiter: RateLimiter | Pacer | None = None, sleep=time.sleep, rng=random.random,
                     gate: BusyGate | None = None) -> tuple[Reply, int, float]:
-    """Returns (reply, tries, actual_cost). Every real try counts against the budget and against MAX_ATTEMPTS.
+    """Returns (reply, attempts, actual_cost); attempts counts real tries, never busy replies. Every real try counts against the budget and against MAX_ATTEMPTS.
     With a gate, "busy" replies (see is_busy) are different: they are handed back to the budget, do not count toward MAX_ATTEMPTS,
     and make the whole model wait; the gate's busy-time cap ends the wait (BusyTooLong). Without a gate every retryable error counts."""
     est = estimate_cost(request, price_in, price_out)
@@ -261,5 +261,5 @@ def call_with_retry(adapter: Adapter, request: Request, budget: Budget, price_in
         budget.settle(reserved, actual)
         if gate:
             gate.on_success()
-        return reply, tries, actual
+        return reply, fails + 1, actual  # real tries only: busy replies are not attempts (review CR-1)
     raise FatalCallError(f"Gave up after {MAX_ATTEMPTS} attempts: {last}")

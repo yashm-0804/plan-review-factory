@@ -87,7 +87,7 @@ def test_busy_replies_are_not_calls_and_start_a_cooldown():
     clock, lines = Clock(), []
     gate, budget = make_gate(clock, lines=lines), Budget(2, 1.0)
     reply, tries, _ = call_with_retry(Scripted([busy()] * 4), req(), budget, 0, 0, gate=gate)
-    assert reply.text and tries == 5
+    assert reply.text and tries == 1  # busy replies are not attempts (review CR-1)
     assert budget.calls == 1  # only the answered call counts toward --max-calls
     assert gate.busy_replies == 4 and gate.cooldowns == 2
     assert clock.sleeps[:2] == [2.0, 4.0]  # two short pauses first
@@ -315,3 +315,26 @@ def test_tpm_out_is_optional_and_read_from_the_config(tmp_path):
     p = tmp_path / "m.toml"
     p.write_text('["x/y"]\nadapter = "fake"\nmodel_id = "y"\nrpm = 5\ntpm_out = 1000\nmax_output_tokens = 900\n')
     assert load_models(p)["x/y"].tpm_out == 1000
+
+
+def test_review_fixes_attempts_exclude_busy_and_zero_cap_needs_a_busy_reply():
+    """Review 2026-11-30: CR-1 stored attempts included busy replies; CR-2 a cap of 0 said 'too busy' before any request."""
+    from evaluate.adapters.base import AdapterError, Reply, Request
+    from evaluate.resilience import Budget, BusyGate, call_with_retry
+    BusyGate("m", "p", max_wait_s=0).wait_turn()  # no busy reply yet: must not raise
+
+    class TwoBusyThenOk:
+        name, model_id = "fake", "m"
+        def __init__(self):
+            self.n = 0
+        def answer(self, request):
+            self.n += 1
+            if self.n <= 2:
+                raise AdapterError(503, "high demand")
+            return Reply("ANSWER: A", {"in_tokens": 1, "out_tokens": 1})
+
+    t = [0.0]
+    gate = BusyGate("m", "p", max_wait_s=3600, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s))
+    budget = Budget(10, 1.0)
+    _, attempts, _ = call_with_retry(TwoBusyThenOk(), Request("sys", "q", None, {}), budget, 0, 0, gate=gate, sleep=lambda s: t.__setitem__(0, t[0] + s), rng=lambda: 0.0)
+    assert attempts == 1 and budget.calls == 1
