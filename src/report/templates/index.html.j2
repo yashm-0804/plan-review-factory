@@ -37,7 +37,7 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 </style>
 </head>
 <body>
-<nav><a href="#overview">Overview</a><a href="#validation">Validation</a><a href="#pairs">Minimal pairs</a><a href="#human">Human check</a></nav>
+<nav><a href="#overview">Overview</a><a href="#validation">Validation</a><a href="#pairs">Minimal pairs</a><a href="#attribution">Local to global</a><a href="#difficulty">Difficulty</a><a href="#human">Human check</a></nav>
 <main>
 <h1>Plan Review Factory: results</h1>
 <p class="sub">Run results id <code>{{ eval_id }}</code> · {{ n_items }} questions · report format v{{ version }} · no network needed to read this page</p>
@@ -54,7 +54,15 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 {% if ov.provenance == "replayed" %}replayed from saved replies (nothing was asked again).
 {% elif ov.provenance == "live" %}asked live during this run.
 {% else %}a mix of saved replies and live calls.{% endif %}
-Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is the score from guessing.</div>
+{% if not ov.meta %}Run date: {{ ov.date }}. {% endif %}Intervals are 95% Wilson intervals. The dashed line is the score from guessing.</div>
+{% if ov.meta %}<!-- RUNMETA-START -->
+<h3>How this was run</h3>
+<p>Run date: <strong>{{ ov.date }}</strong> (UTC).</p>
+<table><tr><th>Model</th><th>Adapter and SDK</th><th>Settings</th></tr>
+{% for m in ov.meta.models %}<tr><td>{{ m.ref }}<br><span class="muted">model id {{ m.model_id }}</span></td><td>{{ m.adapter }} {{ m.adapter_version }}<br><span class="muted">{{ m.sdk }} {{ m.sdk_version }}</span></td><td>temperature {{ m.temperature }}, thinking {{ m.thinking }}, max output {{ m.max_output_tokens }} tokens, media resolution {{ m.media_resolution }}{% if m.deadline_s is defined %}, call deadline {{ m.deadline_s|int }} s{% endif %}</td></tr>
+{% endfor %}</table>
+<p class="muted">Started {{ ov.meta.started_utc }}, ended {{ ov.meta.ended_utc }} (UTC) · mode {{ ov.meta.mode }} · prompt version {{ ov.meta.prompt_version }}, renderer version {{ ov.meta.renderer_version }} · retries: up to {{ ov.meta.retry.max_attempts }} attempts, waiting {{ ov.meta.retry.backoff_base_s|int }} s doubling up to {{ ov.meta.retry.backoff_cap_s|int }} s · code commit {{ ov.meta.commit_short }}. In a replay these are the times of the replay, not of the first recording.</p>
+<!-- RUNMETA-END -->{% else %}<p class="muted">Run details (times, model settings, commit) were not recorded for this run.</p>{% endif %}
 {% for w in ov.warnings %}<div class="warn">{{ w }}</div>{% endfor %}
 
 <div class="cards">
@@ -101,6 +109,9 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 <p class="muted">"Partial" means agreement is below 98%, or the checker did not run on or fully cover every item. "Not run" means the checker has not produced a result for that group; it is never counted as agreement. Partial families are reported as partial, not hidden.</p>
 {% if charts.agreement %}<img class="chart" src="assets/{{ charts.agreement }}" alt="Chart: checker agreement per family against the 98% target">{% endif %}
 
+{% if val.wayout_n and not val.wayout_checked_n %}<div class="warn"><strong>Which-way-out questions are not pixel-checked.</strong> {{ val.wayout_n }} kept "which door is the way out" (f2_way_out) questions are checked only by the scene computation and the 15% second-best-route margin, not by the independent pixel checker. Every other question type is covered as shown above.</div>
+{% elif val.wayout_n %}<div class="note">Which-way-out questions: the pixel checker ran on {{ val.wayout_checked_n }} of {{ val.wayout_n }} kept questions (see the f2_way_out row above).</div>{% endif %}
+
 <h3>Checker resolution test (downscaled copy)</h3>
 {% if val.ds_run_n == 0 %}<div class="note">Not run. The downscaled re-run has not been done for any of the {{ val.n_kept }} kept items.</div>
 {% else %}<p>The checker was run again on a smaller copy of each plan: checked <strong>{{ val.ds_run_n }} / {{ val.n_kept }}</strong> kept items. <strong>{{ val.fragile_n }}</strong> of the {{ val.ds_run_n }} checked ({% for f, c in val.fragile_by_family.items() %}{{ f }}: {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}) did not survive and are marked fragile.{% if val.ds_run_n < val.n_kept %} The other {{ val.n_kept - val.ds_run_n }} were not run.{% endif %} This tests the checker's resolution. It does not prove what a model can see.</p>{% endif %}
@@ -133,8 +144,40 @@ Run date: {{ ov.date }}. Intervals are 95% Wilson intervals. The dashed line is 
 {% else %}<p class="muted">No pairs to feature.</p>{% endfor %}
 </div>
 
+<h2 id="attribution">From reading doors to finding the way (local to global)</h2>
+<p class="sub">Does a wrong route answer start with a misread door? Each route question (F2) is linked to the door questions (F1) about the doors its answer depends on. "Doors read right" means the model answered <em>all</em> of its linked door questions correctly, in the same condition. {{ att.n_linked }} of {{ att.n_linked + att.n_unlinked }} route questions have at least one linked door question; the rest are left out of this table.</p>
+{% if att.rows %}
+{% if att.any_small %}<div class="warn">Some groups have fewer than {{ att.min_n }} items (marked "small"). Read those as hints, not findings: the interval is wide, and a few items change the number a lot.</div>{% endif %}
+<table><tr><th>Model</th><th>Condition</th><th>Route question</th><th class="num">All linked items</th><th class="num">Route right, given doors read right</th><th class="num">Route right, given a door missed</th><th class="num">Difference</th><th></th></tr>
+{% for r in att.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td>{{ r.qtype }}</td>
+<td class="num">{{ r.all.acc|pct }} <span class="muted">(n={{ r.all.n }})</span></td>
+<td class="num">{% if r.given_right.n %}<strong>{{ r.given_right.acc|pct }}</strong> <span class="muted">({{ r.given_right.lo|pct }} to {{ r.given_right.hi|pct }}, n={{ r.given_right.n }})</span>{% else %}no items{% endif %}</td>
+<td class="num">{% if r.given_wrong.n %}<strong>{{ r.given_wrong.acc|pct }}</strong> <span class="muted">({{ r.given_wrong.lo|pct }} to {{ r.given_wrong.hi|pct }}, n={{ r.given_wrong.n }})</span>{% else %}no items{% endif %}</td>
+<td class="num">{{ r.gap|pp if r.gap is not none else "n/a" }}</td><td>{% if r.small %}<span class="badge partial">small n</span>{% endif %}</td></tr>
+{% endfor %}</table>
+<p class="muted">If the model gets the route right far more often when it read the doors right, door-reading errors explain part of the route errors. If it gets the route wrong even when it read every door right, the failure is in putting the doors together (the global step). Items are not independent (several share one plan), so the intervals are, if anything, a little too narrow.</p>
+{% else %}<div class="note">No route question has both its own reply and replies for its linked door questions yet.</div>{% endif %}
+
+<h2 id="difficulty">Difficulty curves</h2>
+<p class="sub">Accuracy against how hard the plan was made: number of rooms, locked doors drawn, a route that needs two hops, and clean against scanned sheets. Points with fewer than {{ dif.min_n }} items are hidden ({{ dif.n_hidden }} hidden, {{ dif.n_shown }} shown).</p>
+{% if charts.difficulty %}<img class="chart" src="assets/{{ charts.difficulty }}" alt="Chart: accuracy of route questions against rooms, locked doors, two-hop and scanned or clean">{% endif %}
+{% if dif.n_shown %}<table><tr><th>Family</th><th>Dial</th><th>Bin</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+{% for r in dif.rows if not r.hidden %}<tr><td>{{ r.family }}</td><td>{{ r.dial }}</td><td>{{ r.bin }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td></tr>
+{% endfor %}</table>{% else %}<div class="note">No group has {{ dif.min_n }} or more items, so no curve is shown.</div>{% endif %}
+
 <h2 id="human">Human check</h2>
-<div class="note">Not yet run. Teammates' answers on a blind sample will appear here.</div>
+{% if human %}
+<p class="sub">{{ human.n_people }} teammate(s) answered {{ human.overall.n }} questions from a blind sheet (same pictures, same options, no answers shown). Models are scored on exactly the same questions, with the picture.</p>
+<table><tr><th>Who</th><th class="num">Questions</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+<tr><td><strong>Humans (all teammates pooled)</strong></td><td class="num">{{ human.overall.n }}</td><td class="num"><strong>{{ human.overall.acc|pct }}</strong></td><td>{{ human.overall.lo|pct }} to {{ human.overall.hi|pct }}</td></tr>
+{% for m in human.models %}<tr><td>{{ m.model }}{% if is_fake(m.model) %} <span class="badge dem">fake</span>{% endif %}</td><td class="num">{{ m.n }}</td><td class="num"><strong>{{ m.acc|pct }}</strong></td><td>{{ m.lo|pct }} to {{ m.hi|pct }}</td></tr>
+{% endfor %}</table>
+<h3>Humans by question type</h3>
+<table><tr><th>Type</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+{% for r in human.by_qtype %}<tr><td>{{ r.qtype }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.acc|pct }}</td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td></tr>
+{% endfor %}</table>
+{% if human.small %}<div class="warn">Fewer than {{ human.min_n }} answers in total: this is a rough check, not a measurement.</div>{% endif %}
+{% else %}<div class="note">Not yet run. Teammates' answers on a blind sample will appear here once <code>prf human-score</code> has been run on the filled-in sheets.</div>{% endif %}
 </main>
 </body>
 </html>

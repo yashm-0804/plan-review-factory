@@ -21,7 +21,8 @@ STAGES: dict[str, tuple[str, str]] = {
     "evaluate": ("Ask the models every question, cache the replies, score them", "AI-1, AI-2"),
     "report": ("Turn results into the HTML report; arguments go to the report package", "REP-1"),
     "run": ("Do generate, validate, faults, evaluate and report in order, then write the manifest", "all of the above"),
-    "human-sample": ("Make the blind answer sheet for the team's human check", "REP-3"),
+    "human-sample": ("Make the blind answer sheets for the team's human check (arguments go to the human package)", "REP-3"),
+    "human-score": ("Score the filled-in human answer sheets", "REP-3"),
     "verify": ("Check that the committed results match their recorded hashes", "SEC-1"),
 }
 
@@ -101,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
         from report.cli import main as report_main
 
         return report_main(raw[1:])
+    if raw[:1] in (["human-sample"], ["human-score"]):
+        from human.cli import sample_main, score_main
+
+        return (sample_main if raw[0] == "human-sample" else score_main)(raw[1:])
     if raw[:1] == ["verify"]:
         from factory.provenance import main as prov_main
 

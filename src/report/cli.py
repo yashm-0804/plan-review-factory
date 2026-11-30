@@ -20,9 +20,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run-dir", required=True, type=Path, help="run folder, e.g. out/s7-abc")
     p.add_argument("--eval-id", default=None, help="which results/<eval_id> to use (default: the last one)")
     p.add_argument("--out", type=Path, default=None, help="output folder (default: <run-dir>/report)")
+    p.add_argument("--human-dir", type=Path, default=None, help="scored human check (default: <runs folder>/human/<run_id>)")
     a = p.parse_args(argv)
     try:
-        written = build_report(a.run_dir, a.eval_id, a.out)
+        written = build_report(a.run_dir, a.eval_id, a.out, a.human_dir)
     except LoadError as e:
         print(f"report: {e}", file=sys.stderr)
         return 2

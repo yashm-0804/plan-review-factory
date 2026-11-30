@@ -88,8 +88,24 @@ def overview(data) -> dict:
         "baselines": base, "models": models, "any_fake": any(is_fake(m) for m in models), "all_fake": bool(models) and all(is_fake(m) for m in models),
         "provenance": provenance(rows), "n_responses": len(rows), "qrows": qrows, "frows": frows, "headline": head,
         "chance_q": chance_q, "warnings": _score_warnings(data, qrows), "examples": _examples(rows, items),
-        "date": data.summary.get("created") or data.summary.get("date") or "not recorded",
+        "date": _date(data.summary), "meta": _meta(data.summary),
     }
+
+
+def _date(summary: dict) -> str:
+    m = summary.get("run_meta") or {}
+    return m.get("started_utc") or summary.get("created") or summary.get("date") or "not recorded"
+
+
+def _meta(summary: dict) -> dict | None:
+    """The run details (AI-4) for the report, or None for a run made before they were recorded."""
+    m = summary.get("run_meta")
+    if not m:
+        return None
+    git = m.get("git") or {}
+    commit = git.get("commit")
+    return {**m, "commit_short": (commit[:10] + (" (uncommitted changes)" if git.get("dirty") else "")) if commit else "not available",
+            "mode": summary.get("mode", "unknown")}
 
 
 def _score_warnings(data, qrows) -> list[str]:
@@ -133,7 +149,9 @@ def validation(data) -> dict:
     ran = [it for it in kept if _ds(it) != "not_run"]
     fragile = [it for it in ran if _fragile(it)]
     fr_by_f = {f: sum(1 for it in fragile if it["family"] == f) for f in sorted({it["family"] for it in ran})}
-    return {"qrows": qrows, "fam_rows": fam_rows, "rejections": sorted(reasons.items()), "n_rejected": len(data.rejected),
+    wayout = [it for it in kept if it["qtype"] == "f2_way_out"]
+    wayout_checked = sum(1 for it in wayout if ((it.get("validation") or {}).get("checker") or {}).get("status") in ("ok", "unsure"))
+    return {"wayout_n": len(wayout), "wayout_checked_n": wayout_checked, "qrows": qrows, "fam_rows": fam_rows, "rejections": sorted(reasons.items()), "n_rejected": len(data.rejected),
             "n_kept": len(kept), "ds_run_n": len(ran), "fragile_n": len(fragile), "fragile_by_family": fr_by_f,
             "fragile_acc": _fragile_acc(data, {it["item_id"] for it in fragile}, {it["item_id"] for it in ran}), "faults": _faults(data.faults)}
 

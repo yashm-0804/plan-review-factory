@@ -53,13 +53,26 @@ def test_picture_change_changes_the_answer(run_dir):
 
 def test_unsupported_qtype_and_cli(run_dir):
     item = run_dir / "items" / "x.checker_in.json"
-    item.write_text(json.dumps({"schema_version": 1, "item_id": "x", "family": "F2", "qtype": "f2_way_out",
-                                "image": "plans/P0001/plan.png", "targets": {"door": "D1"}}))
+    item.write_text(json.dumps({"schema_version": 1, "item_id": "x", "family": "F2", "qtype": "f9_not_a_type",
+                                "image": "plans/P0001/plan.png", "targets": {}}))
     done = subprocess.run([sys.executable, "-m", "checker", "--item", str(item)], cwd=ROOT, env={"PYTHONPATH": str(ROOT / "src"), "PATH": ""},
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     out = json.loads((run_dir / "items" / "x.checker_out.json").read_text())
     assert out["status"] == "unsupported" and out["answer_value"] is None and out["coverage"] == "none"
+
+
+def test_way_out_agrees_on_clean_sheets(run_dir):
+    """CHK-6: the shortest way out of a named room, from the pixels alone, matches the scene computation on clean sheets."""
+    items = [json.loads(line) for line in (run_dir / "tasks.jsonl").read_text().splitlines()]
+    wo = [i for i in items if i["qtype"] == "f2_way_out" and i["dials"].get("condition") == "clean"][:12]
+    assert len(wo) >= 6
+    agree_n = 0
+    for it in wo:
+        out = cli.check_item(run_dir / "items" / f"{it['item_id']}.checker_in.json", run_dir)
+        assert "answer_value" in out and "options" not in json.dumps(json.loads((run_dir / "items" / f"{it['item_id']}.checker_in.json").read_text()))
+        agree_n += out["status"] == "ok" and out["answer_value"] == it["answer_value"]
+    assert agree_n / len(wo) >= 0.9, (agree_n, len(wo))
 
 
 def test_f1_locked_both_shapes_and_many_locks(tmp_path_factory):

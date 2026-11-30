@@ -1,6 +1,14 @@
 # Plan Review Factory: results summary
 
-Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.provenance }}** · run date: {{ ov.date }}
+Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.provenance }}** {% if not ov.meta %}· run date: {{ ov.date }}{% endif %}
+
+{% if ov.meta %}<!-- RUNMETA-START -->
+Run details (UTC {{ ov.meta.started_utc }} to {{ ov.meta.ended_utc }}, mode {{ ov.meta.mode }}, prompt {{ ov.meta.prompt_version }}, renderer {{ ov.meta.renderer_version }}, commit {{ ov.meta.commit_short }}):
+{% for m in ov.meta.models %}
+- {{ m.ref|md }}: {{ m.adapter }} {{ m.adapter_version }}, {{ m.sdk|md }} {{ m.sdk_version|md }}, temperature {{ m.temperature }}, thinking {{ m.thinking }}, max output {{ m.max_output_tokens }} tokens, media resolution {{ m.media_resolution }}
+{% endfor %}
+<!-- RUNMETA-END -->
+{% endif %}
 
 {% if ov.all_fake %}
 > **FAKE MODEL, NOT FINDINGS.** Every reply came from a stand-in model. The tables only show that the pipeline works.
@@ -55,6 +63,8 @@ Intervals are 95% Wilson intervals. Chance is the score from guessing.
 ![Checker agreement](assets/{{ charts.agreement }})
 
 {% endif %}
+{% if val.wayout_n and not val.wayout_checked_n %}**Which-way-out questions are not pixel-checked:** {{ val.wayout_n }} kept `f2_way_out` questions are checked only by the scene computation and the 15% second-best-route margin.{% elif val.wayout_n %}Which-way-out questions: the pixel checker ran on {{ val.wayout_checked_n }} of {{ val.wayout_n }} kept questions.{% endif %}
+
 Checker resolution test (the checker re-run on a downscaled copy; this is not a model-vision test): {% if val.ds_run_n == 0 %}**not run** for any of the {{ val.n_kept }} kept items.{% else %}checked **{{ val.ds_run_n }} / {{ val.n_kept }}**; **{{ val.fragile_n }}** of the {{ val.ds_run_n }} checked are fragile.{% endif %}
 
 Gate rejections ({{ val.n_rejected }}):{% if not val.rejections %} none recorded.{% endif %}
@@ -89,6 +99,44 @@ Selection rule for featured pairs: {{ ps.featured.rule }}.
 ![Minimal pairs](assets/{{ charts.pairs }})
 
 {% endif %}
+## From reading doors to finding the way (local to global)
+
+Route questions linked to door questions about the same doors: {{ att.n_linked }} of {{ att.n_linked + att.n_unlinked }}. "Doors read right" = all linked door questions answered correctly in the same condition.{% if att.any_small %} Groups under {{ att.min_n }} items are marked small: hints, not findings.{% endif %}
+
+{% if att.rows %}
+| Model | Condition | Route question | Right given doors right | Right given a door missed |  |
+|---|---|---|---|---|---|
+{% for r in att.rows %}
+| {{ r.model|md }} | {{ r.condition|cond }} | {{ r.qtype }} | {{ (r.given_right.acc|pct ~ " (" ~ r.given_right.lo|pct ~ " to " ~ r.given_right.hi|pct ~ ", n=" ~ r.given_right.n ~ ")") if r.given_right.n else "no items" }} | {{ (r.given_wrong.acc|pct ~ " (" ~ r.given_wrong.lo|pct ~ " to " ~ r.given_wrong.hi|pct ~ ", n=" ~ r.given_wrong.n ~ ")") if r.given_wrong.n else "no items" }} | {{ "small n" if r.small else "" }} |
+{% endfor %}
+{% else %}
+No route question has replies for its linked door questions yet.
+{% endif %}
+
+## Difficulty curves
+
+Bins with fewer than {{ dif.min_n }} items are hidden ({{ dif.n_hidden }} hidden, {{ dif.n_shown }} shown).
+
+{% if charts.difficulty %}
+![Difficulty curves](assets/{{ charts.difficulty }})
+
+{% endif %}
+{% if dif.n_shown %}
+| Family | Dial | Bin | Model | Condition | n | Accuracy |
+|---|---|---|---|---|---:|---|
+{% for r in dif.rows if not r.hidden %}
+| {{ r.family }} | {{ r.dial }} | {{ r.bin }} | {{ r.model|md }} | {{ r.condition|cond }} | {{ r.n }} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) |
+{% endfor %}
+{% endif %}
+
 ## Human check
 
+{% if human %}
+{{ human.n_people }} teammate(s) answered {{ human.overall.n }} questions from a blind sheet. Humans: **{{ human.overall.acc|pct }}** ({{ human.overall.lo|pct }} to {{ human.overall.hi|pct }}). Models on the same questions, with the picture:
+
+{% for m in human.models %}
+- {{ m.model|md }}: {{ m.acc|pct }} ({{ m.lo|pct }} to {{ m.hi|pct }}, n={{ m.n }})
+{% endfor %}
+{% else %}
 Not yet run.
+{% endif %}

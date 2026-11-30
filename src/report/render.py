@@ -13,7 +13,9 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from report import REPORT_VERSION, charts
+from report.attribution import attribution, difficulty
 from report.compute import is_baseline, is_fake, overview, pct, validation
+from report.humancheck import human_stats
 from report.load import load_run
 from report.pairs import pair_stats
 
@@ -54,18 +56,20 @@ def _copy_pairs(run_dir: Path, ps: dict, assets: Path) -> None:
                 p[role + "_img"] = f"assets/pairs/{name}"
 
 
-def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = None) -> list[Path]:
+def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = None, human_dir: Path | None = None) -> list[Path]:
     data = load_run(Path(run_dir), eval_id)
     out = Path(out) if out else data.run_dir / "report"
     assets = out / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     ov, val, ps = overview(data), validation(data), pair_stats(data)
+    att, dif = attribution(data), difficulty(data)
+    human = human_stats(data, human_dir)
     _copy_pairs(data.run_dir, ps, assets)
     ctx = {
-        "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "is_fake": is_fake, "is_baseline": is_baseline,
+        "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "att": att, "human": human, "dif": dif, "is_fake": is_fake, "is_baseline": is_baseline,
         "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(data.items),
         "charts": {"accuracy": charts.accuracy_chart(ov, assets), "pairs": charts.pairs_chart(ps, assets),
-                   "agreement": charts.agreement_chart(val, assets)},
+                   "agreement": charts.agreement_chart(val, assets), "difficulty": charts.difficulty_chart(dif, assets)},
     }
     env = _env()
     html = out / "index.html"

@@ -21,3 +21,32 @@ def make_adapter(adapter: str, model_id: str, base_url_env: str | None = None) -
     if adapter == "ollama":
         return OllamaAdapter(model_id, base_url_env)
     return ADAPTERS[adapter](model_id)
+
+
+# The version string of each adapter's own code (bump when its request-building or error handling changes).
+ADAPTER_VERSIONS = {"fake": "fake-adapter-1", "gemini": "gemini-adapter-1", "ollama": "ollama-adapter-1"}
+
+
+def adapter_info(adapter: str) -> dict:
+    """What a run records about the adapter: its name, its own version, and the SDK (or 'urllib') it talks through, with timeouts.
+    Reads installed package metadata only; it never builds an adapter, so it needs no key."""
+    from importlib import metadata
+
+    info = {"adapter": adapter, "adapter_version": ADAPTER_VERSIONS.get(adapter, "unknown")}
+    if adapter == "gemini":
+        from evaluate.adapters import gemini
+
+        try:
+            ver = metadata.version("google-genai")
+        except metadata.PackageNotFoundError:
+            ver = "not installed"
+        info.update(sdk="google-genai", sdk_version=ver, sdk_timeout_s=gemini.TIMEOUT_MS / 1000, deadline_s=gemini.DEADLINE_S)
+    elif adapter == "ollama":
+        from evaluate.adapters import ollama
+
+        info.update(sdk="urllib (python standard library)", sdk_version=ADAPTER_VERSIONS["ollama"], sdk_timeout_s=float(ollama.TIMEOUT_S))
+    elif adapter == "fake":
+        info.update(sdk="none (stand-in)", sdk_version=ADAPTER_VERSIONS["fake"])
+    else:  # an adapter added later (for example groq): its SDK is not recorded until it is listed above
+        info.update(sdk="not recorded", sdk_version="not recorded")
+    return info

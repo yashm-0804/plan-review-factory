@@ -1,10 +1,10 @@
-"""What this does: answers the three supported question types from the pixel analysis (trapped rooms, connecting door, locked doors).
+"""What this does: answers the supported question types from the pixel analysis (trapped rooms, connecting door, locked doors, swing, FS1/FS2, and the shortest way out via wayout.py).
 What it reads: an Analysis (walls, regions, openings, labels) and the answer-free `targets` from checker_in.json.
 What it writes: (answer_value, status, notes) tuples; "unsure" whenever a label or opening is ambiguous or unread."""
 import os
 import re
 
-from . import fs2, regions, rules, swing
+from . import fs2, regions, rules, swing, wayout
 
 
 def _num(label):
@@ -207,5 +207,5 @@ def f5_fs1_rule(a, targets):
     return ("FS2" if over else "ALL CLEAR"), "ok", f"FS1 holds; {n2}", extra
 
 
-HANDLERS = {"f2_trapped": f2_trapped, "f1_connects": f1_connects, "f1_locked": f1_locked, "f1_swing": f1_swing,
+HANDLERS = {"f2_way_out": wayout.f2_way_out, "f2_trapped": f2_trapped, "f1_connects": f1_connects, "f1_locked": f1_locked, "f1_swing": f1_swing,
             "f5_fs1_exits": f5_fs1_exits, "f5_fs1_rule": f5_fs1_rule, "f5_fs2_room": f5_fs2_room}

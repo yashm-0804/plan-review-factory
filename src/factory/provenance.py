@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import platform
+import re
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -41,6 +42,26 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(data)
 
 
+RUN_META_BLOCK = re.compile(rb"<!-- RUNMETA-START -->.*?<!-- RUNMETA-END -->", re.DOTALL)
+
+
+def sha256_manifest(run_dir: Path, path: Path) -> str:
+    """The hash recorded in the manifest. Same as sha256_file, except that the run metadata (start and end times, git commit and so on,
+    AI-4) is left out of results/*/run_summary.json and the two report pages: it changes on every run, and the numbers do not."""
+    rel = path.relative_to(run_dir).as_posix()
+    if re.fullmatch(r"results/[^/]+/run_summary\.json", rel):
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(obj, dict):
+                obj.pop("run_meta", None)
+                return sha256_bytes(json.dumps(obj, sort_keys=True).encode())
+        except (ValueError, OSError):
+            pass
+    elif rel in ("report/index.html", "report/SUMMARY.md"):
+        return sha256_bytes(RUN_META_BLOCK.sub(b"", path.read_bytes()))
+    return sha256_file(path)
+
+
 def _output_files(run_dir: Path) -> list[Path]:
     return sorted((p for p in run_dir.rglob("*") if p.is_file() and p.name != MANIFEST_NAME),
                   key=lambda p: p.relative_to(run_dir).as_posix())
@@ -58,7 +79,7 @@ def _versions() -> dict[str, str]:
 
 def build_manifest(run_dir: Path, config_path: Path | None = None, lock_path: Path | None = None) -> dict[str, Any]:
     run_dir = Path(run_dir)
-    files = {p.relative_to(run_dir).as_posix(): sha256_file(p) for p in _output_files(run_dir)}
+    files = {p.relative_to(run_dir).as_posix(): sha256_manifest(run_dir, p) for p in _output_files(run_dir)}
     counts: dict[str, int] = {"files": len(files)}
     for rel in files:
         ext = Path(rel).suffix.lower().lstrip(".") or "none"
