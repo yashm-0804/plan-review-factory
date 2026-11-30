@@ -83,3 +83,29 @@ temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # runs locally
 price_out_per_m = 0.0       # runs locally
+
+# Groq (the demo page's third model). Free-key only; no account is created by the project, a teammate makes one and puts
+# GROQ_API_KEY in .env. Checked 2026-11-30:
+#   vision models: https://console.groq.com/docs/vision lists qwen/qwen3.8-27b (3 images per request, 2048 tokens per image,
+#     20 MB limit for a request with an image) and meta-models/muse-spark-open (limited preview, needs Groq's approval: not used).
+#   models page: https://console.groq.com/docs/models lists qwen/qwen3.8-27b under PREVIEW models (evaluation only).
+#   rate limits: https://console.groq.com/docs/rate-limits shows 30 requests/min, 1K requests/day, 8K tokens/min, 200K tokens/day
+#     for this model on the base plan (exact figures for our key are on the console's limits page). One picture costs about
+#     2,300 tokens. Measured on our key 2026-11-30: 1,000 OUTPUT tokens per minute, counting each request's full max_tokens,
+#     so replies are capped at 900 and paced at rpm = 1, one call at a time. 24 demo questions take about 24 minutes.
+#   reasoning: https://console.groq.com/docs/reasoning, reasoning_effort "none" switches reasoning off (thinking = "off").
+# The key's own model list (checked by the project lead 2026-11-30) shows qwen/qwen3.8-27b as the only model with image input
+#   (text+image, 16384 max completion tokens, 131072 context). It runs on the user's free Groq plan (no payment method).
+#   Reasoning: thinking = "off" sends reasoning_effort "none" (no thinking tokens); "on" sends "medium" with reasoning_format "hidden".
+# Prices are 0: nothing is charged on the free tier.
+["groq/qwen3.8-27b"]
+adapter = "groq"
+model_id = "qwen/qwen3.8-27b"
+api_key_env = "GROQ_API_KEY"
+max_concurrency = 1
+rpm = 1     # 900 reserved output tokens against a 1000-per-minute plan: one question a minute
+max_output_tokens = 900     # the free plan allows 1000 output tokens per minute and counts the full reservation (tested 2026-11-30); reasoning is off
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # free tier
+price_out_per_m = 0.0       # free tier

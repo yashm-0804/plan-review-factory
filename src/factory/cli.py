@@ -22,6 +22,7 @@ STAGES: dict[str, tuple[str, str]] = {
     "report": ("Turn results into the HTML report; arguments go to the report package", "REP-1"),
     "run": ("Do generate, validate, faults, evaluate and report in order, then write the manifest", "all of the above"),
     "human-sample": ("Make the blind answer sheet for the team's human check", "REP-3"),
+    "demo": ("Start the demo page on 127.0.0.1:8765: generate a few plans, test three models, compare them", "DEMO"),
     "verify": ("Check that the committed results match their recorded hashes", "SEC-1"),
 }
 
@@ -101,6 +102,10 @@ def main(argv: list[str] | None = None) -> int:
         from report.cli import main as report_main
 
         return report_main(raw[1:])
+    if raw[:1] == ["demo"]:
+        from demo.server import main as demo_main
+
+        return demo_main(raw[1:])
     if raw[:1] == ["verify"]:
         from factory.provenance import main as prov_main
 

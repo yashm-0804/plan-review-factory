@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Review Factory demo</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px auto;max-width:1100px;padding:0 12px;color:#222}
+button{font-size:16px;padding:8px 16px;margin:4px 8px 4px 0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:8px 0}
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.plan{border:1px solid #bbb;padding:8px;font-size:13px}.plan img{width:100%;border:1px solid #ddd}
+.cards{display:flex;flex-wrap:wrap;gap:16px}
+.card{border:2px solid #999;padding:12px;width:300px;cursor:pointer}.card.sel{border-color:#06c}
+.card.failed{border-color:#c00}.card img{width:120px;border:1px solid #ccc}
+.tick{color:#080;font-size:20px;font-weight:bold}.err{color:#c00;font-weight:bold}.warn{color:#a60}
+.q{display:flex;gap:12px;border-top:1px solid #ccc;padding:8px 0}.thumb{width:150px;border:1px solid #ccc}
+.ok{color:#080}.bad{color:#c00}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}
+.bar{background:#eee;height:8px;margin-top:4px}.fill{background:#06c;height:8px}
+pre{white-space:pre-wrap;background:#f6f6f6;padding:6px}
+</style></head><body>
+<h1>Plan Review Factory demo</h1>
+<p>Plain demo page. Plans are generated fresh here; the full run's answers are pixel-checked separately by <code>prf validate</code>.</p>
+<h2>1. Plans</h2>
+<div class="row">
+ <label>Plans: <input id="count" type="range" min="4" max="24" value="16" oninput="cv.textContent=this.value"> <span id="cv">16</span></label>
+ <label>Seed: <input id="seed" type="number" value="7" style="width:80px"></label>
+ <button id="genBtn" onclick="generate()">Generate plans</button> <span id="genMsg"></span>
+</div>
+<div id="plans" class="plans"></div>
+<h2>2. Test</h2>
+<div class="row">
+ <button id="testBtn" onclick="startTest()" disabled>Start the test</button>
+ <label><input id="replay" type="checkbox"> replay only (no API calls)</label>
+ <button id="reportBtn" onclick="showReport()" style="display:none">View report</button>
+ <span id="testMsg"></span>
+</div>
+<div id="cards" class="cards"></div>
+<div id="detail"></div>
+<script>
+var S = null, sel = null, view = null, lastSig = '';
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function post(path, body) {
+  return fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Demo': '1'}, body: JSON.stringify(body || {})})
+    .then(function (r) { return r.json(); });
+}
+// The only place HTML is inserted. The server escapes every model reply and error before sending these pieces.
+function setFragment(node, url) { fetch(url).then(function (r) { return r.text(); }).then(function (t) { node.innerHTML = t; }); }
+function generate() {
+  document.getElementById('genMsg').textContent = '';
+  post('/api/generate', {count: +document.getElementById('count').value, seed: +document.getElementById('seed').value})
+    .then(function (r) { if (r.error) document.getElementById('genMsg').textContent = r.error; });
+}
+function startTest() {
+  view = null; sel = null; document.getElementById('detail').textContent = '';
+  post('/api/test', {replay_only: document.getElementById('replay').checked})
+    .then(function (r) { if (r.error) document.getElementById('testMsg').textContent = r.error; });
+}
+function showReport() { view = 'report'; sel = null; var d = document.getElementById('detail'); setFragment(d, '/fragment/report'); }
+function pick(ref) { sel = ref; view = 'model'; setFragment(document.getElementById('detail'), '/fragment/model?ref=' + encodeURIComponent(ref)); }
+function render() {
+  var s = S, g = s.generate;
+  document.getElementById('genBtn').disabled = g.state === 'generating' || s.testing;
+  document.getElementById('genMsg').textContent = g.state === 'generating' ? 'Generating...' : (g.state === 'failed' ? g.message : (g.state === 'done' ? g.plans.length + ' plans, ' + g.n_items + ' questions, ' + g.n_test + ' used in the test' + (g.missing_types.length ? '. No questions of type: ' + g.missing_types.join(', ') + ' (use more plans)' : '') : ''));
+  document.getElementById('testBtn').disabled = g.state !== 'done' || s.testing;
+  document.getElementById('reportBtn').style.display = s.all_finished ? '' : 'none';
+  document.getElementById('testMsg').textContent = s.testing ? 'Testing...' : '';
+  var plans = document.getElementById('plans');
+  if (plans.dataset.run !== (g.run_id || '')) {
+    plans.dataset.run = g.run_id || ''; plans.textContent = '';
+    (g.plans || []).forEach(function (p) {
+      var d = el('div', 'plan'); var img = el('img'); img.src = p.image; img.alt = 'plan ' + p.plan_id; d.appendChild(img);
+      d.appendChild(el('p', '', p.plan_id)); var ul = el('ul');
+      p.questions.forEach(function (q) { ul.appendChild(el('li', '', q)); }); d.appendChild(ul); plans.appendChild(d);
+    });
+  }
+  var cards = document.getElementById('cards'); cards.textContent = '';
+  s.models.forEach(function (m) {
+    var c = el('div', 'card' + (m.state === 'failed' ? ' failed' : '') + (sel === m.ref ? ' sel' : ''));
+    c.onclick = function () { pick(m.ref); };
+    c.appendChild(el('h3', '', m.label)); c.appendChild(el('small', '', m.ref));
+    if (m.state === 'testing') {
+      c.appendChild(el('p', '', 'Testing... question ' + m.current_n + ' of ' + m.total));
+      if (m.current_img) { var i = el('img'); i.src = m.current_img; c.appendChild(i); }
+    } else if (m.state === 'done') {
+      c.appendChild(el('p', 'tick', '✓ done (' + m.answered + ' of ' + m.total + ' answered)'));
+      if (m.message) c.appendChild(el('p', 'warn', m.message));
+    } else if (m.state === 'failed') { c.appendChild(el('p', 'err', m.message || 'Could not run')); }
+    else { c.appendChild(el('p', '', 'Waiting')); }
+    cards.appendChild(c);
+  });
+  var sig = JSON.stringify(s.models.map(function (m) { return [m.done, m.state]; }));
+  if (sig !== lastSig) { lastSig = sig; if (view === 'model' && sel) pick(sel); if (view === 'report') showReport(); }
+}
+function poll() { fetch('/api/status').then(function (r) { return r.json(); }).then(function (j) { S = j; render(); }).catch(function () {}); }
+poll(); setInterval(poll, 1000);
+</script></body></html>
