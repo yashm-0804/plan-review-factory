@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import platform
+import re
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -41,6 +42,28 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(data)
 
 
+RUN_DETAILS_PAGE = "report/run_details.html"  # times, versions and settings only (AI-4); the result pages are hashed whole
+
+
+def sha256_manifest(run_dir: Path, path: Path) -> str:
+    """The hash recorded in the manifest. Same as sha256_file, except that the run metadata (start and end times, git commit and so on,
+    AI-4) is left out of results/*/run_summary.json, and report/run_details.html is listed but not compared: they change on every run, and the numbers do not. The two report pages are hashed whole."""
+    rel = path.relative_to(run_dir).as_posix()
+    if re.fullmatch(r"results/[^/]+/run_summary\.json", rel):
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(obj, dict):
+                obj.pop("run_meta", None)
+                return sha256_bytes(json.dumps(obj, sort_keys=True).encode())
+        except (ValueError, OSError):
+            pass
+    elif rel == RUN_DETAILS_PAGE:
+        # listed (so a missing or extra page is noticed) but its content is not compared: it changes on every run.
+        # Review CR-1, 2026-11-30: an ignored block inside index.html let any HTML be added past prf verify.
+        return "not-compared:run-details"
+    return sha256_file(path)
+
+
 def _output_files(run_dir: Path) -> list[Path]:
     return sorted((p for p in run_dir.rglob("*") if p.is_file() and p.name != MANIFEST_NAME),
                   key=lambda p: p.relative_to(run_dir).as_posix())
@@ -58,7 +81,7 @@ def _versions() -> dict[str, str]:
 
 def build_manifest(run_dir: Path, config_path: Path | None = None, lock_path: Path | None = None) -> dict[str, Any]:
     run_dir = Path(run_dir)
-    files = {p.relative_to(run_dir).as_posix(): sha256_file(p) for p in _output_files(run_dir)}
+    files = {p.relative_to(run_dir).as_posix(): sha256_manifest(run_dir, p) for p in _output_files(run_dir)}
     counts: dict[str, int] = {"files": len(files)}
     for rel in files:
         ext = Path(rel).suffix.lower().lstrip(".") or "none"

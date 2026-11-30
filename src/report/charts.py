@@ -93,3 +93,29 @@ def agreement_chart(val: dict, out: Path) -> str | None:
     ax.set_ylabel("checker agrees with the answer key")
     ax.set_title("Independent checker agreement (orange = partial)")
     return _save(fig, out / "agreement.png")
+
+
+def difficulty_chart(dif: dict, out: Path, family: str = "F2", condition: str = "image") -> str | None:
+    """One small panel per dial: accuracy by bin for each model, only for bins with enough items (the rest are hidden)."""
+    rows = [r for r in dif["rows"] if r["family"] == family and r["condition"] == condition and not r["hidden"] and not is_fake(r["model"])]
+    if not rows:
+        return None
+    models = sorted({r["model"] for r in rows})
+    fig, axes = plt.subplots(1, len(dif["dials"]), figsize=(13, 3.6), sharey=True)
+    for ax, (key, label, order) in zip(axes, dif["dials"], strict=True):
+        for i, m in enumerate(models):
+            pts = [(order.index(r["bin"]), r) for r in rows if r["dial"] == key and r["model"] == m]
+            if not pts:
+                continue
+            xs = [x + (i - (len(models) - 1) / 2) * 0.08 for x, _ in pts]
+            ys = [r["acc"] for _, r in pts]
+            err = [[max(0.0, r["acc"] - r["lo"]) for _, r in pts], [max(0.0, r["hi"] - r["acc"]) for _, r in pts]]
+            ax.errorbar(xs, ys, yerr=err, marker="o", capsize=3, color=PALETTE[i % 4], label=m)
+        ax.set_xticks(range(len(order)), [o.replace(" rooms", "").replace(" locked", "") for o in order], fontsize=7)
+        ax.set_xlim(-0.4, len(order) - 0.6)
+        ax.set_title(label, fontsize=9)
+        ax.set_ylim(0, 1.05)
+    axes[0].set_ylabel("share answered correctly")
+    axes[0].legend(fontsize=7, loc="lower left")
+    fig.suptitle(f"Difficulty curves, {family} questions, {condition.replace('_', ' ')} (bins under {dif['min_n']} items hidden; bars: 95% Wilson)", fontsize=9)
+    return _save(fig, out / "difficulty.png")

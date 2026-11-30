@@ -7,21 +7,24 @@ What it writes: results/<eval_id>/responses.jsonl and scores.json (deterministic
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from evaluate import PROMPT_VERSION, RENDERER_VERSION
-from evaluate.adapters import make_adapter
+from evaluate.adapters import adapter_info, make_adapter
 from evaluate.baselines import DEFAULT_WRONG_IMAGE_N, choose_wrong_image, wrong_image_subset
 from evaluate.cache import Cache, build_record, cache_path, make_cache_key
 from evaluate.config import ModelConfig
 from evaluate.parser import is_hedged, parse_reply
 from evaluate.lockguess import LOCKGUESS_WARNING, lockguess_rows
 from evaluate.prompts import IMPLEMENTED, build_request, uses_image
+from evaluate import resilience
 from evaluate.resilience import Budget, BudgetExceeded, FatalCallError, RateLimiter, call_with_retry
 from evaluate.scoring import score
 from evaluate.util import pixel_sha256, write_json, write_jsonl
@@ -56,6 +59,34 @@ class Summary:
     warnings: list = field(default_factory=list)
     est_cost_usd: float = 0.0
     stop_reason: str | None = None
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def git_commit() -> dict:
+    """The repository's commit, or None fields if git or the repository is missing. Never raises."""
+    here = Path(__file__).resolve().parent
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=here, capture_output=True, text=True, timeout=5, check=False)
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=here, capture_output=True, text=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "dirty": None}
+    if head.returncode != 0:
+        return {"commit": None, "dirty": None}
+    return {"commit": head.stdout.strip(), "dirty": bool(dirty.stdout.strip()) if dirty.returncode == 0 else None}
+
+
+def build_run_meta(cfgs, started: str, ended: str, renderer_version: str) -> dict:
+    """Facts about how this evaluation was run (AI-4). They change on every run, so the manifest ignores this block."""
+    return {
+        "started_utc": started, "ended_utc": ended, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version,
+        "retry": {"max_attempts": resilience.MAX_ATTEMPTS, "backoff_base_s": resilience.BACKOFF_BASE, "backoff_cap_s": resilience.BACKOFF_CAP},
+        "git": git_commit(),
+        "models": [{"ref": c.ref, "model_id": c.model_id, **adapter_info(c.adapter), "temperature": c.temperature, "thinking": c.thinking,
+                    "max_output_tokens": c.max_output_tokens, "media_resolution": c.media_resolution or "adapter default"} for c in cfgs],
+    }
 
 
 def warn(summary: Summary, msg: str) -> None:
@@ -127,10 +158,11 @@ def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str
 def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditions: list[str], mode: str,
              max_calls: int, max_cost_usd: float, cache_root: Path, allow_missing: bool = False,
              eval_id: str = "eval", renderer_version: str = RENDERER_VERSION, adapters: dict | None = None,
-             wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, lockguess: bool = True) -> Summary:
+             wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, lockguess: bool = True, clock=utc_now) -> Summary:
     bad = [c for c in conditions if c not in IMPLEMENTED]
     if bad:
         raise SystemExit(f"Condition(s) not available yet: {', '.join(bad)}.")
+    started = clock()
     summary = Summary()
     caches = {c.ref: Cache(cache_path(cache_root, c.adapter, c.model_id)) for c in cfgs}
     for ref, cache in caches.items():
@@ -175,7 +207,8 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
     write_json(out / "run_summary.json", {
         "mode": mode, "calls": summary.calls, "jobs_ok": summary.jobs_ok, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": [f[1] for f in summary.failed],
         "skipped": summary.skipped, "est_cost_usd": summary.est_cost_usd, "stop_reason": summary.stop_reason,
-        "warnings": summary.warnings, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version})
+        "warnings": summary.warnings, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version,
+        "run_meta": build_run_meta(cfgs, started, clock(), renderer_version)})
     return summary
 
 

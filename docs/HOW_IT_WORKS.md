@@ -12,6 +12,8 @@ One section per part of the factory, written for the team so that at least two o
 
 **The stages wired in (QST-4 round).** `prf generate` also writes `manifest.json` (the hashes of every file). `prf validate` runs the checker. `prf faults --run-dir` starts the faults package as its own process (and says "not built yet" and exits 2 if it is missing). `prf pilot`, `prf evaluate` and `prf report` pass their arguments to those packages. `prf verify --run-dir` checks the manifest (after a stand-alone `prf validate` it reports changed files, because validate rewrites the items; run `prf run`, which writes the manifest last, or re-run the `prf generate` manifest step). `prf run --config <toml> --mode replay|record --model <ref>` does it all in order: generate, validate, faults, evaluate on every condition the evaluator supports, report, then the manifest. Replay (the default) fails loudly on a missing cached reply unless you add `--allow-missing`. Validate runs the pixel checker on every item (twice), so it dominates the time of a full run.
 
+**The human check commands (REP-3).** `prf human-sample --run-dir out/<run_id> --people Ann,Ben,Chen` writes the blind sheets and `prf human-score --human-dir out/human/<run_id>` scores the filled-in files; both are described in "The human check" below.
+
 **Why.** One command with named stages is easy to demo, easy for judges to run, and easy for us to explain. Stages that are not built yet print "not built yet" with the checklist item that will build them, so the tool never pretends to work.
 
 ## The secret-scanning hook (`.pre-commit-config.yaml`)
@@ -207,16 +209,64 @@ The free tier has a daily allowance that may be smaller than the 350 to 420 call
 **What it does.** Turns a finished run folder into something a judge can open offline: `report/index.html` (one page, styles inline, no web requests) and `report/SUMMARY.md` (the same key tables, readable on GitHub), plus three charts and a few pair images in `report/assets/`. Run it with `uv run python -m report --run-dir out/<run_id> [--eval-id <id>]`.
 
 **What is on the page, in plain words.**
-1. *Overview.* How often each model got the answer right, split by question family, question type, model and condition (with the image, without it, options only). Every score has a 95% Wilson interval, drawn as a bar, and a dashed chance line for the score you would get by guessing. The page says whether the replies were replayed from saved files or asked live, and the run date.
+1. *Overview.* How often each model got the answer right, split by question family, question type, model and condition (with the image, without it, options only). Every score has a 95% Wilson interval, drawn as a bar, and a dashed chance line for the score you would get by guessing. The page says whether the replies were replayed from saved files or asked live, and a "How this was run" block (see "Run details" below) replaces the old "run date: not recorded".
 2. *Validation.* How often the independent checker agreed with the answer key, per family and question type, and how much of each family it could cover. Any family below 98% (or not fully covered) is labelled "partial". It also shows how many items did not survive the checker's downscaled re-run (labelled as a test of the checker's resolution, not of a model's eyes), why items were rejected, and how many deliberately planted faults the checks caught. If the planted-fault test has not run, it says "not run yet".
 3. *Minimal pairs.* Pairs are two plans that differ by one door. The page shows how often a model got both halves right, plus open against locked accuracy, and a gallery of the pairs where the model's accuracy dropped most from open to locked. The rule is printed on the page: "largest measured open-to-locked drop, from logged results".
-4. *Human check.* A placeholder, "not yet run".
+4. *From reading doors to finding the way (REP-2).* See below.
+5. *Difficulty curves (REP-2).* See below.
+6. *Human check (REP-3).* The teammates' accuracy next to each model's on exactly the same questions, or "not yet run" until `prf human-score` has produced scores. See "The human check" below.
 
 **Fake models are never findings.** If any reply came from a fake stand-in model, a red banner says so. If all did, the page shows no headline numbers at all, and the tables are labelled as a pipeline demo.
 
-**Safe by design.** Everything a model wrote is escaped before it goes into the page (Jinja2 auto-escaping), so a reply containing `<script>` is shown as text and never runs. The Markdown summary does not copy model text at all. Same inputs give the same files, byte for byte: nothing reads the clock, and the only date shown comes from `run_summary.json`.
+**Safe by design.** Everything a model wrote is escaped before it goes into the page (Jinja2 auto-escaping), so a reply containing `<script>` is shown as text and never runs. The Markdown summary does not copy model text at all. Same inputs give the same files, byte for byte: the report never reads the clock, and the only times it shows come from `run_summary.json` (the run details, inside a marked block that the manifest ignores).
 
 **Reads and writes.** Reads `tasks.jsonl`, `rejected.jsonl`, `results/<eval_id>/responses.jsonl`, `scores.json`, `run_summary.json`, `faults/report.json` (optional) and the plan PNGs. Writes only inside `report/`. Wilson intervals reuse `evaluate.scoring.wilson`; numbers are recomputed from `responses.jsonl`, and a note appears if `scores.json` disagrees.
+
+### Run details and the held-out seed (AI-4)
+
+**Run details.** Every evaluation writes `results/<eval_id>/run_summary.json`, and since AI-4 it holds a `run_meta` block: when the run started and ended (UTC), and for each model its id, adapter and adapter version, the SDK it talks through and the SDK's version (`google-genai` for Gemini; `urllib` plus the adapter's own version string for the local Ollama adapter), temperature, thinking level, maximum output tokens, media resolution, the call deadline and timeout, plus the prompt version, the renderer version, the retry rule (attempts, first wait, longest wait) and the git commit of the code (marked "uncommitted changes" if the tree was dirty). The report shows them in a "How this was run" block, and `SUMMARY.md` repeats them. A run made before AI-4 shows "Run details were not recorded". In a replay the times are the replay's own, not those of the first recording; the report says so.
+
+**Why they do not break replays.** Times and commits differ on every run, but the numbers do not. `prf verify` therefore ignores the `run_meta` block of `run_summary.json`, and the run details are shown on their own page, `report/run_details.html`, which is listed in the manifest but not compared. `report/index.html` and `report/SUMMARY.md` are hashed whole and only link to it, so nothing can be added to a results page without failing verification (an earlier version ignored a marked block inside the pages, which let any text be slipped in; review 2026-11-30). Changing a count or a score still fails verification. `src/factory/provenance.py` does this; `tests/test_run_meta.py` proves it.
+
+**The held-out seed.** `config/final.toml` is the config for the final evaluation. It is `config/default.toml` with one change: `seed = 2026`. No development, tuning, pilot or fault run ever used 2026 (the seeds used are 7, 8, 9, 11, 12, 13, 21 to 24, 31, 40, 50 to 54, 60 to 64, 70, 77, 88, 100 to 105, 123, 200, 300 to 321 and 999; a grep of the code, tests, configs and docs found no use of 2026 as a seed). Rules: generate from it once, with `prf generate --config config/final.toml`, only to confirm the quality gates pass and every pair type has at least 8 whole pairs; do not change any dial, threshold, prompt or model setting because of what that run shows; if it fails, say so in the write-up instead of quietly changing the seed. A test (`tests/test_run_meta.py`) fails if `final.toml` differs from `default.toml` in anything but the seed, or if its seed is on the used list.
+
+**The one confirmation run (2026-11-30).** `prf generate --config config/final.toml` wrote run `s2026-40d55dc5`: 96 plans (49 office, 47 shop), 1,244 kept questions (330 candidates rejected: 250 by the 15% margin, 80 by the shortcut gate), answer letters balanced, and the options-only shortcut gate passed. Whole minimal pairs: 13 locked-door, 19 sprinkler, 15 exit-swing (the rule needs 8 of each). Nothing was tuned on it, and no model was asked anything.
+
+
+### From reading doors to finding the way, and difficulty curves (REP-2; `src/report/attribution.py`)
+
+**Local to global.** Every route question (F2) lists in `links.probes` the door questions (F1) about the doors its answer depends on. For each model and condition the report takes the route questions that have at least one linked door question and splits them in two: those where the model got **all** linked door questions right, and those where it missed at least one. It shows the share of route questions answered correctly in each half, with 95% Wilson intervals. If the model does much better when it read the doors right, door-reading errors explain part of the route errors; if it fails even when every door was read right, the problem is the global step of putting the doors together. A route question is left out for a model if the model has no reply for one of its linked door questions (it is never counted as "read right"), and route questions with no linked door question are listed as such. When either half has fewer than 30 questions the row says "small n" and the page says to read it as a hint. Items on one plan are not independent, so the intervals are a little too narrow; the page says so.
+
+**Difficulty curves.** Accuracy against four dials stored on every question: rooms on the plan (6 to 9, 10 to 13, 14 to 16, 17 or more), locked doors drawn (0, 1 to 3, 4 or more), whether the answer needs a two-hop route, and clean against scanned sheet. One point per family, model, condition and bin, with a Wilson interval. A bin with fewer than 30 questions is hidden (the page says how many were). The chart shows the F2 route questions with the picture; the tables hold every family.
+
+### The human check (REP-3; `src/human/`, `prf human-sample`, `prf human-score`)
+
+**What it is.** A blind test: teammates answer questions about the same pictures with the same options a model sees, and their accuracy goes into the report next to the models'. It is the evidence that the questions are answerable by a person and that the answer key is right.
+
+**Make the sheets.** `uv run prf human-sample --run-dir out/<run_id> --people Ann,Ben,Chen [--per-person 30] [--seed 1]`. For each person it picks 30 questions, spread evenly over the question types (the odd extra ones are shared out by rotating the start), with no question given to two people, no plan twice for one person, and no two halves of one minimal pair for one person. The same run, seed and names always give the same sheets. It writes, into `out/human/<run_id>/` (next to the run folder, not inside it, so `prf verify` is not disturbed):
+- `sheet_<name>.html`: instructions at the top, then 30 questions, each with its picture, the question and the lettered options. No answer, explanation, question type or plan ID appears. It prints cleanly (one question per block) and can be filled on screen: click the answers, press "Save my answers", and a file `answers_<name>.csv` downloads (no network, no code).
+- `answers_<name>.csv`: the same answers on paper-friendly form: columns `person, question_no, ref, answer`; the person types a letter in the empty `answer` column. `ref` is a meaningless code that joins the row to the question.
+- `images/`: the pictures (copied, named by person and question number).
+- `key.private.json`: the right answers. **Keep it away from the people answering until they have all finished.**
+
+**Score.** `uv run prf human-score --human-dir out/human/<run_id>` reads every `answers_*.csv` in the folder (or the files you name with `--csv`), counts a blank answer as "could not tell" (reported, and left out of the accuracy), warns about unknown codes, double rows and letters that are not A to D, and writes `scores.json`: accuracy with a 95% Wilson interval overall, per person, per question type and per family, and the list of questions that were answered. It prints the same in plain words.
+
+**In the report.** Once `scores.json` exists, `prf report` (or `prf run`) fills the "Human check" section: humans (pooled) first, then each model's accuracy on exactly the questions the humans answered, with the picture. With fewer than 30 answers in total the page says it is a rough check. Without scores it says "not yet run".
+
+### Docker (DEP-1; `Dockerfile`, `.dockerignore`)
+
+**What it does.** Builds the project in a standard container so a judge can run it with no setup. The image is `python:3.14-slim` plus `uv`; it installs exactly what `uv.lock` says (`uv sync --frozen --no-dev`) and the one system library onnxruntime needs (`libgomp1`). It runs as an ordinary user, has no key and no `.env`, and needs no network to replay.
+
+**Commands** (from `code/plan-review-factory`; Docker or Colima must be running):
+```
+docker build -t plan-review-factory .
+docker run --rm -v "$PWD/out:/app/out" plan-review-factory                       # prf run --mode replay from the committed cache (samples/cache)
+docker run --rm --network none -v "$PWD/out:/app/out" plan-review-factory run --config config/smoke.toml --mode record --model fake/fake-1 --cache-dir /tmp/c   # a 6-plan offline smoke test with the stand-in model
+docker buildx build --platform linux/amd64,linux/arm64 -t plan-review-factory .  # both architectures (needs a buildx builder that supports them)
+```
+The default command replays `samples/cache`, the committed replay cache that DOC-4 adds; until DOC-4 is done that folder does not exist, so the default command stops with a clear "replay found N requests not in the cache" message. The smoke command above works today because the stand-in model needs no cache. Run folders appear in the mounted `out/`.
+
+**What is kept out.** `.dockerignore` excludes `.env` and `.env.*` (only `.env.example` is let through), `out/`, `cache/` (the live cache, at the top level only, so a committed `samples/cache` is not caught), `.git`, `.venv`, PDFs, `data/` and `third_party_local/`. A test (`tests/test_docker_files.py`) fails if `.env`, `.env.*`, `out` or `cache` leave that list, if the Dockerfile copies an env file, or if it sets a key.
 
 ## Mutation testing of the answer checker: planted faults (`src/faults/`, `python -m faults --run-dir out/<run_id>`)
 

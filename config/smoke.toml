@@ -1,0 +1,45 @@
+# A tiny run for smoke tests (Docker, CI): 6 plans, everything else as in config/default.toml. Not for results.
+seed = 7
+count = 6
+max_attempts = 40
+
+[archetype_mix]
+office = 0.5
+shop = 0.5
+
+[dials]
+px_per_m = [20, 30]
+corridor_width_cm = 220
+room_width_cm = [400, 650]
+building_width_cm = [2400, 4400]
+south_depth_cm = [500, 600]
+north_depth_cm = 1200
+suite_prob = 0.6
+deep_suite_prob = 0.4
+two_exit_prob = 0.7
+link_door_prob = 0.6
+lock_plan_prob = 0.8
+fs1_plan_prob = 0.15
+max_locks = 2
+sprinkler_prob = 0.4
+window_prob = 0.85
+bad_exit_swing_prob = 0.2
+remote_room_prob = 0.4
+remote_kinds = { pair = 0.45, fail = 0.5, far45 = 0.05 }
+scanned_fraction = 0.25
+scanned_strength = 0.3
+
+[questions]
+lock_mix = { harmless = 0.1, simple = 0.1, hard = 0.8 }
+decoy_prob = 1.0
+decoy_max = 4
+second_cluster_prob = 0.5
+max_cut = 3
+pair_prob = 0.4
+f1_connects_per_plan = 2
+f1_swing_per_plan = 1
+wayout_candidates_per_plan = 8
+wayout_margin = 0.15
+letter_tolerance = 0.10
+fs1_pair_prob = 1.0
+shortcut_margin = 0.15

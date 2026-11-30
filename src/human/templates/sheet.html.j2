@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor plan questions: {{ person }}</title>
+<style>
+body{font:18px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto;max-width:1000px;padding:16px 24px;color:#1c1c1c}
+h1{font-size:30px;margin:8px 0}
+.how{border:2px solid #1f5fa8;background:#eef4fb;border-radius:8px;padding:12px 18px;margin:12px 0 24px}
+.how li{margin:6px 0}
+.q{border-top:2px solid #ccc;padding:14px 0 18px;page-break-inside:avoid;break-inside:avoid}
+.q h2{font-size:22px;margin:0 0 6px}
+.q img{max-width:100%;border:1px solid #bbb;display:block;margin:8px 0}
+.opts{list-style:none;padding:0;margin:8px 0}
+.opts li{margin:8px 0}
+.opts label{display:flex;gap:12px;align-items:center;font-size:20px;cursor:pointer;border:1px solid #bbb;border-radius:8px;padding:8px 12px}
+.opts input{width:24px;height:24px}
+.bar{position:sticky;bottom:0;background:#fff;border-top:2px solid #1f5fa8;padding:10px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+button{font-size:20px;padding:10px 18px;border-radius:8px;border:2px solid #1f5fa8;background:#1f5fa8;color:#fff;cursor:pointer}
+.small{color:#5f5f5f;font-size:15px}
+@media print{.bar,.screen-only{display:none}body{font-size:14px;padding:0}.q{padding:8px 0}.q img{max-height:55vh;object-fit:contain}.opts label{border:none;padding:2px 0}}
+</style>
+</head>
+<body>
+<h1>Floor plan questions for {{ person }}</h1>
+<div class="how">
+<strong>What to do.</strong> You will answer {{ n }} questions about floor plans, one picture each. Work alone. Do not look anything up and do not ask anyone. There is no time limit, but do not spend more than about two minutes on one question.
+<ol>
+<li>Look at the picture and read the question. Every room has a printed number like R5 and every door a number like D7. A locked door is drawn as a solid dark red bar across its gap, with no swing arc. An open door shows a thin leaf and a quarter-circle arc. Each sheet has a legend and a scale bar on the right.</li>
+<li>Pick the <strong>one</strong> best answer. If you really cannot tell, leave that question empty: that is allowed, and we count it as "could not tell".</li>
+<li><strong>On a screen:</strong> click your answers, press the blue "Save my answers" button at the bottom, and send the downloaded file <code>answers_{{ slug }}.csv</code> to the person who gave you this sheet. If the button does nothing, use the paper way.</li>
+<li><strong>On paper:</strong> print this page (Ctrl+P or Cmd+P), circle one letter per question, then type the letters you circled next to the matching question number in the file <code>answers_{{ slug }}.csv</code> (open it in Excel or Numbers, fill the empty "answer" column, save as CSV).</li>
+</ol>
+Answers are not shown to you and are not checked until everyone has finished.
+</div>
+<form id="f">
+{% for q in qs %}
+<section class="q">
+<h2>Question {{ q.no }} of {{ n }}</h2>
+<img src="{{ q.image }}" alt="Floor plan for question {{ q.no }}">
+<p><strong>{{ q.question }}</strong></p>
+<ul class="opts">
+{% for o in q.options %}<li><label><input type="radio" name="q{{ q.no }}" value="{{ o.letter }}" data-ref="{{ q.ref }}"> <span><strong>{{ o.letter }}.</strong> {{ o.text }}</span></label></li>
+{% endfor %}
+</ul>
+</section>
+{% endfor %}
+</form>
+<div class="bar screen-only"><button type="button" id="save">Save my answers</button><span id="status" class="small">Answered 0 of {{ n }}</span></div>
+<script>
+(function(){
+var qs = {{ qs|map(attribute="no")|list|tojson }}, refs = {{ qs|map(attribute="ref")|list|tojson }};
+function chosen(n){var r=document.querySelector('input[name="q'+n+'"]:checked');return r?r.value:"";}
+function count(){var c=0;qs.forEach(function(n){if(chosen(n))c++;});document.getElementById("status").textContent="Answered "+c+" of "+qs.length;}
+document.getElementById("f").addEventListener("change",count);
+document.getElementById("save").addEventListener("click",function(){
+  var rows=["person,question_no,ref,answer"], who={{ person|tojson }};
+  qs.forEach(function(n,i){rows.push([JSON.stringify(who),n,refs[i],chosen(n)].join(","));});
+  var blob=new Blob([rows.join("\r\n")+"\r\n"],{type:"text/csv"}), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="answers_{{ slug }}.csv";document.body.appendChild(a);a.click();a.remove();
+});
+})();
+</script>
+</body>
+</html>

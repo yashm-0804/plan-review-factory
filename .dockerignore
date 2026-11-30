@@ -1,0 +1,24 @@
+# Nothing secret or bulky goes into the image. Keep this list in step with .gitignore.
+.env
+.env.*
+!.env.example
+out
+cache
+.git
+.gitignore
+.venv
+.pytest_cache
+.pre-commit-config.yaml
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/*.pdf
+**/*.onnx
+**/*.log
+**/key.private.json
+**/cache/*.live.json
+.cache
+data
+third_party_local
+.DS_Store
+# a committed sample (samples/, DOC-4) is NOT listed here on purpose: the image needs it to replay offline
