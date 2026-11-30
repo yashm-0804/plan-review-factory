@@ -83,3 +83,28 @@ temperature = 0
 thinking = "off"
 price_in_per_m = 0.0        # runs locally
 price_out_per_m = 0.0       # runs locally
+
+# Groq (the demo page's third model). Free-key only; no account is created by the project, a teammate makes one and puts
+# GROQ_API_KEY in .env. Checked 2026-11-30:
+#   vision models: https://console.groq.com/docs/vision lists qwen/qwen3.8-27b (3 images per request, 2048 tokens per image,
+#     20 MB limit for a request with an image) and meta-models/muse-spark-open (limited preview, needs Groq's approval: not used).
+#   models page: https://console.groq.com/docs/models lists qwen/qwen3.8-27b under PREVIEW models (evaluation only).
+#   rate limits: https://console.groq.com/docs/rate-limits shows 30 requests/min, 1K requests/day, 8K tokens/min, 200K tokens/day
+#     for this model on the base plan (exact figures for our key are on the console's limits page). One picture costs about
+#     2,300 tokens, so 8K tokens/min allows about 2 questions a minute: rpm = 2, one call at a time. 24 demo questions take ~12 min.
+#   reasoning: https://console.groq.com/docs/reasoning, reasoning_effort "none" switches reasoning off (thinking = "off").
+# The key's own model list (checked by the project lead 2026-11-30) shows qwen/qwen3.8-27b as the only model with image input
+#   (text+image, 16384 max completion tokens, 131072 context). It runs on the user's free Groq plan (no payment method).
+#   Reasoning: thinking = "off" sends reasoning_effort "none" (no thinking tokens); "on" sends "medium" with reasoning_format "hidden".
+# Prices are 0: nothing is charged on the free tier.
+["groq/qwen3.8-27b"]
+adapter = "groq"
+model_id = "qwen/qwen3.8-27b"
+api_key_env = "GROQ_API_KEY"
+max_concurrency = 1
+rpm = 2
+max_output_tokens = 4096    # a reasoning model: thinking tokens count against this limit, so keep it generous
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0        # free tier
+price_out_per_m = 0.0       # free tier
