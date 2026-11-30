@@ -129,9 +129,14 @@ def proceed_rule(table: list[dict], lock: dict, complete: bool = True) -> dict:
             "complete": complete, "rule": "best image accuracy 30-80% and lock guess (all kept f2_trapped items) at most 40%"}
 
 
+MIN_NONPAIR = 8  # below this a share is one or two questions and reads like a finding when it is not one (review CR-A)
+
+
 def _nonpair_text(x: dict | None) -> str:
-    if not x or not x["n"]:
-        return "none in the pilot sample, so this cannot be told apart here."
+    n = x["n"] if x else 0
+    if n < MIN_NONPAIR:
+        return (f"only {n} single (non-pair) question{'' if n == 1 else 's'} of this type where ALL CLEAR is wrong in the pilot "
+                f"sample (at least {MIN_NONPAIR} needed), so this cannot be told apart here. Read the model's reasoning on the flipped pairs.")
     r = x["all_clear"] / x["n"]
     return (f"{x['all_clear']} of {x['n']} ({r:.0%}). A low share means it ignores the locked or over-limit detail; "
             "a share near the pairs' means it says ALL CLEAR whatever the plan shows.")

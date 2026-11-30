@@ -47,8 +47,12 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         gates, reasons = run_gates(c, ctx_of[c.plan_id], q)
         gates_of[c.item_id] = gates
         (rejected.append((c, gates, reasons)) if reasons else kept.append(c))
-    kept = _trim_lock_guess(kept, rejected, gates_of)
-    kept = _trim_shortcuts(kept, rejected, gates_of, q)
+    while True:  # the shortcut trim can push the lock guess back up (seed 317: 0.396 -> 0.413), so repeat until neither drops anything
+        before = len(kept)
+        kept = _trim_lock_guess(kept, rejected, gates_of)
+        kept = _trim_shortcuts(kept, rejected, gates_of, q)
+        if len(kept) == before:
+            break
     letters = assign_letters(kept, cfg.seed)
     bal = balance_report({k: [letters[c.item_id] for c in kept if group_key(c) == k] for k in sorted({group_key(c) for c in kept})}, q)
     for c in [c for c in kept if not bal[group_key(c)]["pass"]]:  # a lopsided group is thrown out whole
@@ -72,7 +76,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
     return summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
 
 
-LOCK_GUESS_TARGET = 0.40  # the factory's limit is 0.45; this leaves room for the trims that follow
+LOCK_GUESS_TARGET = 0.40  # the pilot's limit; the factory gate allows 0.45. build_items repeats the trims so it holds after both
 
 
 def _trim_lock_guess(kept: list[Candidate], rejected: list, gates_of: dict[str, dict[str, str]]) -> list[Candidate]:
@@ -82,7 +86,7 @@ def _trim_lock_guess(kept: list[Candidate], rejected: list, gates_of: dict[str, 
     right = sum(bool(c.dials["lock_guess_right"]) for c in f2t)
     gone: set[str] = set()
     for c in reversed(sorted(f2t, key=lambda c: c.item_id)):
-        if not f2t or right / (len(f2t) - len(gone)) <= LOCK_GUESS_TARGET:
+        if right / (len(f2t) - len(gone)) <= LOCK_GUESS_TARGET:
             break
         if c.pair_id or not c.dials["lock_guess_right"]:
             continue

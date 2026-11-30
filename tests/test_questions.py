@@ -89,14 +89,14 @@ def test_options_only_heuristics_stay_within_chance_plus_15_points(run):
         assert max(v["accuracy"].values()) <= v["chance"] + 0.15, qt
 
 
-@pytest.mark.parametrize("seed", [8, 11, 13, 22, 31, 40, 50, 54])  # 22, 31, 40, 50, 54 failed the gate or the pair minimum when the plan mix was tuned on 7-13 only
+@pytest.mark.parametrize("seed", [8, 11, 13, 22, 31, 40, 50, 54, 317])  # 22, 31, 40, 50, 54 failed the gate or the pair minimum when the plan mix was tuned on 7-13 only; 317 had a lock guess of 0.413 before the trims were repeated
 def test_options_only_heuristics_and_f5_pairs_on_other_seeds(seed, tmp_path):
-    """The gate passes (lock guess at most 0.45, always ALL CLEAR on f2_trapped and f5_fs2_room included) and every pair type keeps at least 8 whole pairs."""
+    """The gate passes (lock guess at most 0.40, the pilot's limit; always ALL CLEAR on f2_trapped and f5_fs2_room included) and every pair type keeps at least 8 whole pairs."""
     raw = tomllib.loads((ROOT / "config" / "default.toml").read_text()) | {"seed": seed}
     d = tmp_path
     summary = generate_run(Config.model_validate(raw), d, raw)
     s = summary["questions"]
-    assert s["options_only_heuristics"]["pass"] and s["lock_guess_f2_trapped"]["accuracy"] <= 0.45
+    assert s["options_only_heuristics"]["pass"] and s["lock_guess_f2_trapped"]["accuracy"] <= 0.40
     fs2 = s["options_only_heuristics"]["by_qtype"]["f5_fs2_room"]
     assert fs2["accuracy"]["always_all_clear"] <= fs2["chance"] + 0.15
     items = [json.loads(x) for x in (d / summary["run_id"] / "tasks.jsonl").read_text().splitlines()]

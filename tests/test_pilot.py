@@ -316,8 +316,8 @@ def test_always_all_clear_model_is_flagged_and_small_versions_cannot_win():
 def test_caution_separates_ignores_locked_doors_from_always_all_clear():
     """A d4 locked half answered ALL CLEAR is the story, not a fault; the report shows the ALL CLEAR rate on single items where it is wrong."""
     items = [item(f"F2-{n}-{r}", "F2", "f2_trapped", f"P{n}", f"PAIR-{n}-D4", r, "B" if r == "open" else "A") for n in range(9) for r in ("open", "locked")]
-    singles = [item(f"F2-S{n}", "F2", "f2_trapped", f"S{n}", answer="A") for n in range(4)]  # answer A is not ALL CLEAR
-    singles.append(item("F2-S9", "F2", "f2_trapped", "S9", answer="B"))  # ALL CLEAR is right here: not counted
+    singles = [item(f"F2-S{n}", "F2", "f2_trapped", f"S{n}", answer="A") for n in range(9)]  # answer A is not ALL CLEAR
+    singles.append(item("F2-S99", "F2", "f2_trapped", "S99", answer="B"))  # ALL CLEAR is right here: not counted
     items += singles
     by_id = {i["item_id"]: i for i in items}
     def rows(single_all_clear):
@@ -326,13 +326,15 @@ def test_caution_separates_ignores_locked_doors_from_always_all_clear():
               for n, i in enumerate(singles)]
         return r
     low = pair_analysis(rows(0), by_id)["d4_two_hop"]["image_think_off"]
-    high = pair_analysis(rows(4), by_id)["d4_two_hop"]["image_think_off"]
-    assert low["nonpair_all_clear"] == {"n": 4, "all_clear": 0} and high["nonpair_all_clear"] == {"n": 4, "all_clear": 4}
+    high = pair_analysis(rows(9), by_id)["d4_two_hop"]["image_think_off"]
+    assert low["nonpair_all_clear"] == {"n": 9, "all_clear": 0} and high["nonpair_all_clear"] == {"n": 9, "all_clear": 9}
     def md(v):
         return render_md({"model": "m", "n_items": 1, "calls": 0, "complete": True, "accuracy": [], "lock_guess": {"available": False, "note": "n/a"},
                           "pairs": {"d4_two_hop": {"image_think_off": v}}, "beat4": {"chosen": None, "reason": "r"},
                           "proceed": {"verdict": "PASS", "rule": "r", "best_image_acc": 0.5}})
-    assert "0 of 4 (0%)" in md(low) and "4 of 4 (100%)" in md(high) and "the moment to show" in md(low) and "fault" not in md(low).lower()
+    assert "0 of 9 (0%)" in md(low) and "9 of 9 (100%)" in md(high) and "the moment to show" in md(low) and "fault" not in md(low).lower()
+    few = {**low, "nonpair_all_clear": {"n": 1, "all_clear": 0}}  # review CR-A: one question is not a finding
+    assert "cannot be told apart" in md(few) and "0 of 1" not in md(few)
 
 
 def test_lock_guess_report_shows_both_numbers_against_the_limit():
