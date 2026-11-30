@@ -394,3 +394,12 @@ def test_post_needs_header_and_valid_dials_and_generate_first(generated_root, tm
         server.shutdown()
     fresh = DemoApp(repo_root=app.root, sync=True)
     assert fresh.start_test(False)[0] == 409
+
+
+def test_groq_request_too_large_is_a_setup_error_not_a_retry():
+    """2026-11-30 smoke test: the free plan allows 1000 output tokens per minute, so max_tokens 4096 is refused every time."""
+    from evaluate.adapters.base import is_retryable
+    from evaluate.adapters.groq import map_http_error
+    body = '{"error": {"message": "Request too large for model `qwen/qwen3.8-27b` on output tokens per minute (OTPM): Limit 1000, Requested 2928."}}'
+    err = map_http_error(429, body, None, "qwen/qwen3.8-27b")
+    assert not is_retryable(err) and "max_output_tokens" in str(err)

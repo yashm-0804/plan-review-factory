@@ -54,6 +54,11 @@ def map_http_error(code: int, body: str, retry_after: str | None, model: str) ->
         pass
     if code in (401, 403):
         return AdapterError(code, KEY_HELP)
+    if code in (413, 429) and "request too large" in detail.lower():
+        # one request asks for more tokens than the plan allows per minute (free plan: 1000 output tokens per minute,
+        # checked 2026-11-30); waiting cannot fix it, so stop with a setup hint instead of retrying
+        return AdapterError(413, f"Groq says the request is too large for {model} on this plan: {detail[:160]}. "
+                                 "Lower max_output_tokens for it in config/models.toml.", quota_exhausted=True)
     if code == 429:
         if _is_daily_limit(detail):  # a daily limit: retrying only burns the call budget
             return AdapterError(429, f"Groq daily limit reached for {model}: {detail[:200]}. Try again tomorrow.", quota_exhausted=True)
