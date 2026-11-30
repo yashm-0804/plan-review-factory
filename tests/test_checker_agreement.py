@@ -75,6 +75,19 @@ def test_way_out_agrees_on_clean_sheets(run_dir):
     assert agree_n / len(wo) >= 0.9, (agree_n, len(wo))
 
 
+def test_way_out_is_unsure_when_two_doors_are_close(run_dir, monkeypatch):
+    """Review CR-4, 2026-11-30: when the best two doors are within MIN_MARGIN of each other the checker must say unsure,
+    never guess. A huge margin makes every room with two or more usable doors "close"."""
+    from checker import wayout
+    items = [json.loads(line) for line in (run_dir / "tasks.jsonl").read_text().splitlines()]
+    wo = [i for i in items if i["qtype"] == "f2_way_out" and i["dials"].get("condition") == "clean" and len(i["options"]) >= 2][:6]
+    assert wo
+    monkeypatch.setattr(wayout, "MIN_MARGIN", 100.0)
+    outs = [cli.check_item(run_dir / "items" / f"{it['item_id']}.checker_in.json", run_dir) for it in wo]
+    assert all(o["status"] != "ok" for o in outs)
+    assert any("within" in o["notes"] for o in outs)
+
+
 def test_f1_locked_both_shapes_and_many_locks(tmp_path_factory):
     """Single lock -> door string with targets {}; several locks -> door string per named room."""
     # Single-lock plans are rare in the default mix (1 in 72 since FS2 plans have no locks), so decoys are off here

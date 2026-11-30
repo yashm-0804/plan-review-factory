@@ -27,3 +27,13 @@ def test_dockerfile_copies_no_env_and_sets_no_key():
     assert not re.search(r"(KEY|TOKEN|SECRET)\s*=", code)
     assert "--frozen" in code and "ENTRYPOINT" in code and "USER prf" in code and "--mode\", \"replay" in code
     assert "uv:0.11.25" in code  # pinned
+
+
+def test_human_check_answer_key_is_never_committed_or_shipped():
+    """Review CR-2, 2026-11-30: key.private.json was ignored only under out/; a run kept under samples/ would have committed it."""
+    import subprocess
+    lines = _ignore_lines()
+    assert "**/key.private.json" in lines and not any(x.rstrip("/").endswith("human") for x in lines)  # src/human/ must ship
+    for path in ("samples/s1/human/s1/key.private.json", "human/key.private.json"):
+        assert subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT).returncode == 0, path
+    assert subprocess.run(["git", "check-ignore", "-q", "src/human/score.py"], cwd=ROOT).returncode != 0

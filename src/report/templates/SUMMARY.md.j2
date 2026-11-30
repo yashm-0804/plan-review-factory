@@ -2,12 +2,7 @@
 
 Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.provenance }}** {% if not ov.meta %}· run date: {{ ov.date }}{% endif %}
 
-{% if ov.meta %}<!-- RUNMETA-START -->
-Run details (UTC {{ ov.meta.started_utc }} to {{ ov.meta.ended_utc }}, mode {{ ov.meta.mode }}, prompt {{ ov.meta.prompt_version }}, renderer {{ ov.meta.renderer_version }}, commit {{ ov.meta.commit_short }}):
-{% for m in ov.meta.models %}
-- {{ m.ref|md }}: {{ m.adapter }} {{ m.adapter_version }}, {{ m.sdk|md }} {{ m.sdk_version|md }}, temperature {{ m.temperature }}, thinking {{ m.thinking }}, max output {{ m.max_output_tokens }} tokens, media resolution {{ m.media_resolution }}
-{% endfor %}
-<!-- RUNMETA-END -->
+{% if ov.meta %}The run date, times, model settings and the code commit are in run_details.html (not covered by prf verify, because they change on every run).
 {% endif %}
 
 {% if ov.all_fake %}

@@ -40,7 +40,7 @@ def read_answers(paths: list[Path], key: dict) -> tuple[list[dict], list[str]]:
                 who = key["items"][ref]["person"]
                 if (r.get("person") or "").strip() and (r["person"].strip() != who):
                     problems.append(f"{Path(path).name} line {line_no}: question {ref} belongs to {who}, not {r['person'].strip()}; counted for {who}")
-                if letter and letter not in "ABCD":
+                if letter and letter not in {"A", "B", "C", "D"}:  # a set, not a string: "AB" is not a letter
                     problems.append(f"{Path(path).name} line {line_no}: '{letter}' is not A, B, C or D; counted as could not tell")
                     letter = ""
                 seen.add(ref)

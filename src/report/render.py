@@ -2,7 +2,7 @@
 
 What this does: gathers the numbers, copies the featured pair PNGs, draws charts, and renders two templates with Jinja2 (HTML is auto-escaped, so model text can never run as markup).
 What it reads: the run folder through report.load.
-What it writes: report/index.html, report/SUMMARY.md, report/assets/*.png, report/assets/pairs/*.png.
+What it writes: report/index.html, report/SUMMARY.md, report/run_details.html (times and versions), report/assets/*.png, report/assets/pairs/*.png.
 """
 
 from __future__ import annotations
@@ -76,4 +76,9 @@ def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = N
     md = out / "SUMMARY.md"
     html.write_text(env.get_template("index.html.j2").render(**ctx), encoding="utf-8", newline="\n")
     md.write_text(env.get_template("SUMMARY.md.j2").render(**ctx), encoding="utf-8", newline="\n")
+    details = out / "run_details.html"  # times and versions only, kept apart so the two pages above are hashed whole
+    if ov.get("meta"):
+        details.write_text(env.get_template("run_details.html.j2").render(**ctx), encoding="utf-8", newline="\n")
+    elif details.exists():
+        details.unlink()
     return [html, md]

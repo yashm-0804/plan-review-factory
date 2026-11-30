@@ -146,3 +146,15 @@ def test_report_without_scores_says_not_run(tmp_path):
 def test_opaque_ref_hides_the_item_id():
     r = opaque_ref("P0001-F2-trapped-01", 1)
     assert len(r) == 8 and "F2" not in r and r != opaque_ref("P0001-F2-trapped-01", 2)
+
+
+
+def test_two_letters_are_not_an_answer(tmp_path):
+    """Review CR-3, 2026-11-30: "AB" passed a substring check and was scored as a wrong answer instead of could not tell."""
+    from human.score import read_answers
+    key = {"items": {"r1": {"person": "A"}, "r2": {"person": "A"}}}
+    f = tmp_path / "a.csv"
+    f.write_text("ref,person,answer\nr1,A,ab\nr2,A, c \n")
+    rows, problems = read_answers([f], key)
+    got = {r["ref"]: r["letter"] for r in rows}
+    assert got == {"r1": "", "r2": "C"} and any("'AB' is not A, B, C or D" in p for p in problems)

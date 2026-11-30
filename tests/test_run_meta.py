@@ -41,7 +41,7 @@ def test_metadata_does_not_change_manifest_but_other_edits_do(tmp_path):
     # a second replay at a much later time: new start and end times in run_summary.json and in both report pages
     _eval(run, tmp_path, "replay", iter(["2027-01-01T00:00:00Z", "2027-01-01T00:09:09Z"]).__next__)
     build_report(run, "ev1")
-    assert "2027-01-01T00:00:00Z" in (run / "report/index.html").read_text()
+    assert "2027-01-01T00:00:00Z" in (run / "report/run_details.html").read_text()
     assert verify_manifest(run) == []
     # changing a real number is still caught
     p = run / "results/ev1/run_summary.json"
@@ -55,9 +55,10 @@ def test_report_shows_metadata_not_unrecorded(tmp_path):
     run = make_run(tmp_path, 2)
     _eval(run, tmp_path, "record", iter(["2026-12-01T10:00:00Z", "2026-12-01T10:00:05Z"]).__next__)
     html, md = build_report(run, "ev1")
-    h, m = html.read_text(), md.read_text()
-    assert "2026-12-01T10:00:00Z" in h and "not recorded" not in h and "fake-1" in h and "temperature 0" in h
-    assert "2026-12-01T10:00:00Z" in m and "not recorded" not in m
+    h, m, d = html.read_text(), md.read_text(), (run / "report/run_details.html").read_text()
+    assert "run_details.html" in h and "not recorded" not in h and "2026-12-01" not in h  # times live on run_details.html only
+    assert "2026-12-01T10:00:00Z" in d and "fake-1" in d and "temperature 0" in d
+    assert "run_details.html" in m and "not recorded" not in m
 
 
 def test_final_config_has_a_fresh_seed_and_default_dials():
@@ -71,3 +72,21 @@ def test_final_config_has_a_fresh_seed_and_default_dials():
     assert final["seed"] == 2026 and final["seed"] not in used
     del final["seed"], default["seed"]
     assert final == default  # only the seed differs
+
+
+def test_report_pages_are_hashed_whole(tmp_path):
+    """Review CR-1, 2026-11-30: an ignored marker block inside index.html let any HTML (a fake score) be added past prf verify.
+    The result pages are now hashed whole; only run_details.html (times and versions) is listed but not compared."""
+    run = make_run(tmp_path, 2)
+    _eval(run, tmp_path, "record", iter(["2026-12-01T10:00:00Z"] * 2).__next__)
+    build_report(run, "ev1")
+    write_manifest(run)
+    page = run / "report/index.html"
+    clean = page.read_text()
+    page.write_text(clean + "<!-- RUNMETA-START --><style>b{display:none}</style><b>GPT 99%</b><!-- RUNMETA-END -->")
+    assert any("index.html" in x for x in verify_manifest(run))
+    page.write_text(clean)
+    (run / "report/run_details.html").write_text("edited times")
+    assert verify_manifest(run) == []
+    (run / "report/run_details.html").unlink()
+    assert verify_manifest(run)  # a missing page is still noticed

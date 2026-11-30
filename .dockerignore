@@ -11,10 +11,13 @@ cache
 .pre-commit-config.yaml
 **/__pycache__
 **/*.pyc
-*.egg-info
-*.pdf
-*.onnx
-*.log
+**/*.egg-info
+**/*.pdf
+**/*.onnx
+**/*.log
+**/key.private.json
+**/cache/*.live.json
+.cache
 data
 third_party_local
 .DS_Store

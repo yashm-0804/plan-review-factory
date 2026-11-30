@@ -42,12 +42,12 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(data)
 
 
-RUN_META_BLOCK = re.compile(rb"<!-- RUNMETA-START -->.*?<!-- RUNMETA-END -->", re.DOTALL)
+RUN_DETAILS_PAGE = "report/run_details.html"  # times, versions and settings only (AI-4); the result pages are hashed whole
 
 
 def sha256_manifest(run_dir: Path, path: Path) -> str:
     """The hash recorded in the manifest. Same as sha256_file, except that the run metadata (start and end times, git commit and so on,
-    AI-4) is left out of results/*/run_summary.json and the two report pages: it changes on every run, and the numbers do not."""
+    AI-4) is left out of results/*/run_summary.json, and report/run_details.html is listed but not compared: they change on every run, and the numbers do not. The two report pages are hashed whole."""
     rel = path.relative_to(run_dir).as_posix()
     if re.fullmatch(r"results/[^/]+/run_summary\.json", rel):
         try:
@@ -57,8 +57,10 @@ def sha256_manifest(run_dir: Path, path: Path) -> str:
                 return sha256_bytes(json.dumps(obj, sort_keys=True).encode())
         except (ValueError, OSError):
             pass
-    elif rel in ("report/index.html", "report/SUMMARY.md"):
-        return sha256_bytes(RUN_META_BLOCK.sub(b"", path.read_bytes()))
+    elif rel == RUN_DETAILS_PAGE:
+        # listed (so a missing or extra page is noticed) but its content is not compared: it changes on every run.
+        # Review CR-1, 2026-11-30: an ignored block inside index.html let any HTML be added past prf verify.
+        return "not-compared:run-details"
     return sha256_file(path)
 
 
