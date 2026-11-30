@@ -14,9 +14,11 @@ from typing import Any, Iterator
 from PIL import Image
 
 from factory.geometry.graph import compute_derived, trapped_rooms
+from factory.geometry.travel import fs2_verdicts
 from factory.questions.candidate import ALL_CLEAR
 from factory.render import sheet
 from factory.render.sheet import render_scene
+from factory.scene.extras import rule_box_for
 from factory.scene.model import Scene
 from factory.validate import normalise
 
@@ -56,13 +58,21 @@ def alter(kind: str, scene: Scene, item: dict[str, Any], rng: random.Random) -> 
         if not hit:
             return None
         return _without(s, rng.choice(hit).id)
-    if kind in ("picture_scale_label", "picture_rule_limit") and q.startswith("f5_"):
+    if kind in ("picture_scale_label", "picture_rule_limit") and q == "f5_fs2_room":
+        # Only the walking-distance question depends on the scale and the printed limit (FS1 is about door swing).
+        # Both faults change the sheet only, so a reader who trusts it gets a different answer; the stored one goes stale.
+        limit, factor = s.rule_box.fs2_limit_m, 1.0
         if kind == "picture_scale_label":
+            true_len = s.sheet.scale_bar.length_m
             s.sheet.scale_bar.length_m += 10  # the end number only; redraw() keeps the bar's drawn length
-        elif q == "f5_fs2_room":
-            s.rule_box.fs2_limit_m = 45 if s.rule_box.fs2_limit_m == 30 else 30
+            factor = s.sheet.scale_bar.length_m / true_len  # every distance read off the sheet grows by this much
         else:
-            return None
+            # flip the printed FS2 limit; the rule text is what is drawn, so rebuild it (the building itself is unchanged)
+            s.rule_box = rule_box_for(limit == 30)
+            limit = s.rule_box.fs2_limit_m
+        over = fs2_verdicts(s, limit / factor)  # rooms whose walk, as read off the changed sheet, is over the printed limit
+        if normalise(over or ALL_CLEAR) == normalise(ans):
+            return None  # the sheet changed but the answer would not: not a fault the checker can catch
         return s
     return None
 

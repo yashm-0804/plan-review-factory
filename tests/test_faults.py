@@ -124,3 +124,29 @@ def test_plant_error_is_counted_not_fatal(run_dir, monkeypatch):
     specs = fr.plant(run_dir, fr.load_pool(run_dir), counts, 1)
     assert specs and not any(s["type"] in fr.pictures.PICTURE_FAULTS for s in specs)
     assert sum(fr.PLANT_ERRORS.values()) > 0
+
+
+def test_f5_picture_faults_change_the_drawn_sheet_and_the_answer(run_dir):
+    """2026-11-30: the rule-limit fault changed only the stored number (the sheet draws the rule text), and the scale fault
+    was planted on FS1 questions whose answer the scale cannot change, so both were caught 0/20. Now each must redraw the
+    sheet and change the answer, and FS1 questions get neither."""
+    from PIL import ImageChops
+    from factory.validate import normalise
+    from faults.pictures import ALL_CLEAR, fs2_verdicts
+    items = [json.loads(x) for x in (run_dir / "tasks.jsonl").read_text().splitlines()]
+    fs1 = next(i for i in items if i["qtype"].startswith("f5_fs1"))
+    scene = Scene.model_validate_json((run_dir / "plans" / fs1["plan_id"] / "scene.json").read_text())
+    assert pictures.alter("picture_scale_label", scene, fs1, random.Random(0)) is None
+    planted = 0
+    for it in (i for i in items if i["qtype"] == "f5_fs2_room"):
+        scene = Scene.model_validate_json((run_dir / "plans" / it["plan_id"] / "scene.json").read_text())
+        new = pictures.alter("picture_rule_limit", scene, it, random.Random(0))
+        if new is None:
+            continue
+        planted += 1
+        assert new.rule_box.fs2_limit_m != scene.rule_box.fs2_limit_m
+        assert normalise(fs2_verdicts(new, new.rule_box.fs2_limit_m) or ALL_CLEAR) != normalise(it["answer_value"])
+        before = pictures.render_scene(scene)[0].convert("RGB")
+        after = pictures.redraw("picture_rule_limit", new, scene).convert("RGB")
+        assert ImageChops.difference(before, after).getbbox() is not None  # the printed limit really changed
+    assert planted
