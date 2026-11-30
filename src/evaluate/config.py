@@ -25,6 +25,7 @@ class ModelConfig:
     base_url_env: str | None = None
     max_concurrency: int = 4
     rpm: int | None = None
+    tpm_out: int | None = None  # optional: output tokens a minute the plan allows; pacing reserves max_output_tokens per request against it
     max_output_tokens: int = 64
     temperature: float = 0.0
     thinking: str = "off"

@@ -56,6 +56,7 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 {% else %}a mix of saved replies and live calls.{% endif %}
 {% if not ov.meta %}Run date: {{ ov.date }}. {% endif %}Intervals are 95% Wilson intervals. The dashed line is the score from guessing.</div>
 {% if ov.meta %}<p class="muted">How this was run (run date, start and end times, model settings, code commit): <a href="run_details.html">run_details.html</a>. That page changes on every run, so <code>prf verify</code> does not cover it; every number on this page is covered.</p>{% else %}<p class="muted">Run details (times, model settings, commit) were not recorded for this run.</p>{% endif %}
+{% if ov.busy %}<p class="muted">Provider was busy: {{ ov.busy.busy_replies }} "busy" replies (not counted as questions asked), about {{ ov.busy.busy_min }} min spent waiting, {{ ov.busy.cooldowns }} cool-down pause(s). This only costs time; the answers are the same.</p>{% endif %}
 {% for w in ov.warnings %}<div class="warn">{{ w }}</div>{% endfor %}
 
 <div class="cards">

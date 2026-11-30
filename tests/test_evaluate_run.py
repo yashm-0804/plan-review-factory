@@ -148,7 +148,7 @@ def test_retries_count_against_budget():
 
 def test_run_survives_transient_errors(tmp_path):
     run = make_run(tmp_path, 2)
-    ad = FakeAdapter("fake-1", script=[429, None])
+    ad = FakeAdapter("fake-1", script=[500, None])
     s = run_eval(run, load_items(run), [FAKE_CFG], ["options_only"], "record", 20, 5.0, tmp_path / "cache", adapters={FAKE_CFG.ref: ad})
     assert s.calls == 3 and s.jobs_ok == 2 and not s.failed
     rows = [json.loads(l) for l in (run / "results/eval/responses.jsonl").read_text().splitlines()]
@@ -208,7 +208,7 @@ def test_duplicate_requests_are_sent_once_and_score_identically(tmp_path):
 
 def test_calls_report_real_attempts_including_failures(tmp_path):
     run = make_run(tmp_path, 2)
-    ad = FakeAdapter("fake-1", script=[429, 500, None])
+    ad = FakeAdapter("fake-1", script=[500, 500, None])
     s = run_eval(run, load_items(run), [FAKE_CFG], ["options_only"], "record", 20, 5.0, tmp_path / "cache", adapters={FAKE_CFG.ref: ad})
     assert s.calls == ad.calls == 4 and s.jobs_ok == 2
     summ = json.loads((run / "results/eval/run_summary.json").read_text())
