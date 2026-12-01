@@ -312,7 +312,7 @@ def test_full_flow_generate_test_results_report(generated_root, tmp_path, monkey
         # per-model detail: escaped, with thumbnail link, right answer and collapsible reply
         code, html = call(base, "/fragment/model?ref=groq%2Fqwen3.8-27b")
         html = html.decode()
-        assert code == 200 and "<script>" not in html and "&lt;script&gt;" in html and "<details>" in html and "Right answer" in html and "/files/" in html
+        assert code == 200 and "<script>" not in html and "&lt;script&gt;" in html and "<details open>" in html and "Right answer" in html and "/files/" in html
         assert call(base, "/fragment/model?ref=nope")[0] == 404
         # report
         code, rep = call(base, "/fragment/report")
@@ -408,3 +408,26 @@ def test_groq_request_too_large_is_a_setup_error_not_a_retry():
     body = '{"error": {"message": "Request too large for model `qwen/qwen3.8-27b` on output tokens per minute (OTPM): Limit 1000, Requested 2928."}}'
     err = map_http_error(429, body, None, "qwen/qwen3.8-27b")
     assert not is_retryable(err) and "max_output_tokens" in str(err)
+
+
+def test_demo_asks_models_to_explain_and_keeps_the_evaluation_prompt():
+    """User request 2026-12-01: the demo shows each model's reasoning. Only the demo uses the explain style; the frozen p1 prompt is unchanged."""
+    from evaluate import EXPLAIN_PROMPT_VERSION, PROMPT_VERSION
+    from evaluate.prompts import FORMAT_LINE, build_request
+    item = {"question": "Which door connects R4 to H1?", "options": [{"letter": "A", "value": "D1"}, {"letter": "B", "value": "D2"}]}
+    plain = build_request(item, "image", b"png", {})
+    explain = build_request(item, "image", b"png", {}, style="explain")
+    assert plain.user_text.endswith(FORMAT_LINE) and "explain" not in plain.user_text
+    assert "explain how you got the answer" in explain.user_text and explain.user_text.endswith("ANSWER: <letter>")
+    assert PROMPT_VERSION == "p1" and EXPLAIN_PROMPT_VERSION != PROMPT_VERSION
+
+
+def test_model_fragment_shows_reasoning_open_and_flags_answer_only_replies():
+    item = {"item_id": "P1-F1-connects-01", "plan_id": "P1", "image": "plans/P1/plan.png", "qtype": "f1_connects", "question": "Q?",
+            "options": [{"letter": "A", "value": "D1"}], "answer_letter": "A", "answer_value": "D1"}
+    snap = {"label": "M", "ref": "x/m", "state": "done", "message": "", "answered": 1}
+    row = {"correct": True, "parsed_letter": "A", "parse_status": "ok", "raw_text": "R4's only door to H1 is D1.\nANSWER: A"}
+    html = pages.model_fragment([item], snap, {"P1-F1-connects-01": row}, {}, "run")
+    assert "<details open>" in html and "reasoning" in html and "has no reasoning" not in html and 'class="thumb zoom"' in html
+    bare = pages.model_fragment([item], snap, {"P1-F1-connects-01": {**row, "raw_text": "ANSWER: A"}}, {}, "run")
+    assert "has no reasoning" in bare

@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from evaluate import PROMPT_VERSION, RENDERER_VERSION
+from evaluate import EXPLAIN_PROMPT_VERSION, RENDERER_VERSION
 from evaluate.adapters import make_adapter
 from evaluate.cache import Cache, build_record, cache_path
 from evaluate.config import ModelConfig
@@ -116,7 +116,7 @@ def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter) -> 
         with state.lock:
             state.current_item, state.current_n = item["item_id"], n
         summary = Summary()
-        job = prepare_jobs([item], [cfg], ["image"], run_dir, caches, mode, RENDERER_VERSION, summary)[0]
+        job = prepare_jobs([item], [cfg], ["image"], run_dir, caches, mode, RENDERER_VERSION, summary, style="explain")[0]  # the model explains, then answers
         if job.cached:
             c = job.cached
             row = make_row(job, c["reply_text"], c["usage"], c.get("raw_status", "ok"), c.get("latency_ms", 0), c.get("attempts", 1), True)
@@ -151,7 +151,7 @@ def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter) -> 
             latency = int((time.monotonic() - t0) * 1000)
             caches[cfg.ref].append(build_record(
                 cache_key=job.key, adapter=cfg.adapter, model_id=cfg.model_id, item_id=item["item_id"], condition="image",
-                prompt_version=PROMPT_VERSION, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
+                prompt_version=job.prompt_version, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
                 raw_status=reply.raw_status, latency_ms=latency, attempts=attempts))
             row = make_row(job, reply.text, reply.usage, reply.raw_status, latency, attempts, False)
         with state.lock:
@@ -182,5 +182,5 @@ def write_results(run_dir: Path, items: list[dict], states: list[ModelState], re
         "mode": "replay" if replay_only else "record", "calls": sum(1 for r in rows if not r["from_cache"]),
         "cache_hits": sum(1 for r in rows if r["from_cache"]), "failed": [f"{s.ref}: {e}" for s in states for e in s.errors.values()],
         "misses": [], "skipped": 0, "est_cost_usd": 0.0, "stop_reason": None, "warnings": ["demo page: a small question set"],
-        "prompt_version": PROMPT_VERSION, "renderer_version": RENDERER_VERSION})
+        "prompt_version": EXPLAIN_PROMPT_VERSION, "renderer_version": RENDERER_VERSION})
     return out

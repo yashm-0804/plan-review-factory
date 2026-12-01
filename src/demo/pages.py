@@ -40,13 +40,17 @@ def model_fragment(items: list[dict], snap: dict, rows: dict, errors: dict, run_
             ok = row["correct"]
             verdict = f'<b class="{"ok" if ok else "bad"}">{"RIGHT" if ok else "WRONG"}</b>'
             given = f"{e(row['parsed_letter'] or '(none)')} ({e(row['parse_status'])})"
-            reply = f"<details><summary>Model reply</summary><pre>{e(row['raw_text'])}</pre></details>"
+            text = row["raw_text"] or ""
+            only_answer = len([ln for ln in text.splitlines() if ln.strip()]) <= 1
+            note = ('<p class="warn"><small>This saved reply has no reasoning: it was recorded with the answer-only prompt, or the model '
+                    'gave only the answer line.</small></p>') if only_answer else ""
+            reply = f'<details open><summary>Model\'s reasoning and answer</summary><pre>{e(text)}</pre>{note}</details>'
         else:
             verdict = '<b class="bad">NO ANSWER</b>'
             given = e(errors.get(iid, "not asked yet"))
             reply = ""
         parts.append(
-            f'<div class="q"><a href="{e(img)}" target="_blank"><img class="thumb" src="{e(img)}" alt="plan {e(it["plan_id"])}"></a>'
+            f'<div class="q"><a href="{e(img)}" target="_blank"><img class="thumb zoom" src="{e(img)}" alt="plan {e(it["plan_id"])}" title="Click to see full size"></a>'
             f'<div><p><b>{e(iid)}</b> <small>{e(it["qtype"])}</small></p><p>{e(it["question"])}</p><ul>{opts}</ul>'
             f'<p>Model answered: {given}. Right answer: {e(it["answer_letter"])} ({e(value_text(it["answer_value"]))}). {verdict}</p>{reply}</div></div>')
     return "".join(parts)

@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from evaluate import PROMPT_VERSION, RENDERER_VERSION
+from evaluate import EXPLAIN_PROMPT_VERSION, PROMPT_VERSION, RENDERER_VERSION
 from evaluate.adapters import adapter_info, make_adapter
 from evaluate.baselines import DEFAULT_WRONG_IMAGE_N, choose_wrong_image, wrong_image_subset
 from evaluate.cache import Cache, build_record, cache_path, make_cache_key
@@ -48,6 +48,7 @@ class Job:
     image_hash: str | None
     cached: dict | None = None
     wrong_image_of: str | None = None
+    prompt_version: str = PROMPT_VERSION
 
 
 @dataclass
@@ -104,7 +105,7 @@ def make_row(job: Job, text: str, usage: dict, raw_status: str, latency_ms: int,
     cfg = job.cfg
     return {
         "item_id": job.item["item_id"], "model_ref": cfg.ref, "condition": job.condition, "wrong_image_of": job.wrong_image_of,
-        "prompt_version": PROMPT_VERSION, "cache_key": job.key, "from_cache": from_cache, "raw_text": text,
+        "prompt_version": job.prompt_version, "cache_key": job.key, "from_cache": from_cache, "raw_text": text,
         "parsed_letter": letter, "parsed_value": value, "parse_status": status,
         "hedged": status in ("ok", "fallback") and is_hedged(text),
         "correct": letter is not None and letter == job.item["answer_letter"],
@@ -125,7 +126,8 @@ def load_png(run_dir: Path, item: dict, summary: Summary, who: str) -> tuple[byt
 
 
 def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str, renderer_version: str, summary: Summary,
-                 wrong_image_n: int = DEFAULT_WRONG_IMAGE_N):
+                 wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, style: str = "answer"):
+    version = PROMPT_VERSION if style == "answer" else EXPLAIN_PROMPT_VERSION
     jobs = []
     wrong = {i["item_id"] for i in wrong_image_subset(items, wrong_image_n)} if "wrong_image" in conditions else set()
     for item in items:
@@ -146,10 +148,11 @@ def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str
             else:
                 use_png, use_hash, src = png, actual_hash, item
             for cfg in cfgs:
-                req = build_request(item, cond, use_png, cfg.params)
+                req = build_request(item, cond, use_png, cfg.params, style)
                 ident = {"plan_id": src["plan_id"], "image_pixel_sha256": src["image_pixel_sha256"]} if uses_image(cond) else None
-                key = make_cache_key(cfg.adapter, cfg.model_id, cfg.params, PROMPT_VERSION, req.system, req.user_text, ident, renderer_version)
-                job = Job(item, cfg, cond, req, key, use_hash if ident else None, wrong_image_of=other["plan_id"] if other else None)
+                key = make_cache_key(cfg.adapter, cfg.model_id, cfg.params, version, req.system, req.user_text, ident, renderer_version)
+                job = Job(item, cfg, cond, req, key, use_hash if ident else None, wrong_image_of=other["plan_id"] if other else None,
+                          prompt_version=version)
                 if mode != "live":
                     job.cached = caches[cfg.ref].get(key)
                     if job.cached and ident and job.cached.get("image_pixel_sha256") != use_hash:
@@ -269,7 +272,7 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
         if mode == "record":
             caches[cfg.ref].append(build_record(
                 cache_key=job.key, adapter=cfg.adapter, model_id=cfg.model_id, item_id=job.item["item_id"], condition=job.condition,
-                prompt_version=PROMPT_VERSION, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
+                prompt_version=job.prompt_version, image_pixel_sha256=job.image_hash, reply_text=reply.text, usage=reply.usage,
                 raw_status=reply.raw_status, latency_ms=latency, attempts=attempts))
         with lock:
             done[job.key] = (reply, latency, attempts)

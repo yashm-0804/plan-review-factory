@@ -5,4 +5,5 @@ What it reads and writes: reads tasks.jsonl and images from a run folder; writes
 """
 
 PROMPT_VERSION = "p1"
+EXPLAIN_PROMPT_VERSION = "p1-explain"  # the demo page: same prompt, but the model explains before the ANSWER line
 RENDERER_VERSION = "r1"

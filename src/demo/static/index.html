@@ -17,6 +17,10 @@ button:disabled{cursor:not-allowed}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}
 .bar{background:#eee;height:8px;margin-top:4px}.fill{background:#06c;height:8px}
 pre{white-space:pre-wrap;background:#f6f6f6;padding:6px}
+img.zoom,.plan img,.card img{cursor:zoom-in}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
+#lb.on{display:flex}#lb img{max-width:97vw;max-height:95vh;background:#fff;box-shadow:0 0 12px #000}
+#lb p{position:fixed;top:8px;right:16px;color:#fff;margin:0;font-size:14px}
 </style></head><body>
 <h1>Plan Review Factory demo</h1>
 <p>Plain demo page. Plans are generated fresh here; the full run's answers are pixel-checked separately by <code>prf validate</code>.</p>
@@ -36,6 +40,7 @@ pre{white-space:pre-wrap;background:#f6f6f6;padding:6px}
 </div>
 <div id="cards" class="cards"></div>
 <div id="detail"></div>
+<div id="lb" onclick="closeLb()"><p>Click anywhere or press Esc to close</p><img id="lbimg" alt="plan, full size"></div>
 <script>
 var S = null, sel = null, view = null, lastSig = '';
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -55,8 +60,21 @@ function startTest() {
   post('/api/test', {replay_only: document.getElementById('replay').checked})
     .then(function (r) { if (r.error) document.getElementById('testMsg').textContent = r.error; });
 }
-function showReport() { view = 'report'; sel = null; var d = document.getElementById('detail'); setFragment(d, '/fragment/report'); }
-function pick(ref) { sel = ref; view = 'model'; setFragment(document.getElementById('detail'), '/fragment/model?ref=' + encodeURIComponent(ref)); }
+function closeDetail() { view = null; sel = null; document.getElementById('detail').textContent = ''; if (S) render(); }
+// Clicking the same button or card again closes what it opened (user request, 2026-12-01).
+function showReport() { if (view === 'report') { closeDetail(); return; } view = 'report'; sel = null; setFragment(document.getElementById('detail'), '/fragment/report'); }
+function pick(ref) { if (view === 'model' && sel === ref) { closeDetail(); return; } openModel(ref); }
+function openModel(ref) { sel = ref; view = 'model'; setFragment(document.getElementById('detail'), '/fragment/model?ref=' + encodeURIComponent(ref)); }
+// Full-size view for any plan picture on the page: the plan list, the cards and the model answers.
+function openLb(src) { document.getElementById('lbimg').src = src; document.getElementById('lb').className = 'on'; }
+function closeLb() { document.getElementById('lb').className = ''; document.getElementById('lbimg').removeAttribute('src'); }
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeLb(); });
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (t.tagName === 'IMG' && t.id !== 'lbimg' && (t.closest('#plans') || t.closest('#cards') || t.closest('#detail'))) {
+    ev.preventDefault(); ev.stopPropagation(); openLb(t.src);
+  }
+}, true);
 function render() {
   var s = S, g = s.generate;
   document.getElementById('genBtn').disabled = g.state === 'generating' || s.testing;
@@ -99,7 +117,7 @@ function render() {
     cards.appendChild(c);
   });
   var sig = JSON.stringify(s.models.map(function (m) { return [m.done, m.state]; }));
-  if (sig !== lastSig) { lastSig = sig; if (view === 'model' && sel) pick(sel); if (view === 'report') showReport(); }
+  if (sig !== lastSig) { lastSig = sig; if (view === 'model' && sel) openModel(sel); if (view === 'report') setFragment(document.getElementById('detail'), '/fragment/report'); }
 }
 function poll() { fetch('/api/status').then(function (r) { return r.json(); }).then(function (j) { S = j; render(); }).catch(function () {}); }
 poll(); setInterval(poll, 1000);
