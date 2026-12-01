@@ -354,7 +354,7 @@ def test_missing_groq_key_fails_only_that_card(generated_root, tmp_path, monkeyp
     assert by["groq/qwen3.8-27b"]["state"] == "failed"
     assert by["groq/qwen3.8-27b"]["message"] == "No GROQ_API_KEY yet. A teammate needs a free Groq account; put the key in .env"
     assert adapters["groq/qwen3.8-27b"].calls == 0
-    assert by["ollama/llama3.2-vision:11b"]["state"] == "done" and by["cloudflare/mistral-small-3.1"]["state"] == "done"
+    assert by["cloudflare/llama-4-scout"]["state"] == "done" and by["cloudflare/mistral-small-3.1"]["state"] == "done"
     assert st["all_finished"]  # failed counts as finished, so View report appears
     assert "No GROQ_API_KEY yet" in app.report_html()
 

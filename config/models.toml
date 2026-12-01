@@ -115,6 +115,8 @@ price_out_per_m = 0.0       # free tier
 # and Mistral Small 3.1 (Mistral, on Cloudflare). Gemma 4 26B (Google, above) stays for the full evaluation, not on a demo card.
 
 # Llama 3.2 Vision 11B (Meta), running locally in Ollama: free, no key, no daily limit, but slow. Download 7.8 GB
+# NOT USABLE with Ollama 0.40.19: loading fails with "unknown model architecture: 'mllama'" (tested 2026-11-30, ID 6f2f9757ae97).
+# Kept for a later Ollama that supports it; the demo uses Llama 4 Scout on Cloudflare instead.
 # (https://ollama.com/library/llama3.2-vision, checked 2026-11-30); about 8 to 10 GB of memory while it runs, so run it
 # alone (one call at a time) on a 16 GB Mac. Digest: not known yet, the download was still running on 2026-11-30; fill it in
 # from `ollama list` (the ID column) once `ollama pull llama3.2-vision:11b` has finished. English is the only language it supports.
@@ -155,16 +157,17 @@ thinking = "off"
 price_in_per_m = 0.0        # free plan
 price_out_per_m = 0.0       # free plan
 
-# Backup if Mistral Small misbehaves: Llama 4 Scout 17B (Meta, also on Cloudflare, same keys). Not measured by us. By the
-# project's rough arithmetic in research/notes/free-vision-models-2026-11-30.md it costs more neurons a question than Mistral
-# (about 140 questions a day against about 188). Same settings as above; uncomment to use it.
-# ["cloudflare/llama-4-scout"]
-# adapter = "cloudflare"
-# model_id = "@cf/meta/llama-4-scout-17b-16e-instruct"
-# max_concurrency = 2
-# rpm = 30
-# max_output_tokens = 400
-# temperature = 0
-# thinking = "off"
-# price_in_per_m = 0.0
-# price_out_per_m = 0.0
+# Llama 4 Scout 17B (Meta) on Cloudflare Workers AI, free plan, same keys as Mistral above. The demo's Meta card (2026-11-30):
+# the local Llama 3.2 Vision cannot load in Ollama 0.40.19 ("unknown model architecture: 'mllama'"). Measured 2026-11-30 on 3 plan
+# questions: 2.1 to 17.9 s, about 49 neurons each (1,982 prompt tokens with the picture), 2 of 3 right. It shares the free plan's
+# 10,000 neurons a day with Mistral Small, so with both running each gets about 100 questions a day.
+["cloudflare/llama-4-scout"]
+adapter = "cloudflare"
+model_id = "@cf/meta/llama-4-scout-17b-16e-instruct"
+max_concurrency = 2
+rpm = 30
+max_output_tokens = 400
+temperature = 0
+thinking = "off"
+price_in_per_m = 0.0
+price_out_per_m = 0.0

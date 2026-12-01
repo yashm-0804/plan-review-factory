@@ -156,7 +156,9 @@ def test_models_toml_has_the_three_vendors():
     assert cf.model_id == "@cf/mistralai/mistral-small-3.1-24b-instruct" and cf.max_output_tokens == 400 and cf.thinking == "off"
     assert cf.price_in_per_m == cf.price_out_per_m == 0 and 1 <= cf.max_concurrency <= 2
     assert ol.model_id == "llama3.2-vision:11b" and ol.max_concurrency == 1 and ol.max_output_tokens == 512 and ol.price_in_per_m == 0
-    assert gq.tpm_out == 1000 and gq.rpm == 1 and "cloudflare/llama-4-scout" not in cfgs
+    assert gq.tpm_out == 1000 and gq.rpm == 1
+    sc = cfgs["cloudflare/llama-4-scout"]  # the Meta card since Ollama 0.40.19 cannot load llama3.2-vision
+    assert sc.model_id == "@cf/meta/llama-4-scout-17b-16e-instruct" and sc.price_in_per_m == sc.price_out_per_m == 0
     assert "gemini/gemma-4-26b-a4b-it" in cfgs  # stays for the full evaluation
 
 
@@ -179,12 +181,22 @@ def card(app, ref):
 
 def test_cards_are_three_vendors_with_vendor_names():
     labels = [label for _, label in DEMO_MODELS]
-    assert [r for r, _ in DEMO_MODELS] == ["groq/qwen3.8-27b", "ollama/llama3.2-vision:11b", "cloudflare/mistral-small-3.1"]
+    assert [r for r, _ in DEMO_MODELS] == ["groq/qwen3.8-27b", "cloudflare/llama-4-scout", "cloudflare/mistral-small-3.1"]
     assert "Alibaba" in labels[0] and "Meta" in labels[1] and "Mistral" in labels[2]
+
+
+LOCAL_CARDS = (("groq/qwen3.8-27b", "Qwen"), ("ollama/llama3.2-vision:11b", "Llama 3.2 Vision (Meta, local)"),
+               ("cloudflare/mistral-small-3.1", "Mistral"))  # a local card, as the demo had before Ollama 0.40.19 dropped mllama
+
+
+def use_local_card(monkeypatch):
+    import demo.server
+    monkeypatch.setattr(demo.server, "DEMO_MODELS", LOCAL_CARDS)
 
 
 def test_ollama_not_running_is_a_red_card_and_the_others_carry_on(generated_root, tmp_path, monkeypatch):  # noqa: F811
     set_keys(monkeypatch)
+    use_local_card(monkeypatch)
     adapters = all_ok_adapters()
     adapters["ollama/llama3.2-vision:11b"] = OllamaAdapter("llama3.2-vision:11b",
                                                            opener=Opener(error=urllib.error.URLError(ConnectionRefusedError())))
@@ -198,6 +210,7 @@ def test_ollama_not_running_is_a_red_card_and_the_others_carry_on(generated_root
 
 def test_ollama_model_missing_says_to_pull_it(generated_root, tmp_path, monkeypatch):  # noqa: F811
     set_keys(monkeypatch)
+    use_local_card(monkeypatch)
     adapters = all_ok_adapters()
     adapters["ollama/llama3.2-vision:11b"] = OllamaAdapter("llama3.2-vision:11b", opener=Opener(error=http_error(404, "model not found")))
     app = fresh_app(generated_root, tmp_path, adapters)

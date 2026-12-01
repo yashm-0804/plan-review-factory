@@ -26,7 +26,7 @@ HOST, PORT = "127.0.0.1", 8765
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = Path(__file__).resolve().parent / "static" / "index.html"
 # Three vendors (decision 2026-11-30): Alibaba on Groq, Meta on this computer, Mistral on Cloudflare. Gemma stays out of the cards.
-DEMO_MODELS = (("groq/qwen3.8-27b", "Qwen 3.8 27B (Alibaba, on Groq)"), ("ollama/llama3.2-vision:11b", "Llama 3.2 Vision 11B (Meta, local)"),
+DEMO_MODELS = (("groq/qwen3.8-27b", "Qwen 3.8 27B (Alibaba, on Groq)"), ("cloudflare/llama-4-scout", "Llama 4 Scout 17B (Meta, on Cloudflare)"),
                ("cloudflare/mistral-small-3.1", "Mistral Small 3.1 24B (Mistral, on Cloudflare)"))
 MIN_PLANS, MAX_PLANS, DEFAULT_PLANS, DEFAULT_SEED = 4, 24, 16, 7  # 16, not 8: below about 16 plans the factory's balance gates drop F1 connects and locked questions
 MAX_BODY = 4096
