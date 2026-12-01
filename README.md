@@ -103,6 +103,10 @@ Install the secret-scanning hook once per clone:
 pre-commit install
 ```
 
+## Licence
+
+Apache License 2.0: see [LICENSE](LICENSE). It covers this project's own code and documents. Third-party libraries keep their own licences (see THIRD_PARTY.md); no third-party data is committed.
+
 ## Disclosure
 
 This project is built with AI coding assistance (Claude Code). The organisers allow this with disclosure (support reply, 2026-11-22). The models evaluated, and how, are listed above and in HOW_IT_WORKS.
