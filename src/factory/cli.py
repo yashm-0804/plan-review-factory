@@ -20,6 +20,7 @@ STAGES: dict[str, tuple[str, str]] = {
     "pilot": ("The small first test on one real model (about 280 answers, up to 450 calls with retries); arguments go to evaluate.pilot", "INT-1"),
     "evaluate": ("Ask the models every question, cache the replies, score them", "AI-1, AI-2"),
     "report": ("Turn results into the HTML report; arguments go to the report package", "REP-1"),
+    "final": ("The final evaluation on a fixed sample (generate, validate, faults, evaluate, report, manifest); resumable; arguments go to factory.final", "FINAL"),
     "run": ("Do generate, validate, faults, evaluate and report in order, then write the manifest", "all of the above"),
     "demo": ("Start the demo page on 127.0.0.1:8765: generate a few plans, test three models, compare them", "DEMO"),
     "human-sample": ("Make the blind answer sheets for the team's human check (arguments go to the human package)", "REP-3"),
@@ -99,6 +100,10 @@ def main(argv: list[str] | None = None) -> int:
         from evaluate.pilot import main as pilot_main
 
         return pilot_main(raw[1:])
+    if raw[:1] == ["final"]:
+        from factory.final import run_final
+
+        return run_final(raw[1:])
     if raw[:1] == ["report"]:
         from report.cli import main as report_main
 

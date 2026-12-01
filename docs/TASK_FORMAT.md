@@ -90,6 +90,8 @@ One line per (item, model, condition), sorted by item, model, then condition.
 
 `wrong_image_of` is the plan_id whose picture was shown (only on `wrong_image` rows, a stratified subset, default 300 items). The pseudo-model `heuristic/lock-guess` writes `condition: image` rows with `attempts: 0`, zero usage and `cache_key: null`, for f2_trapped items that carry `dials.lock_guess_letter`.
 
+`results/<eval_id>/sample.json` (only when `--sample N` was used): `{schema_version, n, n_selected, rule, item_ids (sorted), by_qtype, whole_pairs_by_type, n_plans, max_items_per_plan, n_available}`. It is the one fixed sample asked of every model and condition under that eval id; `responses.jsonl` holds only these items. With `--merge`, `run_summary.json` also has `parts` (`"<model>|<condition>": {requested, answered, missing}`) and `run_meta.invocations`.
+
 ## 6. Model reply format
 
 Every prompt ends by asking for exactly one line: `ANSWER: <letter>`. The parser accepts that line first; if it is missing, it falls back to the last standalone A to D letter (recorded as `fallback`). If the `ANSWER:` line holds one option's value instead of its letter (for example `ANSWER: D4` when option C is `D4`; sets in any order; `ALL CLEAR`), the parser maps it to that option's letter and records `value`, so these replies are visible and counted (`value_n` in `scores.json`, written only when it happens). It never maps when the text fits two options, fits none, or the reply was cut off at the output limit. Anything else is `unparseable`.

@@ -126,7 +126,8 @@ def load_png(run_dir: Path, item: dict, summary: Summary, who: str) -> tuple[byt
 
 
 def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str, renderer_version: str, summary: Summary,
-                 wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, style: str = "answer"):
+                 wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, style: str = "answer", pool: list[dict] | None = None):
+    pool = items if pool is None else pool  # wrong-image pictures are chosen from the whole run, even when only a sample is asked
     version = PROMPT_VERSION if style == "answer" else EXPLAIN_PROMPT_VERSION
     jobs = []
     wrong = {i["item_id"] for i in wrong_image_subset(items, wrong_image_n)} if "wrong_image" in conditions else set()
@@ -139,7 +140,7 @@ def prepare_jobs(items, cfgs, conditions, run_dir: Path, caches: dict, mode: str
             if cond == "wrong_image":
                 if item["item_id"] not in wrong:
                     continue
-                other = choose_wrong_image(item, items)
+                other = choose_wrong_image(item, pool)
                 if other is None:
                     warn(summary, f"{item['item_id']}: no other plan picture to substitute; skipped for wrong_image")
                     continue
@@ -165,7 +166,10 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
              max_calls: int, max_cost_usd: float, cache_root: Path, allow_missing: bool = False,
              eval_id: str = "eval", renderer_version: str = RENDERER_VERSION, adapters: dict | None = None,
              wrong_image_n: int = DEFAULT_WRONG_IMAGE_N, lockguess: bool = True, clock=utc_now,
-             max_busy_wait_min: float = DEFAULT_MAX_BUSY_WAIT_MIN) -> Summary:
+             max_busy_wait_min: float = DEFAULT_MAX_BUSY_WAIT_MIN, pool: list[dict] | None = None, merge: bool = False) -> Summary:
+    """pool: every kept item of the run, when `items` is only a sample (wrong-image pictures come from the pool).
+    merge: keep the rows, parts and totals already in results/<eval_id>/ for other (model, condition) pairs, so a second
+    command with other models or conditions adds to the same results folder instead of replacing it."""
     bad = [c for c in conditions if c not in IMPLEMENTED]
     if bad:
         raise SystemExit(f"Condition(s) not available yet: {', '.join(bad)}.")
@@ -175,7 +179,7 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
     for ref, cache in caches.items():
         if cache.skipped_lines:
             warn(summary, f"{ref}: skipped {cache.skipped_lines} unreadable cache line(s)")
-    jobs = prepare_jobs(items, cfgs, conditions, run_dir, caches, mode, renderer_version, summary, wrong_image_n)
+    jobs = prepare_jobs(items, cfgs, conditions, run_dir, caches, mode, renderer_version, summary, wrong_image_n, pool=pool)
     rows: list[dict] = []
     todo = []
     for job in jobs:
@@ -201,23 +205,95 @@ def run_eval(run_dir: Path, items: list[dict], cfgs: list[ModelConfig], conditio
                 rows.append(make_row(j, r.text, r.usage, r.raw_status, latency, attempts, False))
         summary.skipped = sum(1 for j in todo if j.key not in done and j.key not in {f[0] for f in summary.failed})
     n_model_rows = len(rows)
+    out = run_dir / "results" / eval_id
+    mine = {(c.ref, cond) for c in cfgs for cond in conditions}
+    parts = _parts(jobs, rows, summary)
+    old_rows, old_summary = [], {}
+    if merge:
+        old_rows, old_summary = _read_previous(out, mine)
+        parts = {**old_summary.get("parts", {}), **parts}
     if lockguess:
         lg = lockguess_rows(items)
         if not lg and any(i.get("qtype") == "f2_trapped" for i in items):
             warn(summary, LOCKGUESS_WARNING)
         rows += lg  # pseudo-model: no calls, scored like a model
+    rows += old_rows
     rows.sort(key=lambda r: (r["item_id"], r["model_ref"], r["condition"]))
-    complete = not (summary.misses or summary.failed or summary.skipped)
-    out = run_dir / "results" / eval_id
+    missing_total = sum(p["missing"] for p in parts.values()) if merge else len(jobs) - n_model_rows
+    complete = not (summary.misses or summary.failed or summary.skipped) if not merge else missing_total == 0 and not summary.failed
     write_jsonl(out / "responses.jsonl", rows)
-    write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, len(jobs) - n_model_rows))
-    write_json(out / "run_summary.json", {
+    write_json(out / "scores.json", score(rows, {i["item_id"]: i for i in items}, complete, missing_total))
+    run_meta = build_run_meta(cfgs, started, clock(), renderer_version)
+    doc = {
         "mode": mode, "calls": summary.calls, "jobs_ok": summary.jobs_ok, "cache_hits": summary.cache_hits, "misses": summary.misses, "failed": [f[1] for f in summary.failed],
         "skipped": summary.skipped, "est_cost_usd": summary.est_cost_usd, "stop_reason": summary.stop_reason,
         "busy": {c.ref: summary.busy.get(c.ref, {"busy_replies": 0, "busy_wait_s": 0.0, "cooldowns": 0}) for c in cfgs},
         "warnings": summary.warnings, "prompt_version": PROMPT_VERSION, "renderer_version": renderer_version,
-        "run_meta": build_run_meta(cfgs, started, clock(), renderer_version)})
+        "run_meta": run_meta}
+    if merge:  # a results folder built in several commands: totals add up, every (model, condition) keeps its own counts under "parts"
+        doc = _merge_summary(old_summary, doc, run_meta)
+        doc["parts"] = parts
+    write_json(out / "run_summary.json", doc)
     return summary
+
+
+def _parts(jobs, rows, summary: Summary) -> dict:
+    """Per "model|condition": how many requests were planned, answered (reply in hand) and missing. Keys are sorted by write_json."""
+    got = {(r["model_ref"], r["condition"]): 0 for r in rows}
+    for r in rows:
+        got[(r["model_ref"], r["condition"])] += 1
+    planned: dict = {}
+    for j in jobs:
+        planned[(j.cfg.ref, j.condition)] = planned.get((j.cfg.ref, j.condition), 0) + 1
+    return {f"{m}|{c}": {"requested": n, "answered": got.get((m, c), 0), "missing": n - got.get((m, c), 0)} for (m, c), n in sorted(planned.items())}
+
+
+def _read_previous(out: Path, mine: set) -> tuple[list[dict], dict]:
+    """Rows of earlier commands for (model, condition) pairs this command does not run, and the earlier run_summary.json (pseudo-model rows are rebuilt)."""
+    import json
+    rows_path, sum_path = out / "responses.jsonl", out / "run_summary.json"
+    rows = [json.loads(x) for x in rows_path.read_text(encoding="utf-8").splitlines() if x.strip()] if rows_path.exists() else []
+    keep = [r for r in rows if (r["model_ref"], r["condition"]) not in mine and not r["model_ref"].startswith("heuristic/")]
+    return keep, (json.loads(sum_path.read_text(encoding="utf-8")) if sum_path.exists() else {})
+
+
+def _merge_summary(old: dict, new: dict, run_meta: dict) -> dict:
+    """Adds this command's totals to the earlier ones. Times and settings go under run_meta (ignored by prf verify): `invocations` lists every command."""
+    if not old:
+        new["run_meta"]["invocations"] = [_invocation(run_meta)]
+        return new
+    prev_meta = old.get("run_meta") or {}
+    out = dict(new)
+    for k in ("calls", "jobs_ok", "skipped"):
+        out[k] = old.get(k, 0) + new[k]
+    out["est_cost_usd"] = old.get("est_cost_usd", 0.0) + new["est_cost_usd"]
+    out["cache_hits"] = old.get("cache_hits", 0) + new["cache_hits"]
+    out["misses"] = list(dict.fromkeys(old.get("misses", []) + new["misses"]))
+    out["failed"] = list(dict.fromkeys(old.get("failed", []) + new["failed"]))
+    out["warnings"] = list(dict.fromkeys(old.get("warnings", []) + new["warnings"]))
+    reasons = [r for r in (old.get("stop_reason"), new["stop_reason"]) if r]
+    out["stop_reason"] = " | ".join(dict.fromkeys(reasons)) or None
+    busy = dict(old.get("busy", {}))
+    for ref, b in new["busy"].items():
+        a = busy.get(ref, {"busy_replies": 0, "busy_wait_s": 0.0, "cooldowns": 0})
+        busy[ref] = {k: round(a.get(k, 0) + b.get(k, 0), 1) if k == "busy_wait_s" else a.get(k, 0) + b.get(k, 0) for k in ("busy_replies", "busy_wait_s", "cooldowns")}
+    out["busy"] = dict(sorted(busy.items()))
+    models = {m["ref"]: m for m in prev_meta.get("models", [])}
+    models.update({m["ref"]: m for m in run_meta["models"]})
+    out["run_meta"] = {**run_meta, "started_utc": min(prev_meta.get("started_utc") or run_meta["started_utc"], run_meta["started_utc"]),
+                       "models": list(models.values()),
+                       "invocations": (prev_meta.get("invocations") or []) + [_invocation(run_meta)]}
+    return out
+
+
+def _invocation(meta: dict) -> dict:
+    return {"started_utc": meta["started_utc"], "ended_utc": meta["ended_utc"], "models": [m["ref"] for m in meta["models"]]}
+
+
+def add_stop(summary: Summary, msg: str) -> None:
+    """Records why a model (or the whole run) stopped; several models may each have a reason, so they are joined."""
+    if msg not in (summary.stop_reason or ""):
+        summary.stop_reason = f"{summary.stop_reason} | {msg}" if summary.stop_reason else msg
 
 
 def make_gate(cfg: ModelConfig, max_wait_s: float, should_stop) -> BusyGate:
@@ -232,9 +308,9 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
     adapters = {ref: adapters.get(ref) or make_adapter(c.adapter, c.model_id, c.base_url_env) for ref, c in by_ref.items()}
     sems = {ref: threading.Semaphore(c.max_concurrency) for ref, c in by_ref.items()}
     limiters = {ref: make_pacer(c.rpm, c.max_concurrency, c.tpm_out, c.max_output_tokens) for ref, c in by_ref.items()}
-    lock, stop, state = threading.Lock(), threading.Event(), {"consec": 0}
+    lock, stop, state = threading.Lock(), threading.Event(), {"consec": {ref: 0 for ref in by_ref}}
     gates = {ref: make_gate(c, max_busy_wait_min * 60, stop.is_set) for ref, c in by_ref.items()}
-    too_busy: set = set()  # models whose busy-time cap is used up: only their jobs stop, other models go on
+    too_busy: set = set()  # models that must stop (busy-time cap used up, daily limit, bad key, repeated failures): only their jobs stop, other models go on
     done: dict = {}
 
     def work(job: Job):
@@ -254,20 +330,21 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
                 return
             except BusyTooLong as e:
                 with lock:
-                    summary.stop_reason = summary.stop_reason or str(e)
+                    add_stop(summary, str(e))
                     too_busy.add(cfg.ref)
                 return
             except FatalCallError as e:
                 with lock:
                     summary.failed.append((job.key, f"{job.item['item_id']} [{cfg.ref}, {job.condition}]: {e}"))
-                    state["consec"] += 1
-                    if e.stop_run or "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"] >= MAX_CONSECUTIVE_FAILURES:
-                        summary.stop_reason = summary.stop_reason or f"Stopped: {e}"
-                        stop.set()
+                    state["consec"][cfg.ref] += 1
+                    if e.stop_run or "rejected the request" in str(e) and ("status 401" in str(e) or "status 403" in str(e)) or state["consec"][cfg.ref] >= MAX_CONSECUTIVE_FAILURES:
+                        # Only this model stops (a Cloudflare daily limit must not halt Gemma or Qwen); the others go on, and a rerun continues from the cache.
+                        add_stop(summary, f"Stopped {cfg.ref}: {e}")
+                        too_busy.add(cfg.ref)
                 return
         latency = int((time.monotonic() - t0) * 1000)
         with lock:
-            state["consec"] = 0
+            state["consec"][cfg.ref] = 0
             summary.jobs_ok += 1
         if mode == "record":
             caches[cfg.ref].append(build_record(
