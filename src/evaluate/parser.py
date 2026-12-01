@@ -54,6 +54,17 @@ def _letter_for_value(text: str, options: list[dict] | None) -> str | None:
     return letters.pop() if len(letters) == 1 else None
 
 
+def _value_letters(text: str, options: list[dict] | None) -> set[str]:
+    """Letters of the options that ANSWER lines name by value (each line counted only when it names exactly one option)."""
+    out: set[str] = set()
+    for m in ANSWER_LINE.finditer(text):
+        key = _members(m.group(1))
+        hits = {o["letter"] for o in (options or []) if key and _value_key(o["value"]) == key}
+        if len(hits) == 1:
+            out |= hits
+    return out
+
+
 def parse_reply(text: str, raw_status: str = "ok", valid: str = "ABCD", options: list[dict] | None = None) -> tuple[str | None, str]:
     if raw_status in REFUSAL_STATUSES:
         return None, "refusal"
@@ -64,7 +75,11 @@ def parse_reply(text: str, raw_status: str = "ok", valid: str = "ABCD", options:
         return None, "unparseable"
     if len(found) == 1:  # "ANSWER: B because A is wrong" is B
         letter = found.pop()
-        return (letter, "ok") if letter in valid else (None, "unparseable")
+        if letter not in valid:
+            return None, "unparseable"
+        if _value_letters(text, options) - {letter}:  # "answer: B" in the reasoning, then "ANSWER: D4" (option C): do not guess
+            return None, "unparseable"
+        return letter, "ok"
     if strict:  # an ANSWER line whose letter is outside A-D
         return None, "unparseable"
     if raw_status in TRUNCATED_STATUSES:  # a cut-off value ("D1" of "D12") must not be mapped either

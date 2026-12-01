@@ -164,6 +164,7 @@ price_out_per_m = 0.0       # free plan
 ["cloudflare/llama-4-scout"]
 adapter = "cloudflare"
 model_id = "@cf/meta/llama-4-scout-17b-16e-instruct"
+api_key_env = "CLOUDFLARE_API_TOKEN"
 max_concurrency = 2
 rpm = 30
 max_output_tokens = 400

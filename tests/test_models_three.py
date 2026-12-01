@@ -274,3 +274,12 @@ def test_value_replies_are_scored_and_marked_in_the_demo(generated_root, tmp_pat
     app.start_test(False)
     row = app.models[2].rows[item["item_id"]]
     assert row["parse_status"] == "value" and row["parsed_letter"] == item["answer_letter"] and row["correct"]
+
+
+def test_letter_and_a_different_value_line_is_not_guessed():
+    """Post-merge review 2026-12-01: 'answer: B' in reasoning, then 'ANSWER: D4' (option C), used to give B."""
+    from evaluate.parser import parse_reply
+    opts = [{"letter": "A", "value": "D1"}, {"letter": "B", "value": "D3"}, {"letter": "C", "value": "D4"}]
+    assert parse_reply("I first thought ANSWER: B\nbut no.\nANSWER: D4", "ok", "ABC", opts) == (None, "unparseable")
+    assert parse_reply("ANSWER: C\nANSWER: D4", "ok", "ABC", opts) == ("C", "ok")  # the same option, two ways
+    assert parse_reply("R4's door is D3.\nANSWER: B", "ok", "ABC", opts) == ("B", "ok")
