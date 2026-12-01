@@ -27,6 +27,7 @@ class RunData:
     summary: dict
     faults: dict | None
     extra: dict = field(default_factory=dict)
+    sample: dict | None = None  # results/<eval_id>/sample.json when the evaluation asked a fixed sample (evaluate --sample N)
 
 
 def _jsonl(path: Path) -> list[dict]:
@@ -77,4 +78,5 @@ def load_run(run_dir: Path, eval_id: str | None = None) -> RunData:
         scores=_json(res / "scores.json"),
         summary=_json(res / "run_summary.json") or {},
         faults=_json(run_dir / "faults" / "report.json"),
+        sample=_json(res / "sample.json"),
     )

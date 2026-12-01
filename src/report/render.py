@@ -7,6 +7,7 @@ What it writes: report/index.html, report/SUMMARY.md, report/run_details.html (t
 
 from __future__ import annotations
 
+import dataclasses
 import shutil
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from report import REPORT_VERSION, charts
 from report.attribution import attribution, difficulty
-from report.compute import is_baseline, is_fake, overview, pct, validation
+from report.compute import coverage, is_baseline, is_fake, overview, pct, validation
 from report.humancheck import human_stats
 from report.load import load_run
 from report.pairs import pair_stats
@@ -61,13 +62,16 @@ def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = N
     out = Path(out) if out else data.run_dir / "report"
     assets = out / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    ov, val, ps = overview(data), validation(data), pair_stats(data)
-    att, dif = attribution(data), difficulty(data)
+    # With a fixed sample (evaluate --sample N) the model results are about the sample; the validation numbers stay about every kept question.
+    scope = dataclasses.replace(data, items={k: v for k, v in data.items.items() if k in set(data.sample["item_ids"])}) if data.sample else data
+    ov, val, ps = overview(scope), validation(data), pair_stats(scope)
+    att, dif = attribution(scope), difficulty(scope)
     human = human_stats(data, human_dir)
+    cov = coverage(data)
     _copy_pairs(data.run_dir, ps, assets)
     ctx = {
         "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "att": att, "human": human, "dif": dif, "is_fake": is_fake, "is_baseline": is_baseline,
-        "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(data.items),
+        "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(scope.items), "n_kept": len(data.items), "sample": data.sample, "cov": cov,
         "charts": {"accuracy": charts.accuracy_chart(ov, assets), "pairs": charts.pairs_chart(ps, assets),
                    "agreement": charts.agreement_chart(val, assets), "difficulty": charts.difficulty_chart(dif, assets)},
     }

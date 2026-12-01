@@ -70,7 +70,7 @@ def overview(data) -> dict:
     head = []
     for m in models:
         entry = {"model": m, "fake": is_fake(m)}
-        for c in ("image", "no_image", "options_only"):
+        for c in ("image", "no_image", "options_only", "wrong_image"):
             rs = [r for r in rows if r["model_ref"] == m and r["condition"] == c]
             entry[c] = _acc(sum(1 for r in rs if r["correct"]), len(rs)) if rs else None
         head.append(entry)
@@ -90,6 +90,39 @@ def overview(data) -> dict:
         "chance_q": chance_q, "warnings": _score_warnings(data, qrows), "examples": _examples(rows, items),
         "date": _date(data.summary), "meta": _meta(data.summary), "busy": _busy(data.summary),
     }
+
+
+CONDITIONS = ("image", "no_image", "options_only", "wrong_image")
+DAILY_LIMIT_NOTES = {
+    "cloudflare": "The two Cloudflare models (Llama 4 Scout and Mistral Small 3.1) share the free plan's 10,000 neurons a day, about 50 neurons a question, so each can answer only about 100 questions a day. If a count below is short, that limit is the reason, not the model.",
+}
+
+
+def coverage(data) -> dict:
+    """What each model was asked and answered, per condition: "not run" when a condition was never run (never shown as 0%), answered, unparseable, refused, and
+    not answered (daily limit, stopped run); plus how often the provider was busy. Requested counts come from run_summary.json "parts" when present."""
+    parts = data.summary.get("parts") or {}
+    rows = [r for r in data.responses if not is_baseline(r["model_ref"])]
+    models = sorted({r["model_ref"] for r in rows} | {k.split("|")[0] for k in parts})
+    busy = data.summary.get("busy") or {}
+    out = []
+    for m in models:
+        conds = {}
+        for c in CONDITIONS:
+            rs = [r for r in rows if r["model_ref"] == m and r["condition"] == c]
+            part = parts.get(f"{m}|{c}")
+            if not rs and not part:
+                conds[c] = None
+                continue
+            asked = part["requested"] if part else len(rs)
+            conds[c] = {"asked": asked, "answered": len(rs), "missing": max(0, asked - len(rs)),
+                        "unparseable": sum(1 for r in rs if r.get("parse_status") == "unparseable"),
+                        "refusal": sum(1 for r in rs if r.get("parse_status") == "refusal")}
+        b = busy.get(m) or {}
+        out.append({"model": m, "fake": is_fake(m), "conds": conds, "busy_replies": int(b.get("busy_replies", 0)), "busy_min": round(float(b.get("busy_wait_s", 0)) / 60),
+                    "cooldowns": int(b.get("cooldowns", 0)), "short": any(v and v["missing"] for v in conds.values())})
+    notes = [t for k, t in DAILY_LIMIT_NOTES.items() if any(x["model"].startswith(k + "/") for x in out)]
+    return {"models": out, "conditions": list(CONDITIONS), "limit_notes": notes}
 
 
 def _date(summary: dict) -> str:

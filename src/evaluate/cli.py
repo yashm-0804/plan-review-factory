@@ -18,6 +18,7 @@ from evaluate.baselines import DEFAULT_WRONG_IMAGE_N
 from evaluate.prompts import IMPLEMENTED
 from evaluate.resilience import DEFAULT_MAX_BUSY_WAIT_MIN
 from evaluate.runner import ReplayMiss, run_eval
+from evaluate.sample import DEFAULT_SAMPLE_N, sample_for_eval
 from evaluate.util import scrub
 
 
@@ -39,6 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--renderer-version", default=RENDERER_VERSION)
     p.add_argument("--wrong-image-n", type=int, default=DEFAULT_WRONG_IMAGE_N, help="size of the stratified wrong_image subset")
     p.add_argument("--limit", type=int, default=None, help="only the first N items (by item_id)")
+    p.add_argument("--sample", type=int, nargs="?", const=DEFAULT_SAMPLE_N, default=None, metavar="N",
+                   help=f"ask only a fixed, stratified sample of N questions (default {DEFAULT_SAMPLE_N} when no number is given): whole minimal pairs of each pair type, "
+                        "equal shares of the other question types, different plans. The same sample for every model and condition; saved as results/<eval_id>/sample.json")
+    p.add_argument("--merge", action="store_true",
+                   help="add this command's models and conditions to the results already under this --eval-id (instead of replacing them); "
+                        "use it for a second command with other --models or --conditions")
     return p
 
 
@@ -53,10 +60,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     conditions = [c.strip() for c in args.conditions.split(",") if c.strip()]
     items = load_items(args.run_dir, args.limit)
+    pool = None
+    if args.sample is not None:
+        sample, chosen = sample_for_eval(items, args.sample, args.run_dir / "results" / args.eval_id)
+        print(f"Sample: {sample['n_selected']} of {len(items)} questions; per type {sample['by_qtype']}; whole pairs {sample['whole_pairs_by_type']}", file=sys.stderr)
+        pool, items = items, chosen
     try:
         summary = run_eval(args.run_dir, items, [models[r] for r in refs], conditions, args.mode, args.max_calls,
                            args.max_cost_usd, args.cache_dir, args.allow_missing, args.eval_id, args.renderer_version, wrong_image_n=args.wrong_image_n,
-                           max_busy_wait_min=args.max_busy_wait_min)
+                           max_busy_wait_min=args.max_busy_wait_min, pool=pool, merge=args.merge)
     except ReplayMiss as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 3
