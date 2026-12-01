@@ -84,7 +84,7 @@ How the checker is invoked: `uv run python -m checker --run-dir out/<run_id>`. I
 
 One line per (item, model, condition), sorted by item, model, then condition.
 
-`item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | fallback | unparseable | refusal), hedged (true when the reply says it cannot see or is unsure but still gives a letter), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
+`item_id, model_ref, condition (image | no_image | options_only | wrong_image), wrong_image_of, prompt_version, cache_key, from_cache, raw_text, parsed_letter, parsed_value, parse_status (ok | value | fallback | unparseable | refusal), hedged (true when the reply says it cannot see or is unsure but still gives a letter), correct, latency_ms, attempts, usage {in_tokens, out_tokens}, est_cost_usd`
 
 `scores.json`: for each (family, qtype, model, condition): `n, correct, acc, wilson_lo, wilson_hi` (95%), plus `unparseable_n`. It also has `baselines: {chance: [...], majority_letter: [...]}`, each entry `{family, qtype, n, acc}` (majority adds `letter`).
 
@@ -92,7 +92,7 @@ One line per (item, model, condition), sorted by item, model, then condition.
 
 ## 6. Model reply format
 
-Every prompt ends by asking for exactly one line: `ANSWER: <letter>`. The parser accepts that line first; if it is missing, it falls back to the last standalone A to D letter (recorded as `fallback`). Anything else is `unparseable`.
+Every prompt ends by asking for exactly one line: `ANSWER: <letter>`. The parser accepts that line first; if it is missing, it falls back to the last standalone A to D letter (recorded as `fallback`). If the `ANSWER:` line holds one option's value instead of its letter (for example `ANSWER: D4` when option C is `D4`; sets in any order; `ALL CLEAR`), the parser maps it to that option's letter and records `value`, so these replies are visible and counted (`value_n` in `scores.json`, written only when it happens). It never maps when the text fits two options, fits none, or the reply was cut off at the output limit. Anything else is `unparseable`.
 
 ## 7. Planted-fault report: `faults/report.json`
 

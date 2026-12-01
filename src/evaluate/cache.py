@@ -49,6 +49,8 @@ def cache_path(root: Path, adapter: str, model_id: str) -> Path:
 def build_record(**fields) -> dict:
     rec = {k: fields.get(k) for k in ALLOWED}
     rec["usage"] = {"in_tokens": int(fields["usage"]["in_tokens"]), "out_tokens": int(fields["usage"]["out_tokens"])}
+    if fields["usage"].get("neurons") is not None:  # Cloudflare's own usage unit; absent for every other adapter, so older lines are unchanged
+        rec["usage"]["neurons"] = float(fields["usage"]["neurons"])
     rec["reply_text"] = str(rec["reply_text"])
     rec["created"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return rec

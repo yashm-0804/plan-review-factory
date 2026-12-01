@@ -18,17 +18,32 @@ from evaluate import PROMPT_VERSION, RENDERER_VERSION
 from evaluate.adapters import make_adapter
 from evaluate.cache import Cache, build_record, cache_path
 from evaluate.config import ModelConfig
-from evaluate.resilience import Budget, FatalCallError, RateLimiter, call_with_retry
+from evaluate.resilience import (PROVIDER_NAMES, Budget, BusyGate, BusyTooLong, FatalCallError, StopRequested, call_with_retry,
+                                  make_pacer)
 from evaluate.runner import MAX_CONSECUTIVE_FAILURES, Summary, make_row, prepare_jobs
 from evaluate.scoring import score
 from evaluate.util import scrub, write_json, write_jsonl
 
 EVAL_ID = "demo-test"
-MISSING_KEY_TEXT = {"GROQ_API_KEY": "No GROQ_API_KEY yet. A teammate needs a free Groq account; put the key in .env"}
+MISSING_KEY_TEXT = {
+    "GROQ_API_KEY": "No GROQ_API_KEY yet. A teammate needs a free Groq account; put the key in .env",
+    "CLOUDFLARE_API_TOKEN": "No CLOUDFLARE_API_TOKEN yet. A teammate needs a free Cloudflare account; put the token in .env",
+    "CLOUDFLARE_ACCOUNT_ID": "No CLOUDFLARE_ACCOUNT_ID yet. It is on the Cloudflare dashboard (Workers AI); put it in .env",
+}
+EXTRA_ENV = {"cloudflare": ("CLOUDFLARE_ACCOUNT_ID",)}  # variables an adapter needs besides the config's api_key_env
+DEMO_MAX_BUSY_WAIT_S = 15 * 60  # a card gives up on a busy provider after 15 minutes of waiting (a full run allows 90)
 
 
 def missing_key_message(env_name: str) -> str:
     return MISSING_KEY_TEXT.get(env_name, f"No {env_name} yet. Put the key in .env")
+
+
+def missing_env(cfg: ModelConfig) -> str | None:
+    """The name of the first environment variable this model needs that is empty, or None."""
+    for name in ((cfg.api_key_env,) if cfg.api_key_env else ()) + EXTRA_ENV.get(cfg.adapter, ()):
+        if not os.environ.get(name, "").strip():
+            return name
+    return None
 
 
 @dataclass
@@ -72,9 +87,16 @@ def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter) -> 
     mode = "replay" if replay_only else "record"
     caches = {cfg.ref: Cache(cache_path(cache_root, cfg.adapter, cfg.model_id))}
     budget = Budget(max_calls=max(1, len(items)) * 12, max_cost_usd=1.0)  # prices are 0 (free tier); a guard if one is ever set
-    limiter = RateLimiter(cfg.rpm, burst=cfg.max_concurrency)
+    limiter = make_pacer(cfg.rpm, cfg.max_concurrency, cfg.tpm_out, cfg.max_output_tokens)  # one pacer shared by this model's threads
     adapter_box: dict = {"a": adapter}
     stop = threading.Event()
+
+    def say_busy(msg: str) -> None:  # shown on the card while the provider is busy
+        with state.lock:
+            if state.state == "testing":
+                state.message = scrub(msg)[:300]
+
+    gate = BusyGate(cfg.model_id, PROVIDER_NAMES.get(cfg.adapter, cfg.adapter), DEMO_MAX_BUSY_WAIT_S, say=say_busy, should_stop=stop.is_set)
     streak = {"n": 0}
 
     def get_adapter():
@@ -104,12 +126,18 @@ def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter) -> 
                 state.done += 1
             return
         else:
-            if cfg.api_key_env and not os.environ.get(cfg.api_key_env, "").strip():
-                fail_all(missing_key_message(cfg.api_key_env))
+            lacking = missing_env(cfg)
+            if lacking:
+                fail_all(missing_key_message(lacking))
                 return
             t0 = time.monotonic()
             try:
-                reply, attempts, _cost = call_with_retry(get_adapter(), job.request, budget, cfg.price_in_per_m, cfg.price_out_per_m, limiter)
+                reply, attempts, _cost = call_with_retry(get_adapter(), job.request, budget, cfg.price_in_per_m, cfg.price_out_per_m, limiter, gate=gate)
+            except StopRequested:  # another question already ended this card
+                return
+            except BusyTooLong as exc:
+                fail_all(str(exc))
+                return
             except FatalCallError as exc:
                 text = scrub(str(exc))
                 with state.lock:

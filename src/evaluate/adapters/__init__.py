@@ -2,18 +2,19 @@
 
 What this does: turns a model's settings (from config/models.toml) into an adapter object.
 What it reads: a ModelConfig (see config.py).
-What it writes: nothing. Add a vendor by adding one entry to ADAPTERS (Gemini, Groq and the local Ollama server are registered).
+What it writes: nothing. Add a vendor by adding one entry to ADAPTERS (Gemini, Groq, Cloudflare Workers AI and the local Ollama server are registered).
 """
 
 from __future__ import annotations
 
 from evaluate.adapters.base import Adapter
+from evaluate.adapters.cloudflare import CloudflareAdapter
 from evaluate.adapters.fake import FakeAdapter
 from evaluate.adapters.gemini import GeminiAdapter
 from evaluate.adapters.groq import GroqAdapter
 from evaluate.adapters.ollama import OllamaAdapter
 
-ADAPTERS = {"fake": FakeAdapter, "gemini": GeminiAdapter, "groq": GroqAdapter, "ollama": OllamaAdapter}
+ADAPTERS = {"cloudflare": CloudflareAdapter, "fake": FakeAdapter, "gemini": GeminiAdapter, "groq": GroqAdapter, "ollama": OllamaAdapter}
 
 
 def make_adapter(adapter: str, model_id: str, base_url_env: str | None = None) -> Adapter:
@@ -25,7 +26,7 @@ def make_adapter(adapter: str, model_id: str, base_url_env: str | None = None) -
 
 
 # The version string of each adapter's own code (bump when its request-building or error handling changes).
-ADAPTER_VERSIONS = {"fake": "fake-adapter-1", "gemini": "gemini-adapter-1", "groq": "groq-adapter-1", "ollama": "ollama-adapter-1"}
+ADAPTER_VERSIONS = {"cloudflare": "cloudflare-adapter-1", "fake": "fake-adapter-1", "gemini": "gemini-adapter-1", "groq": "groq-adapter-1", "ollama": "ollama-adapter-1"}
 
 
 def adapter_info(adapter: str) -> dict:
@@ -51,6 +52,11 @@ def adapter_info(adapter: str) -> dict:
 
         info.update(sdk="urllib (python standard library)", sdk_version=ADAPTER_VERSIONS["groq"], sdk_timeout_s=float(groq.TIMEOUT_S),
                     deadline_s=float(groq.DEADLINE_S))
+    elif adapter == "cloudflare":
+        from evaluate.adapters import cloudflare
+
+        info.update(sdk="urllib (python standard library)", sdk_version=ADAPTER_VERSIONS["cloudflare"], sdk_timeout_s=float(cloudflare.TIMEOUT_S),
+                    deadline_s=float(cloudflare.DEADLINE_S))
     elif adapter == "fake":
         info.update(sdk="none (stand-in)", sdk_version=ADAPTER_VERSIONS["fake"])
     else:  # an adapter added later: its SDK is not recorded until it is listed above
