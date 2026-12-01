@@ -61,6 +61,7 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 {% if sample %}
 <div class="warn"><strong>This is a stratified sample of {{ sample.n_selected }} questions from the full set of {{ n_kept }}, not the full set.</strong> Every model and every condition was asked the same {{ sample.n_selected }} questions. Rule: {{ sample.rule }}</div>
 <h3>The sample</h3>
+<p><strong>Read per-type and pair rows as hints:</strong> each rests on only 8 to 16 questions, so its 95% interval is wide; rows marked <span class="badge">small n</span> have fewer than 30. The overall rows are the firm result.</p>
 <p>By question type: {% for q, c in sample.by_qtype.items() %}{{ q }} {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}. Whole minimal pairs: {% for t, c in sample.whole_pairs_by_type.items() %}{{ t }} {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}. Plans: {{ sample.n_plans }} different plans, at most {{ sample.max_items_per_plan }} question{{ "" if sample.max_items_per_plan == 1 else "s" }} from one plan. The item ids are in <code>results/{{ eval_id }}/sample.json</code>.</p>
 {% endif %}
 {% if sample or cov.models|length > 1 %}
@@ -98,7 +99,7 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 
 <h3>By question type (dashed line = chance)</h3>
 <table><tr><th>Type</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th class="num">Chance</th><th>Bar</th></tr>
-{% for r in ov.qrows %}<tr><td>{{ r.qtype }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td class="num">{{ r.chance|pct }}</td><td>{{ bar(r) }}</td></tr>
+{% for r in ov.qrows %}<tr><td>{{ r.qtype }}</td><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td class="num">{{ r.n }}{% if r.n < 30 %} <span class="badge">small n</span>{% endif %}</td><td class="num"><strong>{{ r.acc|pct }}</strong></td><td>{{ r.lo|pct }} to {{ r.hi|pct }}</td><td class="num">{{ r.chance|pct }}</td><td>{{ bar(r) }}</td></tr>
 {% endfor %}</table>
 
 {% if ov.examples %}<h3>What the models said when wrong (text shown as plain text)</h3>
@@ -139,7 +140,7 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space
 <p class="sub">Two plans identical except one change: a door locked, an exit door's swing reversed, or the walking-distance limit changed by the sprinkler note. The model must change its answer. "Open" is the half where the rule is met; "locked" is the half where the change takes effect.</p>
 {% if ps.rows %}
 <table><tr><th>Model</th><th>Condition</th><th>Pair type</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open / pass half</th><th class="num">Locked / fail half</th><th class="num">Open minus locked</th></tr>
-{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td>{{ r.pair_type }}</td><td class="num">{{ r.pair.n }}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
+{% for r in ps.rows %}<tr><td>{{ r.model }}{% if is_fake(r.model) %} <span class="badge dem">fake</span>{% elif is_baseline(r.model) %} <span class="badge">baseline</span>{% endif %}</td><td>{{ r.condition|cond }}</td><td>{{ r.pair_type }}</td><td class="num">{{ r.pair.n }}{% if r.pair.n < 30 %} <span class="badge">small n</span>{% endif %}</td><td class="num"><strong>{{ r.pair.acc|pct }}</strong> <span class="muted">({{ r.pair.lo|pct }} to {{ r.pair.hi|pct }})</span></td><td class="num">{{ r.open.acc|pct }}</td><td class="num">{{ r.locked.acc|pct }}</td><td class="num">{{ r.drop|pp }}</td></tr>{% endfor %}</table>
 {% if charts.pairs %}<img class="chart" src="assets/{{ charts.pairs }}" alt="Chart: open half, locked half and pair accuracy per model">{% endif %}
 {% else %}<div class="note">No complete pairs have replies yet.</div>{% endif %}
 <h3>Featured pairs</h3>

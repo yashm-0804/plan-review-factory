@@ -264,15 +264,22 @@ def _merge_summary(old: dict, new: dict, run_meta: dict) -> dict:
         return new
     prev_meta = old.get("run_meta") or {}
     out = dict(new)
-    for k in ("calls", "jobs_ok", "skipped"):
+    for k in ("calls", "jobs_ok"):
         out[k] = old.get(k, 0) + new[k]
     out["est_cost_usd"] = old.get("est_cost_usd", 0.0) + new["est_cost_usd"]
     out["cache_hits"] = old.get("cache_hits", 0) + new["cache_hits"]
-    out["misses"] = list(dict.fromkeys(old.get("misses", []) + new["misses"]))
-    out["failed"] = list(dict.fromkeys(old.get("failed", []) + new["failed"]))
+    # Problems of the models this command re-ran are replaced by this command's own; other models' problems are kept.
+    # Before, a model that stopped and then finished on a re-run still read as stopped (review CR-3, 2026-12-01).
+    rerun = [m["ref"] for m in run_meta["models"]]
+    kept = lambda xs: [x for x in xs if not any(ref in str(x) for ref in rerun)]  # noqa: E731
+    out["misses"] = list(dict.fromkeys(kept(old.get("misses", [])) + new["misses"]))
+    out["failed"] = list(dict.fromkeys(kept(old.get("failed", [])) + new["failed"]))
     out["warnings"] = list(dict.fromkeys(old.get("warnings", []) + new["warnings"]))
-    reasons = [r for r in (old.get("stop_reason"), new["stop_reason"]) if r]
+    old_reasons = [r for r in (old.get("stop_reason") or "").split(" | ") if r]
+    reasons = kept(old_reasons) + ([new["stop_reason"]] if new["stop_reason"] else [])
     out["stop_reason"] = " | ".join(dict.fromkeys(reasons)) or None
+    other_refs = {m["ref"] for m in prev_meta.get("models", [])} - set(rerun)
+    out["skipped"] = new["skipped"] + (old.get("skipped", 0) if other_refs else 0)
     busy = dict(old.get("busy", {}))
     for ref, b in new["busy"].items():
         a = busy.get(ref, {"busy_replies": 0, "busy_wait_s": 0.0, "cooldowns": 0})

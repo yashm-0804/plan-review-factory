@@ -216,3 +216,28 @@ def test_prf_final_dry_run_with_the_fake_model(tmp_path, capsys):
     assert prf(argv) == 0  # resume: the run folder is reused, nothing is asked twice
     assert "already there" in capsys.readouterr().out
     assert json.loads((run / "results/final/run_summary.json").read_text())["parts"]["fake/fake-1|image"]["missing"] == 0
+
+
+def test_review_fixes_validated_and_merged_summary(tmp_path):
+    """Review 2026-12-01. CR-1: a checker that could not run ("unavailable") is not 'already validated'.
+    CR-3: a model that stopped and then finished on a re-run no longer reads as stopped; other models' problems are kept."""
+    import json as _json
+    from evaluate.runner import _merge_summary
+    from factory.final import _validated
+    t = tmp_path / "tasks.jsonl"
+    t.write_text(_json.dumps({"validation": {"checker": {"status": "unavailable"}}}) + "\n")
+    assert not _validated(tmp_path)
+    t.write_text(_json.dumps({"validation": {"checker": {"status": "ok"}}}) + "\n")
+    assert _validated(tmp_path)
+
+    def summ(refs, failed, stop, skipped):
+        return {"calls": 1, "jobs_ok": 1, "skipped": skipped, "est_cost_usd": 0.0, "cache_hits": 0, "misses": [], "failed": failed,
+                "warnings": [], "stop_reason": stop, "busy": {},
+                "run_meta": {"started_utc": "t", "ended_utc": "t", "models": [{"ref": r} for r in refs]}}
+    old = summ(["cloudflare/a", "groq/q"], ["X1 [cloudflare/a, image]: daily limit", "X2 [groq/q, image]: gave up"],
+               "Stopped cloudflare/a: daily limit", 5)
+    new = summ(["cloudflare/a"], [], None, 0)
+    out = _merge_summary(old, new, new["run_meta"])
+    assert out["stop_reason"] is None and out["failed"] == ["X2 [groq/q, image]: gave up"] and out["skipped"] == 5
+    out2 = _merge_summary(summ(["cloudflare/a"], ["X1 [cloudflare/a, image]: daily limit"], "Stopped cloudflare/a", 5), new, new["run_meta"])
+    assert out2["skipped"] == 0 and out2["failed"] == [] and out2["stop_reason"] is None

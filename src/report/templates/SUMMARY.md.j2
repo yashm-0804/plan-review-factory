@@ -19,6 +19,8 @@ Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.proven
 
 {% endfor %}
 {% if sample %}
+Per-type and pair rows rest on only 8 to 16 questions each: read them as hints (wide 95% intervals); the overall rows are the firm result.
+
 > **This is a stratified sample of {{ sample.n_selected }} questions from the full set of {{ n_kept }}, not the full set.** Every model and condition was asked the same questions. Rule: {{ sample.rule|md }}
 
 By question type: {% for q, c in sample.by_qtype.items() %}{{ q }} {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}. Whole minimal pairs: {% for t, c in sample.whole_pairs_by_type.items() %}{{ t }} {{ c }}{% if not loop.last %}, {% endif %}{% endfor %}. {{ sample.n_plans }} different plans.
