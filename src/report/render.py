@@ -18,6 +18,7 @@ from report.attribution import attribution, difficulty
 from report.compute import coverage, is_baseline, is_fake, overview, pct, validation
 from report.humancheck import human_stats
 from report.load import load_run
+from report.necessity import necessity, partial, phrasing, prompt_versions
 from report.pairs import pair_stats
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -68,10 +69,11 @@ def build_report(run_dir: Path, eval_id: str | None = None, out: Path | None = N
     att, dif = attribution(scope), difficulty(scope)
     human = human_stats(data, human_dir)
     cov = coverage(data)
+    nec, phr, part, pv = necessity(scope), phrasing(scope), partial(scope), prompt_versions(scope)
     _copy_pairs(data.run_dir, ps, assets)
     ctx = {
         "version": REPORT_VERSION, "eval_id": data.eval_id, "ov": ov, "val": val, "ps": ps, "att": att, "human": human, "dif": dif, "is_fake": is_fake, "is_baseline": is_baseline,
-        "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(scope.items), "n_kept": len(data.items), "sample": data.sample, "cov": cov,
+        "conditions": ["image", "no_image", "options_only", "wrong_image"], "n_items": len(scope.items), "n_kept": len(data.items), "sample": data.sample, "cov": cov, "nec": nec, "phr": phr, "part": part, "pv": pv,
         "charts": {"accuracy": charts.accuracy_chart(ov, assets), "pairs": charts.pairs_chart(ps, assets),
                    "agreement": charts.agreement_chart(val, assets), "difficulty": charts.difficulty_chart(dif, assets)},
     }

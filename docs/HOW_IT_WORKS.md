@@ -223,6 +223,11 @@ The free tier has a daily allowance that may be smaller than the 300 to 350 call
 4. *From reading doors to finding the way (REP-2).* See below.
 5. *Difficulty curves (REP-2).* See below.
 6. *Human check (REP-3).* The teammates' accuracy next to each model's on exactly the same questions, or "not yet run" until `prf human-score` has produced scores. See "The human check" below.
+7. *Is the picture needed? (REP-7).* A box near the top, plus a table by question type. For each model it takes the score with no picture and the score with options only, and looks at the top end of the 95% interval (the most the true score could plausibly be). If the no-picture top end is no higher than chance plus 5 points, the verdict is "the picture is needed". If it is higher, the page says plainly that the question can be partly answered without the picture. It also shows the image-minus-no-image gap with an interval. A model with no no-image run shows "not run", never 0%. Groups under 30 questions are marked "small n". These are statements about whole groups of questions; no question is ever removed because of how a model did on it.
+8. *Accuracy by phrasing.* Each question type is worded several ways (`dials.phrasing`). A small table gives the image-condition accuracy of each model per wording, with intervals and "small n" marks, and a one-line note on whether the wording seems to change the answer. At these sample sizes that is only a hint.
+9. *Partial coverage and prompt version.* If a model answered fewer than all the sample questions (for example a Cloudflare model that hit its daily limit: "answered 60 of 96: compared on fewer questions"), a flag sits next to its numbers so it is not silently compared with a complete model. The wrong-image condition is a deliberate subset and is never flagged. The page also prints the prompt version used; if replies from the demo's explain prompt (`p1-explain`) ever reach the report, a banner says they are not evaluation results.
+
+All of this is computed from the saved results (`src/report/necessity.py`) with no model calls; it changes no question, run id, cache key or score.
 
 **Fake models are never findings.** If any reply came from a fake stand-in model, a red banner says so. If all did, the page shows no headline numbers at all, and the tables are labelled as a pipeline demo.
 

@@ -14,6 +14,32 @@ Results id `{{ eval_id }}` · {{ n_items }} questions · replies: **{{ ov.proven
 > **A fake stand-in model is in this run.** Rows marked "fake" are a pipeline demo, not findings.
 
 {% endif %}
+Prompt version: {{ pv.versions|join(", ") if pv.versions else "not recorded" }}.
+
+{% if pv.demo %}
+> **DEMO PROMPT, NOT THE EVALUATION.** Some replies used prompt version p1-explain (the model explains first). They are not evaluation results.
+
+{% endif %}
+{% if pv.mixed and not pv.demo %}
+> More than one prompt version is in this run ({{ pv.versions|join(", ") }}); compare numbers only within one version.
+
+{% endif %}
+{% for m in part %}
+> **{{ m|md }}**: {% for f in part[m] %}{{ f.text }} ({{ f.condition|cond }}){% if not loop.last %}; {% endif %}{% endfor %}.
+
+{% endfor %}
+## Is the picture needed?
+
+A model near chance with no picture must be using the picture. Verdict "picture needed" when the upper end of the no-image 95% interval is at most chance + 5 points; otherwise the question can be partly answered without the picture. Aggregate statistics only: no question is removed because of how a model did on it. Gap is image accuracy minus no-image accuracy with a 95% interval; "small n" means fewer than {{ nec.min_n }} questions.
+
+| Model | Type | Chance | No image (upper bound) | Options only (upper bound) | Verdict | Gap |
+|---|---|---:|---|---|---|---|
+{% for m in nec.models if not is_fake(m.model) %}
+{% for r in [m.overall] + m.types %}
+| {{ m.model|md }} | {{ r.label }}{% if r.small %} (small n){% endif %} | {{ r.chance|pct }} | {{ (r.no_image.acc|pct ~ " (" ~ r.no_image.hi|pct ~ ")") if r.no_image else "not run" }} | {{ (r.options_only.acc|pct ~ " (" ~ r.options_only.hi|pct ~ ")") if r.options_only else "not run" }} | {{ "picture needed" if r.verdict == "needed" else ("partly answerable without the picture" if r.verdict == "partly" else "not run") }} | {{ (r.gap.d|pp ~ " (" ~ r.gap.lo|pp ~ " to " ~ r.gap.hi|pp ~ ")") if r.gap else "n/a" }} |
+{% endfor %}
+{% endfor %}
+
 {% for w in ov.warnings %}
 > Warning: {{ w|md }}
 
@@ -66,6 +92,18 @@ Intervals are 95% Wilson intervals. Chance is the score from guessing.
 | {{ r.qtype }} | {{ r.model|md }}{% if is_fake(r.model) %} (fake){% elif is_baseline(r.model) %} (baseline){% endif %} | {{ r.condition|cond }} | {{ r.n }} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) | {{ r.chance|pct }} |
 {% endfor %}
 
+{% if phr.rows %}
+## Accuracy by phrasing (with the plan image)
+
+Does the wording change the answer? {% if phr.n_groups %}In {{ phr.n_apart }} of {{ phr.n_groups }} model and type groups the best and worst wording have intervals that do not overlap. {% endif %}At these sample sizes this is only a hint.
+
+| Type | Phrasing | Model | n | Accuracy |
+|---|---|---|---:|---:|
+{% for r in phr.rows %}
+| {{ r.qtype }} | {{ r.phrasing|md }} | {{ r.model|md }} | {{ r.n }}{% if r.small %} (small n){% endif %} | {{ r.acc|pct }} ({{ r.lo|pct }} to {{ r.hi|pct }}) |
+{% endfor %}
+
+{% endif %}
 {% if charts.accuracy %}
 ![Accuracy by condition](assets/{{ charts.accuracy }})
 {% endif %}
