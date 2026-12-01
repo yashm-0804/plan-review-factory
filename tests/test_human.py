@@ -64,7 +64,7 @@ def test_sample_writes_blind_sheets_and_same_seed_same_files(tmp_path):
     out = default_dir(run)
     html = (out / "sheet_ann.html").read_text()
     assert "SECRET EXPLANATION" not in html and "answer_letter" not in html and "Question 30 of 30" in html
-    assert "images/ann_q01.png" in html and (out / "images/ann_q30.png").is_file()
+    assert html.count("data:image/png;base64,") == 30 and "images/ann_q01.png" not in html and (out / "images/ann_q30.png").is_file()  # pictures built in (2026-12-01)
     key = json.loads((out / "key.private.json").read_text())
     assert len(key["items"]) == 60
     rows = list(csv.DictReader((out / "answers_ann.csv").open()))

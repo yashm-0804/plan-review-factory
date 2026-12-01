@@ -2,11 +2,12 @@
 
 What this does: for each person writes sheet_<name>.html (instructions, pictures, questions, lettered options, a button that saves answers as a CSV), answers_<name>.csv (blank, to fill in) and key.private.json (the right answers: keep it away from the people answering).
 What it reads: the picks from human.sample and the plan pictures of the run.
-What it writes: files under the human folder, and copies of the sampled pictures into its images/ folder. The sheets never contain an answer, an explanation, or anything that hints at one.
+What it writes: files under the human folder, and copies of the sampled pictures into its images/ folder (spare copies: each sheet already has its pictures built in, so the HTML file works on its own). The sheets never contain an answer, an explanation, or anything that hints at one.
 """
 
 from __future__ import annotations
 
+import base64
 import csv
 import json
 import re
@@ -49,7 +50,10 @@ def write_sheets(run_dir: Path, picks: dict[str, list[dict]], out: Path, seed: i
             shutil.copyfile(src, out / img)
             ref = opaque_ref(it["item_id"], seed)
             key["items"][ref] = {"item_id": it["item_id"], "qtype": it["qtype"], "family": it["family"], "answer_letter": it["answer_letter"], "person": person}
-            qs.append({"no": n, "ref": ref, "image": img, "question": it["question"],
+            # the picture is built into the page (a data: URL), so the sheet works as one file: opened from inside a zip, emailed,
+            # or sent on its own. A page that pointed at images/... showed no pictures when opened without that folder (2026-12-01).
+            data_url = "data:image/png;base64," + base64.b64encode(src.read_bytes()).decode("ascii")
+            qs.append({"no": n, "ref": ref, "image": data_url, "image_file": img, "question": it["question"],
                        "options": [{"letter": o["letter"], "text": format_option(o["value"])} for o in it["options"]]})
         key["people"][person] = [q["ref"] for q in qs]
         html = out / f"sheet_{s}.html"
