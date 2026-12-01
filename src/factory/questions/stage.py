@@ -8,6 +8,7 @@ What it writes: items/<id>.json and .checker_in.json, tasks.jsonl and rejected.j
 from __future__ import annotations
 
 import json
+import random
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from factory.questions import lockguess
 from factory.gates import shortcuts
 from factory.questions.build import LETTERS, assign_letters, checker_in, group_key, link_probes, plan_candidates, to_item
 from factory.questions.candidate import ALL_CLEAR, Candidate
+from factory.questions.phrasing import assign_phrasings
 
 
 def placeholder(status: str) -> dict[str, Any]:
@@ -40,6 +42,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
     q = cfg.questions
     ctx_of = {ctx.scene.plan.plan_id: ctx for ctx, _ in plans}
     cands: list[Candidate] = [c for ctx, pair in plans for c in plan_candidates(ctx.scene, cfg, pair)]
+    assign_phrasings(cands, cfg.seed)  # every candidate has its wording (the rejected ones too); the kept ones are drawn again below
     kept: list[Candidate] = []
     gates_of: dict[str, dict[str, str]] = {}
     rejected: list[tuple[Candidate, dict[str, str], list[str]]] = []
@@ -47,6 +50,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         gates, reasons = run_gates(c, ctx_of[c.plan_id], q)
         gates_of[c.item_id] = gates
         (rejected.append((c, gates, reasons)) if reasons else kept.append(c))
+    kept, capped = _cap_way_out(kept, cfg)
     while True:  # the shortcut trim can push the lock guess back up (seed 317: 0.396 -> 0.413), so repeat until neither drops anything
         before = len(kept)
         kept = _trim_lock_guess(kept, rejected, gates_of)
@@ -60,6 +64,7 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         rejected.append((c, gates_of[c.item_id], ["balance: answer letters are not spread evenly"]))
     kept = [c for c in kept if bal[group_key(c)]["pass"]]
     kept = _complete_pairs(kept)
+    assign_phrasings(kept, cfg.seed)  # drawn over what is left, so two kept questions of one type on a plan differ and pair halves match
     probes = link_probes(kept)
     items = [to_item(c, letters[c.item_id], ctx_of[c.plan_id], cfg,
                      {"gates": gates_of[c.item_id], "checker": placeholder("not_run"), "status": "kept"}, probes.get(c.item_id, []))
@@ -73,7 +78,35 @@ def build_items(cfg: Config, run_dir: Path, plans: list[tuple[PlanCtx, dict[str,
         jsonio.write_json(run_dir / "items" / f"{it['item_id']}.checker_in.json", checker_in(it))
     write_jsonl(run_dir / "tasks.jsonl", items)
     write_jsonl(run_dir / "rejected.jsonl", rej)
-    return summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
+    out = summarise(items, rej, bal, shortcuts.shortcut_report(items, q.shortcut_margin), {c.item_id: ctx_of[c.plan_id].scene for c in kept})
+    out["way_out_capped"] = capped
+    out["phrasing_vs_letter"] = shortcuts.phrasing_report(items)
+    return out
+
+
+def _cap_way_out(kept: list[Candidate], cfg: Config) -> tuple[list[Candidate], int]:
+    """At most `way_out_per_plan` f2_way_out questions per plan, so they do not crowd out the other types.
+    Rooms the plan's other questions already name come last, so the way-out questions ask about different rooms; ties are broken by a
+    random stream seeded by the run seed and the plan, so the same seed keeps the same ones. Dropped questions are not rejects (they passed every gate)."""
+    cap = cfg.questions.way_out_per_plan
+    named: dict[str, set[str]] = {}
+    for c in kept:
+        if c.qtype != "f2_way_out":
+            named.setdefault(c.plan_id, set()).update(c.targets.values())
+    by_plan: dict[str, list[Candidate]] = {}
+    for c in kept:
+        if c.qtype == "f2_way_out":
+            by_plan.setdefault(c.plan_id, []).append(c)
+    gone: set[str] = set()
+    for pid, group in sorted(by_plan.items()):
+        if len(group) <= cap:
+            continue
+        rng = random.Random(f"{cfg.seed}:{pid}:way_out_cap")
+        order = sorted(group, key=lambda c: c.item_id)
+        rng.shuffle(order)
+        order.sort(key=lambda c: c.targets["room"] in named.get(pid, ()))  # stable: rooms nobody else asks about first
+        gone |= {c.item_id for c in order[cap:]}
+    return [c for c in kept if c.item_id not in gone], len(gone)
 
 
 LOCK_GUESS_TARGET = 0.40  # the pilot's limit; the factory gate allows 0.45. build_items repeats the trims so it holds after both
