@@ -29,6 +29,9 @@ def sample_main(argv: list[str]) -> int:
     p.add_argument("--seed", type=int, default=1, help="the same seed always gives the same sheets")
     p.add_argument("--families", default=",".join(DEFAULT_FAMILIES), help="question families to sample from")
     p.add_argument("--out", type=Path, default=None, help="folder for the sheets (default: <runs folder>/human/<run_id>)")
+    p.add_argument("--only-ids", type=Path, default=None,
+                   help="a JSON file with an item_ids list (e.g. results/final/sample.json): sheets use only those questions, "
+                        "so people and models answer the same ones")
     a = p.parse_args(argv)
     tasks = a.run_dir / "tasks.jsonl"
     if not tasks.is_file():
@@ -39,6 +42,13 @@ def sample_main(argv: list[str]) -> int:
         print("human-sample: give each person once, e.g. --people Asha,Ben,Chen", file=sys.stderr)
         return 2
     items = [json.loads(line) for line in tasks.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if a.only_ids:
+        try:
+            wanted = set(json.loads(a.only_ids.read_text(encoding="utf-8"))["item_ids"])
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f"human-sample: cannot read item_ids from {a.only_ids}: {e}", file=sys.stderr)
+            return 2
+        items = [i for i in items if i["item_id"] in wanted]
     fams = tuple(f.strip() for f in a.families.split(",") if f.strip())
     out = a.out or default_dir(a.run_dir)
     try:

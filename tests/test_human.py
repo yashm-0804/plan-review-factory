@@ -158,3 +158,18 @@ def test_two_letters_are_not_an_answer(tmp_path):
     rows, problems = read_answers([f], key)
     got = {r["ref"]: r["letter"] for r in rows}
     assert got == {"r1": "", "r2": "C"} and any("'AB' is not A, B, C or D" in p for p in problems)
+
+
+def test_only_ids_limits_the_sheets_to_the_model_sample(tmp_path):
+    """2026-12-01: humans answer the same questions as the models (the final run's sample.json), so the comparison is like for like."""
+    items = make_items()
+    run = _write_run(tmp_path, items)
+    wanted = sorted(i["item_id"] for i in items)[::2]
+    ids = tmp_path / "sample.json"
+    ids.write_text(json.dumps({"item_ids": wanted}))
+    assert sample_main(["--run-dir", str(run), "--people", "Ann", "--per-person", "10", "--only-ids", str(ids)]) == 0
+    key = json.loads((default_dir(run) / "key.private.json").read_text())
+    assert key["items"] and all(v["item_id"] in set(wanted) for v in key["items"].values())
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}")
+    assert sample_main(["--run-dir", str(run), "--people", "Ann", "--only-ids", str(bad)]) == 2
