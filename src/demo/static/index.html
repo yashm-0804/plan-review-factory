@@ -71,7 +71,7 @@ button{font:inherit;color:inherit}
 .arch{position:relative;border-radius:999px 999px var(--r) var(--r);overflow:hidden;background:var(--panel);box-shadow:var(--shadow)}
 .arch-stage .arch{position:absolute;inset:0}
 .arch img{width:100%;height:100%;object-fit:cover;object-position:34% 42%;display:block;background:#fff;transform:scale(1.05);transform-origin:36% 40%}
-.plan .arch img{transform:scale(1.08);transform-origin:30% 45%}
+.plan .arch img{object-fit:contain;object-position:50% 50%;transform:none;background:#fff;padding:6px;box-sizing:border-box}
 .arch.empty{background:transparent;box-shadow:none;border:2px dashed rgba(30,30,30,.35);border-bottom-width:2px;display:flex;align-items:flex-end;justify-content:center;padding:0 24px 44px;text-align:center}
 .arch.empty p{color:var(--muted);font-size:14px;max-width:240px;margin:0}
 .arch.empty svg{position:absolute;left:50%;top:38%;width:96px;transform:translate(-50%,-50%);opacity:.6}
@@ -118,8 +118,8 @@ button{font:inherit;color:inherit}
 /* plans */
 .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
 .plan{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 14px 18px;font-size:13.5px}
-.plan .arch{aspect-ratio:5/4.2;border-radius:999px 999px 12px 12px;margin-bottom:12px;box-shadow:none;border:1px solid var(--line)}
-.plan img{cursor:zoom-in;object-position:30% 50%}
+.plan .arch{aspect-ratio:4/3;border-radius:14px;margin-bottom:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff}
+.plan img{cursor:zoom-in}
 .plan h3{font-size:19px;margin-bottom:8px}
 .plan ul{list-style:none;padding:0;margin:0}
 .plan li{margin:0 0 7px;line-height:1.4}
@@ -141,7 +141,7 @@ button{font:inherit;color:inherit}
 .card h3{font-size:26px;margin-bottom:4px}
 .card .ref{font-size:12.5px;color:var(--muted);word-break:break-all}
 .card .state{margin-top:16px;font-size:15px}
-.card img{width:140px;border-radius:10px;border:1px solid var(--line);margin-top:10px;display:block;background:#fff;aspect-ratio:3/2;object-fit:cover}
+.card img{width:140px;border-radius:10px;border:1px solid var(--line);margin-top:10px;display:block;background:#fff;aspect-ratio:3/2;object-fit:contain;padding:3px;box-sizing:border-box}
 .card .open{position:absolute;right:20px;top:20px}
 .tick{display:inline-flex;align-items:center;gap:10px;color:var(--ok);font-weight:600}
 .tick i{width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}
