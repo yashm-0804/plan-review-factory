@@ -1,6 +1,6 @@
 """Minimal-pair numbers: pair accuracy, open against locked, and the featured pairs.
 
-What this does: for each model, condition and pair type (d4_two_hop, sprinkler_30_45, fs1_swing, which have different chance levels, so they are never pooled) counts pairs where both halves are right, compares open and locked accuracy, and picks the pairs with the largest open-to-locked drop.
+What this does: for each model, condition and pair type (d4_two_hop, sprinkler_30_45, fs1_swing, which have different chance levels, so they are never pooled) counts pairs where both halves are right, compares open and locked accuracy, and picks the pairs with the largest open-to-locked drop. A reference row shows what answering ALL CLEAR to everything would score on the same pairs.
 What it reads: a RunData (items with pair_id and pair_role, responses).
 What it writes: nothing; it returns plain dictionaries.
 """
@@ -45,7 +45,34 @@ def pair_stats(data) -> dict:
             if n:
                 rows.append({"model": m, "condition": c, "pair_type": ptype, "pair": _acc(both, n), "open": _acc(o_ok, n), "locked": _acc(l_ok, n),
                              "drop": (o_ok - l_ok) / n})
+    rows += always_all_clear_rows(pairs, idx)
     return {"n_pairs": len(pairs), "pairs_by_type": {t: sum(pair_type(v) == t for v in pairs.values()) for t in PAIR_TYPES}, "rows": rows, "featured": featured(data, pairs, idx)}
+
+
+ALWAYS_ALL_CLEAR = "heuristic/always-ALL-CLEAR"
+
+
+def always_all_clear_rows(pairs: dict, idx: dict) -> list[dict]:
+    """A reference guesser that answers ALL CLEAR to every question, scored on the same pairs the models answered.
+    In most pairs ALL CLEAR is right on the open/pass half and wrong on the locked/fail half, so this guesser shows a large
+    "drop" without reading anything: a model's drop means something only where it beats this row (ship judge, 2026-12-02)."""
+    answered = {iid for iid, _m, _c in idx}
+    rows = []
+    for ptype in PAIR_TYPES:
+        both = n = o_ok = l_ok = 0
+        for v in pairs.values():
+            if pair_type(v) != ptype or v["open"]["item_id"] not in answered or v["locked"]["item_id"] not in answered:
+                continue
+            a = v["open"].get("answer_value") == "ALL CLEAR"
+            b = v["locked"].get("answer_value") == "ALL CLEAR"
+            n += 1
+            o_ok += a
+            l_ok += b
+            both += a and b
+        if n:
+            rows.append({"model": ALWAYS_ALL_CLEAR, "condition": "options only", "pair_type": ptype, "pair": _acc(both, n),
+                         "open": _acc(o_ok, n), "locked": _acc(l_ok, n), "drop": (o_ok - l_ok) / n})
+    return rows
 
 
 def featured(data, pairs, idx) -> dict:

@@ -196,7 +196,21 @@ def test_pair_stats_splits_rows_by_pair_type(tmp_path):
                 responses.append({"item_id": iid, "model_ref": "m/x", "condition": "image", "correct": role in ("open", "pass")})
     ps = pair_stats(SimpleNamespace(items=items, responses=responses))
     assert ps["n_pairs"] == 6 and ps["pairs_by_type"] == {"d4_two_hop": 2, "sprinkler_30_45": 2, "fs1_swing": 2}
-    assert [r["pair_type"] for r in ps["rows"]] == ["d4_two_hop", "sprinkler_30_45", "fs1_swing"]
-    assert all(r["pair"]["n"] == 2 and r["drop"] == 1.0 for r in ps["rows"])
+    model_rows = [r for r in ps["rows"] if r["model"] == "m/x"]  # the always-ALL-CLEAR reference rows follow them
+    assert [r["pair_type"] for r in model_rows] == ["d4_two_hop", "sprinkler_30_45", "fs1_swing"]
+    assert all(r["pair"]["n"] == 2 and r["drop"] == 1.0 for r in model_rows)
     from report import charts
     assert charts.pairs_chart(ps, tmp_path)  # draws one group per pair type
+
+
+def test_always_all_clear_reference_row_on_pairs():
+    """Ship judge 2026-12-02: an always-ALL-CLEAR guesser gets open halves right and locked halves wrong; show it next to the models."""
+    from report.pairs import ALWAYS_ALL_CLEAR, always_all_clear_rows
+    def half(iid, role, ans):
+        return {"item_id": iid, "pair_id": "P", "pair_role": role, "answer_value": ans, "dials": {"pair_type": "sprinkler_30_45"}}
+    pairs = {"P1": {"open": half("a", "pass", "ALL CLEAR"), "locked": half("b", "fail", "R4")}}
+    idx = {("a", "m", "image"): True, ("b", "m", "image"): False}
+    rows = always_all_clear_rows(pairs, idx)
+    assert len(rows) == 1 and rows[0]["model"] == ALWAYS_ALL_CLEAR and rows[0]["drop"] == 1.0
+    assert rows[0]["open"]["acc"] == 1.0 and rows[0]["locked"]["acc"] == 0.0
+    assert always_all_clear_rows(pairs, {}) == []  # pairs nobody answered are not scored
