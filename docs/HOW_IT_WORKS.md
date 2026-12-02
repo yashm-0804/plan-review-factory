@@ -239,6 +239,8 @@ All of this is computed from the saved results (`src/report/necessity.py`) with 
 
 **Fake models are never findings.** If any reply came from a fake stand-in model, a red banner says so. If all did, the page shows no headline numbers at all, and the tables are labelled as a pipeline demo.
 
+**Look (2026-12-02).** The page uses a warm paper background, charcoal pill buttons, serif headings and arch shapes. It has a top nav (Plans, Test, Results scroll to sections), a hero with the first generated plan in an arch, three toolkit cards that are the three steps, the plans grid, three model cards, and a dark "Explore results" band that holds the report. It uses system fonts and inline SVG only, so it works offline.
+
 **Safe by design.** Everything a model wrote is escaped before it goes into the page (Jinja2 auto-escaping), so a reply containing `<script>` is shown as text and never runs. The Markdown summary does not copy model text at all. Same inputs give the same files, byte for byte: the report never reads the clock, and the only times it shows come from `run_summary.json` (the run details, inside a marked block that the manifest ignores).
 
 **Reads and writes.** Reads `tasks.jsonl`, `rejected.jsonl`, `results/<eval_id>/responses.jsonl`, `scores.json`, `run_summary.json`, `faults/report.json` (optional) and the plan PNGs. Writes only inside `report/`. Wilson intervals reuse `evaluate.scoring.wilson`; numbers are recomputed from `responses.jsonl`, and a note appears if `scores.json` disagrees.
