@@ -276,7 +276,7 @@ def card_testing(run: Path, pid: str, item: dict, marks: list[tuple[str, bool]])
     return svg(400, 440, body, "A plan with one question and three model badges, each marked right or wrong from the saved demo answers")
 
 
-def card_analysis(accs: list[tuple[str, float]], chance: float) -> str:
+def card_analysis(accs: list[tuple[str, float]], chance: float, n: int) -> str:
     base, top, bw, gap = 342, 120, 54, 30
     scale = (base - top) / 1.0
     x0 = (400 - (3 * bw + 2 * gap)) / 2
@@ -293,7 +293,8 @@ def card_analysis(accs: list[tuple[str, float]], chance: float) -> str:
                  f'<text x="{f(x + bw / 2)}" y="{f(base - h - 10)}" font-family="{SERIF}" font-size="17" fill="{INK}" text-anchor="middle">{round(a * 100)}%</text>'
                  f'<text x="{f(x + bw / 2)}" y="{base + 22}" font-family="{SANS}" font-size="10.5" fill="#6B645A" text-anchor="middle">{escape(name)}</text>')
     body += f'<line x1="36" y1="{base}" x2="364" y2="{base}" stroke="{INK}" stroke-width="1.6"/>'
-    return svg(400, 440, body, "Three bars of overall accuracy from the saved demo answers, with a dashed line for chance")
+    body += f'<text x="200" y="{base + 48}" font-family="{SANS}" font-size="10" letter-spacing=".08em" fill="#6B645A" text-anchor="middle">DEMO SET · {n} QUESTIONS · NOT THE FINAL RESULTS</text>'
+    return svg(400, 440, body, f"Three bars of accuracy on the {n}-question demo set (not the final results), with a dashed line for chance")
 
 
 def main(argv: list[str]) -> int:
@@ -307,11 +308,11 @@ def main(argv: list[str]) -> int:
     names = {"groq/qwen3.8-27b": "Alibaba", "cloudflare/llama-4-scout": "Meta", "cloudflare/mistral-small-3.1": "Mistral"}
     marks = [(n, next(r["correct"] for r in rows if r["item_id"] == item["item_id"] and r["model_ref"] == ref)) for ref, n in names.items()]
     (OUT / "card-testing.svg").write_text(card_testing(run, item["item_id"].split("-")[0], item, marks), encoding="utf-8")
-    accs = []
+    accs, per_model = [], len([r for r in rows if r["model_ref"] == "groq/qwen3.8-27b"])
     for ref, n in names.items():
         mine = [r for r in rows if r["model_ref"] == ref]
         accs.append((n, sum(1 for r in mine if r["correct"]) / len(mine)))
-    (OUT / "card-analysis.svg").write_text(card_analysis(accs, item["dials"]["chance"]), encoding="utf-8")
+    (OUT / "card-analysis.svg").write_text(card_analysis(accs, item["dials"]["chance"], per_model), encoding="utf-8")
     print("wrote", ", ".join(sorted(p.name for p in OUT.glob("*.svg"))), "marks", marks, "accs", accs)
     return 0
 
