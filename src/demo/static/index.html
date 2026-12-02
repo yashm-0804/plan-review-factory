@@ -63,7 +63,7 @@ button{font:inherit;color:inherit}
 .hero .lead b{color:var(--ink);font-weight:600}
 .cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .cta .btn{padding:0 30px;min-height:52px;font-size:16px}
-.arch-stage{position:relative;justify-self:center;width:min(calc(100% - 140px),400px);aspect-ratio:4/5.6;margin:66px 0 0}
+.arch-stage{position:relative;margin:66px auto 0;width:min(calc(100% - 140px),400px);aspect-ratio:4/5.6}
 .arch-line{position:absolute;border:1.5px solid rgba(30,30,30,.28);border-bottom:0;border-radius:999px 999px 0 0;pointer-events:none}
 .arch-line.a1{inset:-22px -22px 0 -22px}
 .arch-line.a2{inset:-44px -44px 0 -44px;border-color:rgba(30,30,30,.16)}
@@ -76,7 +76,10 @@ button{font:inherit;color:inherit}
 .arch.empty p{color:var(--muted);font-size:14px;max-width:240px;margin:0}
 .arch.empty svg{position:absolute;left:50%;top:38%;width:96px;transform:translate(-50%,-50%);opacity:.6}
 .arch .cap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(245,241,235,.92);border-radius:999px;padding:5px 14px;font-size:12px;color:var(--muted);white-space:nowrap}
-.arch .zoomable{cursor:zoom-in}
+.arch.art-img{background:#F1ECE3}
+.arch.art-img img{object-fit:contain;transform:none;cursor:default;background:none}
+.hero-art{justify-self:center;width:100%}
+.arch-caption{text-align:center;color:var(--muted);font-size:13.5px;margin:26px auto 0;max-width:340px}
 
 /* section heads */
 .section{padding:72px 0}
@@ -254,12 +257,12 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
    <a class="btn ghost" href="#toolkit">See the toolkit</a>
   </div>
  </div>
- <div class="arch-stage" aria-live="polite">
-  <div class="arch-line a2"></div><div class="arch-line a1"></div><div class="arch-line a3"></div>
-  <div class="arch empty" id="heroArch">
-   <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 90V40a36 36 0 0 1 72 0v50z"/><path d="M30 90V44a18 18 0 0 1 36 0v46"/><path d="M12 90h72"/></svg>
-   <p>No plan yet. Generate plans and the first one appears here.</p>
+ <div class="hero-art">
+  <div class="arch-stage">
+   <div class="arch-line a2"></div><div class="arch-line a1"></div><div class="arch-line a3"></div>
+   <div class="arch art-img"><img src="/static/art/hero-plan.svg" alt="A styled drawing of a generated floor plan: rooms in soft tints, a locked door marked in red, the exit E1 and a dashed escape route."></div>
   </div>
+  <p class="arch-caption">A generated plan, styled for display. The models see the plain drawing.</p>
  </div>
 </div></section>
 
@@ -269,12 +272,11 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
   <a class="vall" href="#plans" data-go="plans">View all <span aria-hidden="true">&rarr;</span></a>
  </div>
  <div class="tools">
-  <button class="tool" type="button" data-tool="plans"><div class="arch art" id="toolArt1"></div>
+  <button class="tool" type="button" data-tool="plans"><div class="arch art-img"><img src="/static/art/card-plans.svg" alt="Three fanned sheets of generated floor plans, seed 7."></div>
    <div class="row"><div><b>Plan generation</b><small>Draw fresh plans and their questions</small></div><span class="circ" aria-hidden="true">&rarr;</span></div></button>
-  <button class="tool" type="button" data-tool="test"><div class="arch art" id="toolArt2"></div>
+  <button class="tool" type="button" data-tool="test"><div class="arch art-img"><img src="/static/art/card-testing.svg" alt="A plan with a question and three model badges marked right or wrong."></div>
    <div class="row"><div><b>Model testing</b><small>Ask three models the same questions</small></div><span class="circ" aria-hidden="true">&rarr;</span></div></button>
-  <button class="tool" type="button" data-tool="results"><div class="arch art" id="toolArt3">
-    <svg viewBox="0 0 120 120" fill="none" stroke="#1E1E1E" stroke-width="2" aria-hidden="true"><path d="M14 104h92"/><rect x="24" y="62" width="16" height="42" rx="3" fill="#B0703F" stroke="none"/><rect x="52" y="38" width="16" height="66" rx="3" fill="#1E1E1E" stroke="none"/><rect x="80" y="20" width="16" height="84" rx="3" fill="#B0703F" stroke="none" opacity=".7"/></svg></div>
+  <button class="tool" type="button" data-tool="results"><div class="arch art-img"><img src="/static/art/card-analysis.svg" alt="Three bars of accuracy with a dashed line for chance."></div>
    <div class="row"><div><b>Performance analysis</b><small>Compare accuracy, side by side</small></div><span class="circ" aria-hidden="true">&rarr;</span></div></button>
  </div>
 </div></section>
@@ -312,10 +314,7 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
     <button class="btn light" id="reportBtn" type="button" disabled aria-expanded="false" aria-controls="reportOut">View report</button>
     <p class="hint" id="reportHint" role="status">Finish a test to unlock the comparison.</p>
    </div>
-   <div class="arch empty" id="bandArch">
-    <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 90V40a36 36 0 0 1 72 0v50z"/><path d="M30 90V44a18 18 0 0 1 36 0v46"/></svg>
-    <p>Your comparison will be framed here.</p>
-   </div>
+   <div class="arch art-img"><img src="/static/art/card-analysis.svg" alt="Three bars of accuracy with a dashed line for chance."></div>
   </div>
   <div id="reportOut" class="report" aria-live="polite"></div>
  </div></section>
@@ -371,14 +370,14 @@ function openModel(ref, scroll) {
   if (S) render(true);
   if (scroll) setTimeout(function () { scrollToId('detail'); }, 120);
 }
-// Full-size view for any plan picture on the page: the plan list, the cards, the hero and the model answers.
+// Full-size view for any plan picture on the page: the plan list, the cards and the model answers.
 function openLb(src) { $('lbimg').src = src; $('lb').className = 'on'; }
 function closeLb() { $('lb').className = ''; $('lbimg').removeAttribute('src'); }
 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeLb(); });
 $('lb').addEventListener('click', closeLb);
 document.addEventListener('click', function (ev) {
   var t = ev.target;
-  if (t.tagName === 'IMG' && t.id !== 'lbimg' && (t.closest('#plans') || t.closest('#cards') || t.closest('#detail') || t.closest('.arch-stage'))) {
+  if (t.tagName === 'IMG' && t.id !== 'lbimg' && (t.closest('#plans') || t.closest('#cards') || t.closest('#detail'))) {
     ev.preventDefault(); ev.stopPropagation(); openLb(t.src);
   }
 }, true);
@@ -410,23 +409,6 @@ function busyUi() {
   $('testBtn').classList.toggle('busy', !!tst);
   $('testBtn').disabled = !S || g.state !== 'done' || !!tst || testBusy;
 }
-function archImg(node, src, alt, cap) {
-  node.textContent = '';
-  node.className = 'arch';
-  var i = el('img'); i.src = src; i.alt = alt; i.className = 'zoomable'; node.appendChild(i);
-  if (cap) node.appendChild(el('span', 'cap', cap));
-}
-function toolArt(node, src, alt) {
-  if (!src) { node.textContent = ''; node.className = 'arch art'; node.appendChild(emptyArchSvg()); return; }
-  node.className = 'arch'; node.textContent = ''; var i = el('img'); i.src = src; i.alt = alt; node.appendChild(i);
-}
-function emptyArchSvg() {
-  var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
-  s.setAttribute('viewBox', '0 0 96 96'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', '#1E1E1E'); s.setAttribute('stroke-width', '2'); s.setAttribute('aria-hidden', 'true'); s.style.opacity = '.55';
-  ['M12 90V40a36 36 0 0 1 72 0v50z', 'M30 90V44a18 18 0 0 1 36 0v46', 'M12 90h72'].forEach(function (d) { var p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.appendChild(p); });
-  return s;
-}
-
 function renderPlans(g) {
   var plans = $('planGrid');
   var key = g.state + ':' + (g.run_id || '');
@@ -455,14 +437,6 @@ function renderPlans(g) {
   });
 }
 
-function renderArt(g) {
-  var ps = g.plans || [], hp = ps[1] || ps[0];
-  if (hp) { if ($('heroArch').dataset.src !== hp.image) { archImg($('heroArch'), hp.image, 'Generated floor plan ' + hp.plan_id + ', full-size view on click', hp.plan_id + ' - click to enlarge'); $('heroArch').dataset.src = hp.image; } }
-  toolArt($('toolArt1'), ps[5] && ps[5].image, ''); toolArt($('toolArt2'), ps[3] && ps[3].image, '');
-  var bandSrc = ps[4] && ps[4].image;
-  if (bandSrc && $('bandArch').dataset.src !== bandSrc) { archImg($('bandArch'), bandSrc, 'Generated floor plan ' + ps[4].plan_id, ''); $('bandArch').dataset.src = bandSrc; }
-}
-
 function render(force) {
   var s = S, g = s.generate;
   busyUi();
@@ -474,7 +448,7 @@ function render(force) {
   $('reportHint').textContent = s.all_finished ? (reportOpen ? '' : 'All three models are done. Open the comparison.') : (s.testing ? 'The test is running. The report unlocks when all three are done.' : 'Finish a test to unlock the comparison.');
   if (!s.all_finished && reportOpen) { reportOpen = false; $('reportOut').textContent = ''; syncReportBtn(); }
   if (!testBusy) { $('testMsg').className = 'msg'; $('testMsg').textContent = s.testing ? 'Testing the three models...' : (g.state === 'done' ? 'Ready. The saved answers are reused if you ran this set before.' : 'Generate plans first.'); }
-  renderPlans(g); renderArt(g);
+  renderPlans(g);
   var sig = JSON.stringify([s.models, sel]);
   if (force || sig !== lastSig) {
     lastSig = sig;
