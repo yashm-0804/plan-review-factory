@@ -1,0 +1,18 @@
+# Secret-scanner settings: the default rules, plus one narrow exception.
+#
+# The committed reply cache (samples/cache) stores a "cache_key" on every line. It is the SHA-256 hash of the request
+# (model, prompt, picture hash), not a credential, but the generic-api-key rule reads any long value after a field
+# named "...key" as a secret. The exception applies only when all three hold: the file is in samples/cache, the rule is
+# generic-api-key, and the value is exactly 64 lowercase hex characters. Any other secret in those files still blocks.
+title = "plan-review-factory"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Reply-cache keys are SHA-256 hashes of the request, not secrets"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^samples/cache/.+\.jsonl$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
