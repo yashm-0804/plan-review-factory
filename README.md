@@ -54,6 +54,8 @@ uv run prf verify --run-dir {{REFRESH: samples/<run_id>, once DOC-4 is committed
 
 ## Setup
 
+**New to this? Follow the step-by-step guide for Mac, Windows and Linux: [docs/INSTALL.md](docs/INSTALL.md).** It needs no account and no API key.
+
 You need [uv](https://docs.astral.sh/uv/) and Python 3.14 (uv installs it). From this folder:
 
 ```
@@ -108,7 +110,7 @@ Then open http://127.0.0.1:8765. The page is reachable only from this computer.
 3. **Open the details:** click a card to see each answer, right or wrong, with the model's reasoning. Click the card again to close it. Click any picture to see it full size.
 4. **View report** compares the three models.
 
-A first run takes about 24 minutes, because Groq's free plan allows about one question a minute. After that, answers are saved, and "replay only" shows them instantly with no internet.
+With **replay only** ticked, the page needs no keys and no internet: the models' answers for the default set (16 plans, seed 7) ship with the code in `samples/cache/`. A live run (replay only unticked) needs your own free keys in `.env` and takes about 24 minutes, because Groq's free plan allows about one question a minute; its answers are then saved too.
 
 ## Run in Docker
 
