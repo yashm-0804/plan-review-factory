@@ -41,15 +41,15 @@ It should print a version number, such as `uv 0.11.25`.
 
 ## Step 3: Get the code
 
-On the repository's GitHub page, click the green **Code** button. Then choose one of these:
+The code is at **https://github.com/yashm-0804/plan-review-factory**. Choose one of these:
 
-- **Option A, with git:** copy the HTTPS link from the Code button and run:
+- **Option A, with git:**
   ```
-  git clone <the link you copied>
+  git clone https://github.com/yashm-0804/plan-review-factory.git
   cd plan-review-factory
   ```
   On a Mac without git, macOS offers to install it the first time. Accept, then run the command again. On Windows, install Git from https://git-scm.com, or use option B.
-- **Option B, no git:** click **Download ZIP** and unzip the file. In the terminal, type `cd ` (with a space after it), drag the unzipped folder into the terminal window, then press Enter. The folder is called `plan-review-factory-main`.
+- **Option B, no git:** on the GitHub page, click the green **Code** button, then **Download ZIP**, and unzip the file. In the terminal, type `cd ` (with a space after it), drag the unzipped folder into the terminal window, then press Enter. The folder is called `plan-review-factory-main`.
 
 ## Step 4: Set it up (once)
 
