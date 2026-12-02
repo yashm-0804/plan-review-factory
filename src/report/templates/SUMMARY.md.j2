@@ -146,6 +146,8 @@ Catch rate: **{{ val.faults.catch.acc|pct if val.faults.catch else "n/a" }}**{% 
 
 ## Minimal pairs
 
+Reference row heuristic/always-ALL-CLEAR answers ALL CLEAR to everything; it shows a large open-to-locked drop without reading anything, so compare each model's locked-half accuracy with it.
+
 Selection rule for featured pairs: {{ ps.featured.rule }}.
 
 | Model | Condition | Pair type | Pairs | Both halves right | Open / pass half | Locked / fail half |
