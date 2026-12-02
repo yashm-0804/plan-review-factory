@@ -10,7 +10,32 @@ The factory draws commercial floor plans (offices and shops) and asks the questi
 
 Every answer is a printed ID (a room, door or exit) or ALL CLEAR.
 
-**Status, 2026-12-01:** built and tested (401 or more tests, per the project lead's latest full run). The final evaluation on the held-out seed 2026 runs next. Its results will be committed under `samples/` so every number in the report replays without keys.
+**Status, 2026-12-02:** built and tested (412 tests). The final evaluation on the held-out seed 2026 (a fixed 96-question sample, four free models) is in progress. Free-tier daily limits set its pace. When it completes, its results will be committed under `samples/`, so every number in the report replays without keys.
+
+## Results at a glance
+
+**Validation of the answer key** (held-out seed 2026: 96 plans, 1,030 questions):
+- **Pixel checker:** agrees with 1,030 of 1,030 answers. Where it was unsure on a scanned sheet, the answer was confirmed through the sheet's clean twin.
+- **Planted faults** (development run `s7-d69d5c2f`): 193 of 193 caught across 7 fault types. On 40 untouched copies there were 0 confident false alarms and 4 "unsure".
+- **Blind human check** (3 teammates, 90 questions): 75 of 90 right (83%, 95% interval 74 to 90%). They scored 100% on door reading, trapped rooms and exit swing, but 36% (5 of 14) on FS2 walking distance estimated by eye.
+
+**Models** (final evaluation, the same 96 questions for every model):
+
+{{REFRESH: results table, one row per model and condition: accuracy, 95% Wilson interval, answered / asked; mark any model stopped by a free-tier limit}}
+
+What the validation does and does not prove, and the pilot results, are in [docs/TECHNICAL_EXPLANATION.md](docs/TECHNICAL_EXPLANATION.md).
+
+## Two-minute check (no keys, no network)
+
+This works once the final results are committed under `samples/` (checklist item DOC-4):
+
+```
+uv sync
+uv run prf verify --run-dir {{REFRESH: samples/<run_id>, once DOC-4 is committed}}
+{{REFRESH: the exact replay command for the committed results, e.g. uv run prf final --mode replay with the samples cache, once DOC-4 is committed}}
+```
+
+`prf verify` recomputes the SHA-256 hash of every output file against the run's manifest. The replay rebuilds every score and chart from the saved model replies, and it stops on a missing reply rather than inventing one. Then open {{REFRESH: path to report/index.html in samples/}}.
 
 ## What a judge can inspect
 
@@ -43,7 +68,7 @@ uv run prf --help
 uv run prf run --config config/default.toml --mode record --model fake/fake-1
 ```
 
-This generates the plans, validates every answer with the pixel checker, runs the planted-fault test, evaluates with the built-in `fake` model (no key, no network; swap in a real model from the table below), writes the report and records a manifest of hashes. `uv run prf verify --run-dir out/<run_id>` checks the manifest afterwards. The same seed and settings always give byte-identical plans and items.
+This generates the plans, validates every answer with the pixel checker, runs the planted-fault test, evaluates with the built-in `fake` model, writes the report and records a manifest of hashes. `fake/fake-1` is the no-key smoke test: it shows the whole pipeline runs, with no key and no network, but its answers are not findings, and the report says so. To evaluate a real model, swap in one from the table below. The committed results (see "Two-minute check") replay real model replies. `uv run prf verify --run-dir out/<run_id>` checks the manifest afterwards. The same seed and settings always give byte-identical plans and items.
 
 Step by step:
 

@@ -77,7 +77,7 @@ How a judge can see that the questions are valid:
 5. **Shortcut defences.** Sixteen answer-blind guesses must stay within 15 points of chance per question type (passed on seed 2026 at generation time, `run.json`). The lock-guess baseline ("a room is trapped if all its own doors are locked") scored 39.6% on all kept trapped-room questions of seed 2026, against a limit of 40%, and 25% when the open halves of pairs are left out (`run.json`). The limit is met by trimming the question mix, so this is a designed ceiling, not a natural property. A phrasing-versus-letter test (chi-squared per type) passed for all eight types.
 6. **Baseline conditions.** Models are also asked with no image, with options only, and with the wrong plan's picture. If a model beats chance there, the picture is not what it used. Result: {{FINAL: no_image, options_only and wrong_image accuracy with intervals, and the PASS/FAIL line against chance}}.
 7. **Human check.** Teammates answer a blind sheet of the same questions (`prf human-sample`); their accuracy goes beside the models'. Result: {{FINAL: human accuracy overall and by type, number of answers, people}}.
-8. **Tests and reproducibility.** The suite was last reported at 401 or more tests passing by the project lead on 2026-12-01 (this documentation pass did not rerun it). Same seed gives byte-identical plans and items (`tests/test_repeatability.py`); `prf verify` recomputes the hash of every output file. Final count: {{FINAL: test count and result from the last full run}}.
+8. **Tests and reproducibility.** The suite has 412 tests (project lead's latest full run, 2026-12-02; rerun it on the final commit before submission). Same seed gives byte-identical plans and items (`tests/test_repeatability.py`); `prf verify` recomputes the hash of every output file. Final count: {{FINAL: test count and result from the last full run}}.
 9. **Failure cases found and fixed** (all by code changes and regeneration, not by editing outputs):
 
 | What went wrong | How it was found | Fix | Source |
@@ -85,9 +85,16 @@ How a judge can see that the questions are valid:
 | "Pick the longest set" scored 59 to 66% on trapped-room questions | independent review | superset distractors and the options-only gate | `docs/ITERATION_LOG.md`, 2026-11-23 |
 | Door number near the named room's number was right 61 to 70% of the time | second review | random numbering of rooms, doors, exits | same |
 | 512-token reply cap cut off 17 of 60 Gemma replies | pilot 0, 2026-11-29 | cap raised to 4096 | `docs/runs/pilot/pilot0-gemma26b-2026-11-29.md` |
-| Checker overestimated scanned FS2 distances by 20 to 31% (scale bar broken by tilt) | agreement test | scale bar read as one connected shape; fixed 2026-11-30 | `docs/HOW_IT_WORKS.md` |
+| Checker overestimated FS2 distances on scanned sheets by 20 to 35% (scale bar broken by tilt) | planted-fault rerun on `s7-d69d5c2f` | scale bar read as one connected shape; fixed 2026-11-30; scanned FS2 distances now 1.00 to 1.06 times the scene's | `docs/CHECKLIST.md` (FLT-1), `docs/HOW_IT_WORKS.md` |
 | Way-out answers were not pixel-checked | review | CHK-6 added the checker for them (small sample 31/31 clean) | `docs/runs/build/finish.md` |
 | Free API left calls hanging for 12 to 25 minutes | pilot 1 | hard 5-minute call limit | pilot 1 note |
+
+**What our validation does and does not prove.**
+- **What it shows.** The checker re-derives every answer from the pixels with a different method from the generator. The two programs share no code, and the only file they share is `docs/DRAWING_CONVENTIONS.md`.
+- **The same authors.** The same team, with Claude Code, wrote both programs. A misreading of the rulebook made in both would go undetected, because the checker would agree with a wrong answer.
+- **The planted faults were designed by us.** 193 of 193 shows that the checker catches the kinds of mistake we thought of, not every possible mistake. The faults were run on development run `s7-d69d5c2f`, not on the held-out seed.
+- **Scanned FS2 items** where the checker is unsure are confirmed through their clean twin. Their check means "the answer is right for this plan", not "the checker read the scan".
+- **The human FS2 result.** Teammates scored 36% (5 of 14) on FS2 walking distance. That shows distance is hard to judge by eye. It does not show the answers are wrong: each FS2 answer is unique by a 15% margin, and the checker measures the walk from the pixels with the scale bar. A person would need a ruler, and our teammates had none.
 
 **Manual fixes to generated outputs:** none are recorded in the project files; no generated plan, question or answer was edited by hand. {{FINAL: lead to confirm this sentence before submission}}
 
@@ -99,9 +106,9 @@ How a judge can see that the questions are valid:
 |---|---|---|---|
 | Picture, thinking off | 94 | 54% | 44 to 64% |
 | Picture, thinking on | 86 | 57% | 46 to 67% |
-| No picture | 94 | 12% | 7 to 20% |
+| No picture | 94 | 12% | 7 to 20% (accuracy collapses; mostly refusals) |
 
-By type with the picture (thinking off): which door connects 90%, which door is locked 100%, which side a door opens 70%, who is trapped 62%, which way out 27%, which exit breaks FS1 12%, which room breaks FS2 57%. The model's largest drop was on the sprinkler pairs: 100% on the 45 m half and 0% on the 30 m half over 8 pairs, with thinking on; all 8 failures were answered ALL CLEAR. Its own reasoning in pilot 1 said the building was "roughly 20 m" and used straight-line distance. The exit-swing question was answered with a broken exit every time, even when its reasoning said the door opens outward. Earlier pilots (pilot 0 and 1, 2026-11-29) had flaws named in their notes and are not quoted as results.
+By type with the picture (thinking off): which door connects 90%, which door is locked 100%, which side a door opens 70%, who is trapped 62%, which way out 27%, which exit breaks FS1 12%, which room breaks FS2 57%. On the sprinkler pairs (thinking on), the model answered ALL CLEAR on all 8 pairs: right on every 45 m half and wrong on every 30 m half. A guess that always says ALL CLEAR scores exactly the same, so the pair shows that the stricter limit printed on the sheet did not change the model's answer. Only its reasoning suggests why: in pilot 1, on P0008, it said the building was "roughly 20 m" long (it is 26.5 m, and the walk from R1 is 35 m) and used straight-line distance. That is the model's own account, not a measured cause. The exit-swing question was answered with a broken exit every time, even when its reasoning said the door opens outward. Earlier pilots (pilot 0 and 1, 2026-11-29) had flaws named in their notes and are not quoted as results.
 
 **Demo evidence (labelled; 24 questions per model, one seed-7 set, not stratified, not validated).** Saved demo runs in `out/demo/` (2026-11-30 and 2026-12-01):
 
