@@ -10,7 +10,7 @@ The factory draws commercial floor plans (offices and shops) and asks the questi
 
 Every answer is a printed ID (a room, door or exit) or ALL CLEAR.
 
-**Status, 2026-12-01:** built and tested (386 tests). The final evaluation on the held-out seed 2026 runs next. Its results will be committed under `samples/` so every number in the report replays without keys.
+**Status, 2026-12-01:** built and tested (401 or more tests, per the project lead's latest full run). The final evaluation on the held-out seed 2026 runs next. Its results will be committed under `samples/` so every number in the report replays without keys.
 
 ## What a judge can inspect
 
@@ -22,6 +22,9 @@ Every answer is a printed ID (a room, door or exit) or ALL CLEAR.
 | A run: plans, items, the checker's answers, rejected items with reasons | `out/<run_id>/` after `prf generate` and `prf validate` |
 | Planted-fault test: wrong answers and altered pictures the checker must catch | `out/<run_id>/faults/report.md` |
 | The model report: accuracy with 95% Wilson intervals, baselines, minimal pairs, difficulty | `out/<run_id>/report/index.html` |
+| Design, assumptions, models, variation, validation, results, prior art, tool and model declaration | [docs/TECHNICAL_EXPLANATION.md](docs/TECHNICAL_EXPLANATION.md) |
+| What the project does not show, and where its numbers are weak | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) |
+| Every library, font, model and dataset we reused, with versions and licences | [docs/REUSED_COMPONENTS.md](docs/REUSED_COMPONENTS.md) |
 | Third-party data and licences | [THIRD_PARTY.md](THIRD_PARTY.md) |
 
 ## Setup
