@@ -141,7 +141,7 @@ def test_report_says_sample_and_not_run(tmp_path):
         assert "stratified sample of 6 questions from the full set of 8" in text
         assert "not run" in text
     assert "6 / 6" in md and "wrong image: <strong>not run</strong>" in html
-    row = next(x for x in md.splitlines() if x.startswith("| demo/model-y"))
+    row = next(x for x in md.splitlines() if x.startswith("| demo/model-y") and "| 6 / 6 |" in x)  # the coverage table row (the REP-7 necessity table also lists the model)
     assert "not run" in row and "| 6 / 6 |" in row and "0%" not in row
 
 
