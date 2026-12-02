@@ -431,3 +431,17 @@ def test_model_fragment_shows_reasoning_open_and_flags_answer_only_replies():
     assert "<details open>" in html and "reasoning" in html and "has no reasoning" not in html and 'class="thumb zoom"' in html
     bare = pages.model_fragment([item], snap, {"P1-F1-connects-01": {**row, "raw_text": "ANSWER: A"}}, {}, "run")
     assert "has no reasoning" in bare
+
+
+def test_art_files_are_served_as_svg_and_nothing_else(generated_root, tmp_path):
+    app = fresh_app(generated_root, tmp_path)
+    server, base = serve(app)
+    try:
+        code, body = call(base, "/static/art/hero-plan.svg")
+        assert code == 200 and body.startswith(b"<svg")
+        with urllib.request.urlopen(base + "/static/art/hero-plan.svg") as r:
+            assert r.headers["Content-Type"] == "image/svg+xml"
+        for bad in ("/static/art/../index.html", "/static/art/%2e%2e/index.html", "/static/art/missing.svg", "/static/art/", "/static/art//etc/passwd"):
+            assert call(base, bad)[0] == 404
+    finally:
+        server.shutdown()

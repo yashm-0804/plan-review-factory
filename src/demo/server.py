@@ -25,6 +25,7 @@ from evaluate.config import ModelConfig, load_env, load_items, load_models
 HOST, PORT = "127.0.0.1", 8765
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = Path(__file__).resolve().parent / "static" / "index.html"
+ART_ROOT = PAGE.parent / "art"  # the page's illustrations (scripts/make_demo_art.py); only .svg files directly under here are served
 # Three vendors (decision 2026-11-30): Alibaba on Groq, Meta on this computer, Mistral on Cloudflare. Gemma stays out of the cards.
 DEMO_MODELS = (("groq/qwen3.8-27b", "Qwen 3.8 27B (Alibaba, on Groq)"), ("cloudflare/llama-4-scout", "Llama 4 Scout 17B (Meta, on Cloudflare)"),
                ("cloudflare/mistral-small-3.1", "Mistral Small 3.1 24B (Mistral, on Cloudflare)"))
@@ -225,6 +226,11 @@ def make_handler(app: DemoApp):
                 return self._send(200, html.encode(), "text/html; charset=utf-8")
             if url.path == "/fragment/report":
                 return self._send(200, app.report_html().encode(), "text/html; charset=utf-8")
+            if url.path.startswith("/static/art/"):
+                path = safe_file(ART_ROOT, unquote(url.path[len("/static/art/"):]))
+                if path is None or path.suffix.lower() != ".svg":
+                    return self._json(404, {"error": "Not found"})
+                return self._send(200, path.read_bytes(), "image/svg+xml")
             if url.path.startswith("/files/"):
                 path = safe_file(app.demo_root, unquote(url.path[len("/files/"):]))
                 if path is None or path.suffix.lower() not in (".png", ".jpg", ".jpeg"):
