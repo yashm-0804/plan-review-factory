@@ -115,7 +115,8 @@ def preflight(models_cfg: dict, refs: list[str]) -> list[str]:
 def _validated(run_dir: Path) -> bool:
     tasks = run_dir / "tasks.jsonl"
     rows = [json.loads(x) for x in tasks.read_text(encoding="utf-8").splitlines() if x.strip()]
-    return bool(rows) and not any(((r.get("validation") or {}).get("checker") or {}).get("status") == "not_run" for r in rows)
+    # "unavailable" means the checker could not run: that is not done either (review CR-1, 2026-12-01)
+    return bool(rows) and not any(((r.get("validation") or {}).get("checker") or {}).get("status") in ("not_run", "unavailable") for r in rows)
 
 
 def _part_lines(run_dir: Path, eval_id: str) -> tuple[list[str], int]:
@@ -128,6 +129,10 @@ def _part_lines(run_dir: Path, eval_id: str) -> tuple[list[str], int]:
 
 
 def run_final(argv: list[str] | None = None) -> int:
+    try:  # progress lines must reach a redirected log as they happen (review CR-4)
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
     args = build_parser().parse_args(argv)
     from evaluate.cli import main as evaluate_main
     from evaluate.config import load_env, load_models
