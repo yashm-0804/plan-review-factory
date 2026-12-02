@@ -74,18 +74,23 @@ class ModelState:
 
 
 def run_model(cfg: ModelConfig, items: list[dict], run_dir: Path, cache_root: Path, replay_only: bool,
-              state: ModelState, adapter=None) -> None:
-    """Runs to the end and leaves state.state as "done" or "failed". Never raises."""
+              state: ModelState, adapter=None, saved_root: Path | None = None) -> None:
+    """Runs to the end and leaves state.state as "done" or "failed". Never raises.
+    saved_root is the committed reply cache (samples/cache): its answers are used where this computer has none of its own."""
     try:
-        _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter)
+        _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter, saved_root)
     except Exception as exc:  # last resort: a card must never stay on "Testing..." forever
         with state.lock:
             state.state, state.message = "failed", scrub(f"{type(exc).__name__}: {exc}")[:300]
 
 
-def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter) -> None:
+def _run_model(cfg, items, run_dir, cache_root, replay_only, state, adapter, saved_root=None) -> None:
     mode = "replay" if replay_only else "record"
-    caches = {cfg.ref: Cache(cache_path(cache_root, cfg.adapter, cfg.model_id))}
+    cache = Cache(cache_path(cache_root, cfg.adapter, cfg.model_id))
+    if saved_root is not None:  # read-only: new replies are still written to cache/ only
+        for key, rec in Cache(cache_path(saved_root, cfg.adapter, cfg.model_id)).records.items():
+            cache.records.setdefault(key, rec)
+    caches = {cfg.ref: cache}
     budget = Budget(max_calls=max(1, len(items)) * 12, max_cost_usd=1.0)  # prices are 0 (free tier); a guard if one is ever set
     limiter = make_pacer(cfg.rpm, cfg.max_concurrency, cfg.tpm_out, cfg.max_output_tokens)  # one pacer shared by this model's threads
     adapter_box: dict = {"a": adapter}

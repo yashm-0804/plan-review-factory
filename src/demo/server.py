@@ -53,6 +53,7 @@ class DemoApp:
         self.root = repo_root
         self.demo_root = repo_root / "out" / "demo"
         self.cache_root = repo_root / "cache"
+        self.saved_root = repo_root / "samples" / "cache"  # committed answers, so "replay only" works on a fresh clone with no keys
         self.configs = load_models(models_path or repo_root / "config" / "models.toml")
         self.adapter_factory = adapter_factory  # tests pass fake adapters: ref -> adapter or None
         self.sync = sync  # tests run jobs in the calling thread
@@ -114,7 +115,7 @@ class DemoApp:
         for m in self.models:
             cfg: ModelConfig = self.configs[m.ref]
             adapter = self.adapter_factory(m.ref) if self.adapter_factory else None
-            t = threading.Thread(target=run_model, args=(cfg, self.test_items, run_dir, self.cache_root, self.replay_only, m, adapter), daemon=True)
+            t = threading.Thread(target=run_model, args=(cfg, self.test_items, run_dir, self.cache_root, self.replay_only, m, adapter, self.saved_root), daemon=True)
             threads.append(t)
             t.start()
         for t in threads:

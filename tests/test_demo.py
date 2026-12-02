@@ -381,6 +381,23 @@ def test_replay_only_makes_no_calls_and_replays_the_cache(generated_root, tmp_pa
     assert all(r["from_cache"] for m in app.models for r in m.rows.values())
 
 
+def test_replay_only_uses_the_committed_samples_cache_on_a_fresh_clone(generated_root, tmp_path, monkeypatch):
+    set_keys(monkeypatch)
+    adapters = all_ok_adapters()
+    app = fresh_app(generated_root, tmp_path, adapters)
+    app.start_test(False)  # record once, then move the replies to samples/cache as if they had been committed
+    calls = {k: a.calls for k, a in adapters.items()}
+    shutil.move(str(app.root / "cache"), str(app.root / "samples" / "cache"))
+    for var in ("GROQ_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+        monkeypatch.delenv(var, raising=False)
+    app.start_test(True)  # a fresh clone: no cache/ folder and no keys
+    st = app.status()
+    assert {k: a.calls for k, a in adapters.items()} == calls
+    assert [m["state"] for m in st["models"]] == ["done"] * 3
+    assert all(r["from_cache"] for m in app.models for r in m.rows.values())
+    assert not (app.root / "cache").exists() or not any((app.root / "cache").rglob("*.jsonl"))  # nothing new was written
+
+
 def test_post_needs_header_and_valid_dials_and_generate_first(generated_root, tmp_path):
     app = fresh_app(generated_root, tmp_path)
     server, base = serve(app)
