@@ -36,17 +36,19 @@ def _lines(rgb):
     try:
         res = engine()(np.ascontiguousarray(rgb))
         return [] if res is None or res.txts is None else list(zip(res.boxes, res.txts, res.scores))
-    except Exception:
-        return _tesseract_lines(rgb)
+    except Exception as rapid_exc:
+        return _tesseract_lines(rgb, rapid_exc)
 
 
-def _tesseract_lines(rgb):
-    """Fallback (PLAN ADR P-3). Needs pytesseract and the tesseract program; otherwise fails clearly."""
+def _tesseract_lines(rgb, rapid_exc: Exception | None = None):
+    """Fallback (PLAN ADR P-3). Needs pytesseract and the tesseract program; otherwise fails clearly,
+    naming RapidOCR's own error first, because that is the real cause on a normal install."""
     try:
         import pytesseract
         d = pytesseract.image_to_data(np.ascontiguousarray(rgb), config="--psm 11", output_type=pytesseract.Output.DICT)
     except Exception as exc:
-        raise RuntimeError(f"RapidOCR failed and Tesseract is unavailable: {exc}") from exc
+        first = f"RapidOCR failed ({type(rapid_exc).__name__}: {rapid_exc})" if rapid_exc else "RapidOCR failed"
+        raise RuntimeError(f"{first}; the Tesseract fallback is unavailable too ({type(exc).__name__}: {exc})") from (rapid_exc or exc)
     out = []
     for t, x, y, w, h, c in zip(d["text"], d["left"], d["top"], d["width"], d["height"], d["conf"]):
         if t.strip():
