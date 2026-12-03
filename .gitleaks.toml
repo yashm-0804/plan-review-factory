@@ -9,6 +9,14 @@ title = "plan-review-factory"
 [extend]
 useDefault = true
 
+# The default rules have no Groq rule, so a Groq key in a header, a code string or plain text could slip past
+# (security audit SEC-13, 2026-12-03). Groq keys are "gsk_" followed by about 52 letters and digits.
+[[rules]]
+id = "groq-api-key"
+description = "Groq API key"
+regex = '''\bgsk_[A-Za-z0-9]{40,64}\b'''
+keywords = ["gsk_"]
+
 [[allowlists]]
 description = "Reply-cache keys are SHA-256 hashes of the request, not secrets"
 condition = "AND"
