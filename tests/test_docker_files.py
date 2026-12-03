@@ -27,6 +27,9 @@ def test_dockerfile_copies_no_env_and_sets_no_key():
     assert not re.search(r"(KEY|TOKEN|SECRET)\s*=", code)
     assert "--frozen" in code and "ENTRYPOINT" in code and "USER prf" in code and "--mode\", \"replay" in code
     assert "uv:0.11.25" in code  # pinned
+    # review ARCH-11: the default command replays the committed final run (it used to replay a fake model that was never saved)
+    assert 'CMD ["final", "--out", "samples", "--mode", "replay", "--cache-dir", "samples/cache"]' in code
+    assert "chown -R prf /app/out /app/samples" in code  # the replay rewrites its report inside samples/
 
 
 def test_human_check_answer_key_is_never_committed_or_shipped():

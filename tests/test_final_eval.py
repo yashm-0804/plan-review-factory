@@ -215,6 +215,9 @@ def test_prf_final_dry_run_with_the_fake_model(tmp_path, capsys):
     assert (run / "results/final/sample.json").exists() and (run / "report/SUMMARY.md").exists()
     assert prf(argv) == 0  # resume: the run folder is reused, nothing is asked twice
     assert "already there" in capsys.readouterr().out
+    assert prf([*argv, "--mode", "replay"]) == 0  # replay prints no live-run time estimates (they would mislead a judge)
+    out = capsys.readouterr().out
+    assert "Replay: no model is called" in out and "Estimated time" not in out
     assert json.loads((run / "results/final/run_summary.json").read_text())["parts"]["fake/fake-1|image"]["missing"] == 0
 
 

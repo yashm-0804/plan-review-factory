@@ -1,7 +1,7 @@
 # Plan Review Factory: a standard container that builds the project with uv and replays a run offline (DEP-1).
 #
 #   docker build -t plan-review-factory .
-#   docker run --rm -v "$PWD/out:/app/out" plan-review-factory          # prf run --mode replay from the committed cache
+#   docker run --rm --network none plan-review-factory    # replays the committed final evaluation (samples/) offline
 #
 # Builds for linux/arm64 and linux/amd64 (nothing here is architecture-specific). No key, .env file or run output is ever
 # copied into the image (see .dockerignore); replay needs no network and no key.
@@ -29,9 +29,10 @@ COPY . .
 RUN uv sync --frozen --no-dev
 
 # Run as an ordinary user; out/ is where runs are written (mount a folder here to keep them).
-RUN useradd --create-home --uid 1000 prf && mkdir -p /app/out && chown -R prf /app/out
+RUN useradd --create-home --uid 1000 prf && mkdir -p /app/out && chown -R prf /app/out /app/samples
 USER prf
 
-# Default: replay the committed results offline. Change the model or cache folder with the usual prf arguments.
+# Default: rebuild every score and the report of the committed final evaluation from its saved replies, offline, with no key.
+# It ends with "DONE" and a verify line. Run other stages with the usual prf arguments, e.g. `docker run ... plan-review-factory --help`.
 ENTRYPOINT ["prf"]
-CMD ["run", "--mode", "replay", "--model", "fake/fake-1", "--cache-dir", "samples/cache"]
+CMD ["final", "--out", "samples", "--mode", "replay", "--cache-dir", "samples/cache"]
