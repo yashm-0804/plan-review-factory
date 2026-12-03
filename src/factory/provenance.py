@@ -65,7 +65,8 @@ def sha256_manifest(run_dir: Path, path: Path) -> str:
 
 
 def _output_files(run_dir: Path) -> list[Path]:
-    return sorted((p for p in run_dir.rglob("*") if p.is_file() and p.name != MANIFEST_NAME),
+    # only the run's own top-level manifest is left out; a nested file with the same name is checked like any other (review F3)
+    return sorted((p for p in run_dir.rglob("*") if p.is_file() and p.relative_to(run_dir).as_posix() != MANIFEST_NAME),
                   key=lambda p: p.relative_to(run_dir).as_posix())
 
 

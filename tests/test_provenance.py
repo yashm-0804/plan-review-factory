@@ -91,3 +91,15 @@ def test_corrupt_png_reports_changed_not_traceback(tmp_path):
     write_manifest(run)
     (run / "plans" / "p1" / "plan.png").write_bytes(b"not a png")
     assert verify_manifest(run) == ["CHANGED  plans/p1/plan.png"]
+
+
+def test_a_nested_file_named_manifest_json_is_still_checked(tmp_path):
+    """Review F3: only the run's own top-level manifest.json is left out of the manifest."""
+    from factory.provenance import build_manifest
+
+    run = tmp_path / "s1-abc"
+    (run / "report").mkdir(parents=True)
+    (run / "report" / "manifest.json").write_text('{"a": 1}')
+    (run / "manifest.json").write_text("{}")
+    files = build_manifest(run)["files"]
+    assert "report/manifest.json" in files and "manifest.json" not in files

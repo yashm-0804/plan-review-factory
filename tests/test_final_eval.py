@@ -241,3 +241,26 @@ def test_review_fixes_validated_and_merged_summary(tmp_path):
     assert out["stop_reason"] is None and out["failed"] == ["X2 [groq/q, image]: gave up"] and out["skipped"] == 5
     out2 = _merge_summary(summ(["cloudflare/a"], ["X1 [cloudflare/a, image]: daily limit"], "Stopped cloudflare/a", 5), new, new["run_meta"])
     assert out2["skipped"] == 0 and out2["failed"] == [] and out2["stop_reason"] is None
+
+
+def test_regenerate_starts_the_run_folder_again(tmp_path, capsys):
+    """Review F1: --regenerate kept a stale faults/report.json (so faults were skipped) and stale items (re-added to tasks.jsonl)."""
+    from factory.cli import main as prf
+
+    cfg = tmp_path / "tiny.toml"
+    cfg.write_text((__import__("pathlib").Path(__file__).parents[1] / "config" / "smoke.toml").read_text().replace("count = 6", "count = 4").replace("seed = 7", "seed = 4344"))
+    argv = ["final", "--config", str(cfg), "--out", str(tmp_path / "out"), "--cache-dir", str(tmp_path / "cache"), "--sample", "20", "--skip", "validate,faults",
+            "--image-models", "fake/fake-1", "--ablation-models", "fake/fake-1", "--wrong-image-models", "fake/fake-1"]
+    assert prf(argv) == 0
+    run = next((tmp_path / "out").glob("s4344-*"))
+    tasks_before = (run / "tasks.jsonl").read_text()
+    (run / "faults").mkdir(exist_ok=True)
+    (run / "faults" / "report.json").write_text("{}")  # a stale result from before
+    (run / "items" / "P9999-F1-stale-01.json").write_text("{}")  # an item that no longer exists
+    capsys.readouterr()
+    assert prf([*argv, "--regenerate"]) == 0
+    out = capsys.readouterr().out
+    assert "[1/6] generate: run" in out and "already there" not in out
+    assert not (run / "faults" / "report.json").exists()
+    assert not (run / "items" / "P9999-F1-stale-01.json").exists()
+    assert (run / "tasks.jsonl").read_text() == tasks_before  # same seed: the same questions again, byte for byte

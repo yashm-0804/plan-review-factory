@@ -13,7 +13,10 @@ Every step can be run again: model replies come from the cache, so a rerun after
 A model that hits its limit stops alone; the other models carry on.
 What it reads: the config, config/models.toml, .env (key names only are checked, never printed), the cache.
 What it writes: out/<run_id>/ (plans, items, results/<eval_id>/ with sample.json, report/, manifest.json). It never calls a model unless you pass --mode record and real model names.
-Exit code: 0 when every requested answer is in; 4 when the evaluation is incomplete (run the same command again); 2 for a set-up problem (nothing was asked).
+Exit code: 0 when every requested answer is in; 4 when the evaluation is incomplete (run the same command again);
+2 for a set-up problem (a missing key or run folder, an evaluate set-up error, or the report could not be built);
+3 when the independent checker could not run (the final results are not built on unchecked questions);
+1 when the manifest just written does not verify.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 import tomllib
 from pathlib import Path
@@ -33,6 +37,14 @@ CLOUDFLARE_DAILY_NEURONS = 10_000      # free plan, shared by every Cloudflare m
 GROQ_DAILY_REQUESTS = 1_000
 DEFAULT_EVAL_ID = "final"
 EXIT_INCOMPLETE = 4
+
+
+def _clear_run(run_dir: Path, out_dir: Path) -> None:
+    """--regenerate: delete the run folder, after checking it really is a run folder directly inside --out."""
+    run_dir, out_dir = run_dir.resolve(), out_dir.resolve()
+    if run_dir.parent != out_dir or not run_dir.name.startswith("s"):
+        raise SystemExit(f"Refusing to clear {run_dir}: it is not a run folder inside {out_dir}.")
+    shutil.rmtree(run_dir)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,7 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-dir", default="cache")
     p.add_argument("--max-calls", type=int, default=3000, help="most requests per evaluate command (retries count, busy replies do not)")
     p.add_argument("--max-busy-wait-min", type=float, default=90.0, help="most minutes per model spent waiting on busy replies in one command")
-    p.add_argument("--regenerate", action="store_true", help="generate again even if the run folder exists (this discards the validation and faults results in it)")
+    p.add_argument("--regenerate", action="store_true", help="start the run folder again from scratch even if it exists: its plans, items, checker and faults results, "
+                   "model results and report are deleted and made again (saved model replies stay in the cache, so nothing is asked twice)")
     p.add_argument("--skip", default="", help="comma-separated steps to skip: generate, validate, faults (development only)")
     p.add_argument("--plan-only", action="store_true", help="print the time and limit estimates and stop")
     return p
@@ -174,6 +187,8 @@ def run_final(argv: list[str] | None = None) -> int:
     if "generate" in skip or (not args.regenerate and (run_dir / "tasks.jsonl").exists()):
         print(f"[1/6] generate: run {run_dir.name} is already there, using it")
     else:
+        if args.regenerate and run_dir.exists():
+            _clear_run(run_dir, Path(args.out))  # review F1: stale faults and items were kept and reused
         summary = generate_run(cfg, Path(args.out), raw)
         write_manifest(run_dir, cfg_path, lock if lock.is_file() else None)
         print(f"[1/6] generate: run {summary['run_id']}, {sum(summary['questions']['items_by_qtype'].values())} questions from {len(summary['plans'])} plans")
