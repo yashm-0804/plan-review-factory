@@ -1,6 +1,7 @@
 """`prf run`: generate, validate, faults (if built), evaluate, report, then the provenance manifest.
 
-What this does: runs every stage in order on one config and stops at the first stage that fails.
+What this does: runs every stage in order on one config. It stops if evaluate fails; the checker and the faults
+harness only report (questions the checker could not run on are marked "not run" in the report, never counted as checked).
 What it reads: a config TOML, the model reference, and the mode (replay reads only the cache; record may call the model).
 What it writes: everything under out/<run_id>/ (plans, items, results, faults, report) and manifest.json last.
 """
