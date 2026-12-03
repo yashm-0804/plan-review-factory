@@ -4,6 +4,7 @@ a busy-time cap stops the run cleanly, Retry-After is honoured, a daily quota is
 import dataclasses
 import json
 import threading
+import time
 import tomllib
 from pathlib import Path
 
@@ -338,3 +339,52 @@ def test_review_fixes_attempts_exclude_busy_and_zero_cap_needs_a_busy_reply():
     budget = Budget(10, 1.0)
     _, attempts, _ = call_with_retry(TwoBusyThenOk(), Request("sys", "q", None, {}), budget, 0, 0, gate=gate, sleep=lambda s: t.__setitem__(0, t[0] + s), rng=lambda: 0.0)
     assert attempts == 1 and budget.calls == 1
+
+
+def test_busy_stop_reason_names_the_model_so_a_finished_rerun_clears_it(tmp_path, fast_gates):
+    """Review F6: the busy-cap reason carried the model id (fake-1), not the ref (fake/fake-1) that a merged re-run
+    matches on, so it stayed in run_summary.json after the model finished."""
+    clock, lines, gates = fast_gates
+    run = make_run(tmp_path, 2)
+    cfg = dataclasses.replace(FAKE_CFG, max_concurrency=1, rpm=None)
+    s1 = run_eval(run, load_items(run), [cfg], ["options_only"], "record", 50, 5.0, tmp_path / "cache",
+                  adapters={cfg.ref: Scripted([busy()] * 500, clock)}, max_busy_wait_min=5)
+    assert cfg.ref in s1.stop_reason
+    run_eval(run, load_items(run), [cfg], ["options_only"], "record", 50, 5.0, tmp_path / "cache",
+             adapters={cfg.ref: FakeAdapter("fake-1")}, merge=True)
+    summary = json.loads((run / "results" / "eval" / "run_summary.json").read_text())
+    assert summary["stop_reason"] is None
+
+
+def test_ctrl_c_during_a_busy_wait_stops_every_worker(tmp_path, monkeypatch):
+    """Review F4: one Ctrl-C must stop the run, not leave worker threads calling a busy provider until the busy cap."""
+    started, count_lock = threading.Event(), threading.Lock()
+
+    class AlwaysBusy(FakeAdapter):
+        def answer(self, request):
+            with count_lock:
+                self.calls += 1
+            started.set()
+            raise busy(retry_after=0.05)
+
+    def gate(cfg, max_wait_s, should_stop):  # real clock, short cooldowns, a long cap: only a stop can end it quickly
+        return BusyGate(cfg.model_id, "Google", 3600, say=lambda m: None, should_stop=should_stop, rng=lambda: 0.0)
+
+    monkeypatch.setattr(evaluate.runner, "make_gate", gate)
+    real_map = evaluate.runner.ThreadPoolExecutor.map
+
+    def interrupted_map(self, fn, *its, **kw):  # the main thread gets Ctrl-C once workers are busy-waiting
+        result = real_map(self, fn, *its, **kw)
+        started.wait(5)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(evaluate.runner.ThreadPoolExecutor, "map", interrupted_map)
+    run = make_run(tmp_path, 6)
+    cfg = dataclasses.replace(FAKE_CFG, max_concurrency=2, rpm=None)
+    ad = AlwaysBusy("fake-1")
+    t0 = time.monotonic()
+    with pytest.raises(KeyboardInterrupt):
+        run_eval(run, load_items(run), [cfg], ["options_only"], "record", 500, 5.0, tmp_path / "cache", adapters={cfg.ref: ad})
+    assert time.monotonic() - t0 < 10  # before the fix the workers kept retrying until the busy cap
+    calls = ad.calls
+    time.sleep(0.5)
+    assert ad.calls == calls  # nothing is still calling the provider afterwards
