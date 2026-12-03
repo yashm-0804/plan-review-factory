@@ -317,6 +317,9 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
     limiters = {ref: make_pacer(c.rpm, c.max_concurrency, c.tpm_out, c.max_output_tokens) for ref, c in by_ref.items()}
     lock, stop, state = threading.Lock(), threading.Event(), {"consec": {ref: 0 for ref in by_ref}}
     gates = {ref: make_gate(c, max_busy_wait_min * 60, stop.is_set) for ref, c in by_ref.items()}
+    for g in gates.values():
+        if g.sleep is time.sleep:
+            g.sleep = stop.wait  # a busy pause ends at once when the run is stopped (review F4); test clocks keep their own sleep
     too_busy: set = set()  # models that must stop (busy-time cap used up, daily limit, bad key, repeated failures): only their jobs stop, other models go on
     done: dict = {}
 
@@ -337,7 +340,7 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
                 return
             except BusyTooLong as e:
                 with lock:
-                    add_stop(summary, str(e))
+                    add_stop(summary, f"Stopped {cfg.ref}: {e}")  # the ref, so a merged re-run that finishes clears it (review F6)
                     too_busy.add(cfg.ref)
                 return
             except FatalCallError as e:
@@ -363,7 +366,12 @@ def call_models(todo, cfgs, budget: Budget, caches, mode, summary: Summary, adap
             summary.est_cost_usd += cost
 
     with ThreadPoolExecutor(max_workers=max(1, sum(c.max_concurrency for c in cfgs))) as pool:
-        list(pool.map(work, todo))
+        try:
+            list(pool.map(work, todo))
+        except BaseException:  # Ctrl-C: stop every worker and drop the queued jobs, or they keep calling a busy provider (review F4)
+            stop.set()
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
     summary.calls = budget.calls
     summary.busy = {ref: g.stats() for ref, g in gates.items()}
     return done
