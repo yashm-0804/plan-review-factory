@@ -1,6 +1,6 @@
 # Technical explanation: Plan Review Factory
 
-Innodata AI Hackathon, Track 2 (Visual Task Factory), architecture sector. Written 2026-12-01 for the judges and the team. Plain language; every number names its source. Places marked `{{FINAL: ...}}` are filled from the final evaluation run (seed 2026, eval id `final`) when it finishes. Nothing in them has been invented.
+Innodata AI Hackathon, Track 2 (Visual Task Factory), architecture sector. Written 2026-12-01 for the judges and the team. Plain language; every number names its source. The final-evaluation figures come from run `s2026-36132f8a` (held-out seed 2026, eval id `final`), committed in `samples/s2026-36132f8a/` with its report; they were recomputed from the saved replies before being written here. Nothing in them has been invented.
 
 ## What it is, in one paragraph
 
@@ -70,14 +70,14 @@ Variation is in what the model must do, not only in wording:
 
 How a judge can see that the questions are valid:
 
-1. **Independent reference answers.** The key comes from the scene data; the checker re-derives it from pixels with no scene access. Disagreement or "unsure" is reported per family and question type. Earlier evidence (labelled: development seed 7, run `s7-d69d5c2f`, 2026-11-30): pixel checker agreed on 762 of 762 items it judged (`docs/runs/pilot/pilot2-gemma26b-2026-11-30.md`). Final-run figures: {{FINAL: checker agreement per family and per question type on seed 2026, and coverage (items checked / items kept), from `prf validate`}}.
+1. **Independent reference answers.** The key comes from the scene data; the checker re-derives it from pixels with no scene access. Disagreement or "unsure" is reported per family and question type. Earlier evidence (labelled: development seed 7, run `s7-d69d5c2f`, 2026-11-30): pixel checker agreed on 762 of 762 items it judged (`docs/runs/pilot/pilot2-gemma26b-2026-11-30.md`). Final-run figures (seed 2026, `report/SUMMARY.md`, "Validation"): the checker ran on all 1,030 kept items and agreed with all 1,030: F1 518 of 518, F2 298 of 298, F5 214 of 214. Full coverage (the checker read the item on its own sheet): F1 95%, F2 99%, F5 86%; the rest were confirmed through the clean twin (point 3).
 2. **Resolution test.** Every sheet is shrunk to 65% and the checker re-reads it; items it fails are marked fragile. This tests the checker, not a model's eyes.
-3. **Scanned sheets.** Where the checker disagrees or is unsure on a scanned sheet, the clean twin is used, and the item is marked `via_clean_twin`, `coverage: partial`. Such an item's check means "the key is right for this plan", not "the checker read the scan". Counts: {{FINAL: number of items validated through the clean twin}}.
-4. **Mutation testing (planted faults).** We break copies of a run on purpose: wrong stored answers, altered pictures with the old answer kept, and untouched copies to count false alarms. The checker must notice. Earlier result (labelled, run `s7-d69d5c2f`, `faults/report.md`): 193 of 193 faults caught; 4 of 40 untouched copies flagged as false alarms. Many picture faults were caught as "unsure" rather than as a different answer (for example 13 of 20 removed locks, 20 of 20 changed scale labels); the report keeps the two apart. Final-run result: {{FINAL: planted-fault catch rate and false-alarm rate on seed 2026, from `faults/report.md`}}.
+3. **Scanned sheets.** Where the checker disagrees or is unsure on a scanned sheet, the clean twin is used, and the item is marked `via_clean_twin`, `coverage: partial`. Such an item's check means "the key is right for this plan", not "the checker read the scan". Counts on seed 2026: 62 of 1,030 items (F1 28, F2 3, F5 31).
+4. **Mutation testing (planted faults).** We break copies of a run on purpose: wrong stored answers, altered pictures with the old answer kept, and untouched copies to count false alarms. The checker must notice. Earlier result (labelled, run `s7-d69d5c2f`, `faults/report.md`): 193 of 193 faults caught; 4 of 40 untouched copies flagged as false alarms. Many picture faults were caught as "unsure" rather than as a different answer (for example 13 of 20 removed locks, 20 of 20 changed scale labels); the report keeps the two apart. Final-run result (held-out seed 2026, `faults/report.md`): 190 of 192 planted faults caught (99%), 139 by a different answer and 51 by "unsure"; the 2 misses are changed rule limits (18 of 20 caught). 1 of 40 untouched copies was flagged, as "unsure", not as a different answer.
 5. **Shortcut defences.** Sixteen answer-blind guesses must stay within 15 points of chance per question type (passed on seed 2026 at generation time, `run.json`). The lock-guess baseline ("a room is trapped if all its own doors are locked") scored 39.6% on all kept trapped-room questions of seed 2026, against a limit of 40%, and 25% when the open halves of pairs are left out (`run.json`). The limit is met by trimming the question mix, so this is a designed ceiling, not a natural property. A phrasing-versus-letter test (chi-squared per type) passed for all eight types.
-6. **Baseline conditions.** Models are also asked with no image, with options only, and with the wrong plan's picture. If a model beats chance there, the picture is not what it used. Result: {{FINAL: no_image, options_only and wrong_image accuracy with intervals, and the PASS/FAIL line against chance}}.
-7. **Human check.** Teammates answer a blind sheet of the same questions (`prf human-sample`); their accuracy goes beside the models'. Result: {{FINAL: human accuracy overall and by type, number of answers, people}}.
-8. **Tests and reproducibility.** The suite has 412 tests (project lead's latest full run, 2026-12-02; rerun it on the final commit before submission). Same seed gives byte-identical plans and items (`tests/test_repeatability.py`); `prf verify` recomputes the hash of every output file. Final count: {{FINAL: test count and result from the last full run}}.
+6. **Baseline conditions.** Models are also asked with no image, with options only, and with the wrong plan's picture. If a model beats chance there, the picture is not what it used. Result (final run, `report/SUMMARY.md`, "Is the picture needed?"; guessing scores 32%): Gemma no_image 14% (8% to 22%), options_only 0% (0% to 4%), wrong_image 25% (17% to 35%); Qwen no_image 41% (31% to 51%), options_only 36% (28% to 46%). The report's verdict: Gemma "picture needed", Qwen "partly answerable without the picture". Read Gemma's low scores with care: 65 of its 96 no-image replies and 74 of 96 options-only replies were refusals, which count as wrong; on the 28 no-image questions it did answer it scored 46% (30% to 64%), and 12 of its 13 right answers were ALL CLEAR. Qwen's no-image score rests largely on ALL CLEAR (24 of its 39 right answers; ALL CLEAR is the right answer to 27 of the 96 questions). The cleanest evidence that the picture is used is Gemma's drop from 59% to 25% with the wrong plan's picture.
+7. **Human check.** Teammates answer a blind sheet of the same questions (`prf human-sample`); their accuracy goes beside the models'. Result: 3 teammates, 90 questions from the final sample, 75 right (83%, 74% to 90%); 100% on door reading, trapped rooms and exit swing, 36% (5 of 14) on FS2 walking distance. On the same 90 questions with the picture: Gemma 60%, Mistral 48%, Qwen 39%, Llama 34% (`report/SUMMARY.md`, "Human check").
+8. **Tests and reproducibility.** The suite has 421 tests. Same seed gives byte-identical plans and items (`tests/test_repeatability.py`); `prf verify` recomputes the hash of every output file. Last full run: 420 passed and 1 skipped, in 11 minutes, on 2026-12-03 at commit `3fb9f20` (the skipped test needs a plan with exactly one locked door, and its small test run drew none).
 9. **Failure cases found and fixed** (all by code changes and regeneration, not by editing outputs):
 
 | What went wrong | How it was found | Fix | Source |
@@ -96,7 +96,7 @@ How a judge can see that the questions are valid:
 - **Scanned FS2 items** where the checker is unsure are confirmed through their clean twin. Their check means "the answer is right for this plan", not "the checker read the scan".
 - **The human FS2 result.** Teammates scored 36% (5 of 14) on FS2 walking distance. That shows distance is hard to judge by eye. It does not show the answers are wrong: each FS2 answer is unique by a 15% margin, and the checker measures the walk from the pixels with the scale bar. A person would need a ruler, and our teammates had none.
 
-**Manual fixes to generated outputs:** none are recorded in the project files; no generated plan, question or answer was edited by hand. {{FINAL: lead to confirm this sentence before submission}}
+**Manual fixes to generated outputs:** none are recorded in the project files; no generated plan, question or answer was edited by hand (confirmed by the team lead on 2026-12-03).
 
 ## Results
 
@@ -124,16 +124,28 @@ With 24 questions the 95% interval is roughly plus or minus 20 points, so these 
 
 **Final evaluation (seed 2026, eval id `final`, 96-question stratified sample, four models).** The sample rule: 8 whole pairs of each pair type first (both halves together), the rest spread over question types, plans with fewest picks first, ordered by hash, so the same N always gives the same sample (`docs/HOW_IT_WORKS.md`, "Final evaluation"). The sample holds f1_connects 10, f1_locked 10, f1_swing 10, f2_way_out 9, f5_fs1_rule 9, f2_trapped 16, f5_fs1_exits 16, f5_fs2_room 16, from 96 different plans. The image condition runs on all four models; wrong_image on Gemma; no_image and options_only on Gemma and Qwen.
 
-- Run facts: {{FINAL: run id, date, commit, models and settings from `report/run_details.html`}}
-- Answered, not answered, unparseable and busy counts per model and condition: {{FINAL: table "What each model was asked and answered"; name any model that stopped on a limit}}
-- Overall accuracy with the picture, per model, with 95% Wilson intervals: {{FINAL: four models}}
-- Accuracy by question type per model (n of 9 to 16 per type): {{FINAL: 8 types by 4 models}}
-- Baselines against chance: {{FINAL: no_image and options_only (Gemma, Qwen), wrong_image (Gemma)}}
-- Minimal pairs (both halves right; open versus locked; pass versus fail; 8 pairs per type): {{FINAL: per model and pair type, and the beat-4 pair chosen by the pre-set rule}}
-- From reading doors to finding the way (route questions split by whether the linked door questions were right): {{FINAL: per model, with the small-n note}}
-- Difficulty curves: {{FINAL: say which bins had at least 30 questions; with 96 questions most will be hidden}}
-- Human accuracy next to the models on the same questions: {{FINAL: from `prf human-score`}}
-- What the models are good and bad at, in two or three sentences: {{FINAL: written only from the numbers above}}
+- Run facts: run `s2026-36132f8a` (seed 2026), eval id `final`, evaluated from 2026-12-01 to 2026-12-04 (UTC) in 14 resumable commands (code commit `a314f5b`, then `3fb9f20` for Qwen's last 2 questions); prompt `p1` (answer only), renderer `r1`; temperature 0 and thinking off for all four models; reply limits: Gemma 4,096 tokens, Qwen 900 (to fit Groq's free plan), Llama and Mistral 400; Gemma at high picture detail.
+- Answered, not answered, unparseable and busy counts per model and condition: Llama and Mistral answered 96 of 96 with the picture. Gemma answered 96 of 96 in all four conditions (2 unparseable with the picture; 65 and 74 refusals with no picture and with options only). Qwen answered 96 of 96 in all three of its conditions (Groq's free daily limit of 200,000 tokens paused it at 94 picture questions for a day); 32 of its 96 picture replies stopped at the 900-token reply limit before giving an answer and count as wrong (all 16 trapped-room questions and 11 of 16 walking-distance questions). Busy replies (not counted as calls): Gemma 328, Qwen 2.
+- Overall accuracy with the picture, per model, with 95% Wilson intervals: Gemma 59% (57 of 96; 49% to 69%), Mistral 47% (45 of 96; 37% to 57%), Qwen 39% (37 of 96; 29% to 49%), Llama 34% (33 of 96; 26% to 44%). Guessing scores 32%; the lock-guess baseline scores 38% on its 16 trapped-room questions. On Qwen's 64 complete replies it scored 58% (46% to 69%), but those are the questions it finds easier, so that is not a fair headline.
+- Accuracy by question type per model (with the picture; right / asked; n of 9 to 16 per type, so read these as hints):
+
+  | Type | Gemma | Mistral | Llama | Qwen |
+  |---|---|---|---|---|
+  | f1_connects | 7/10 | 6/10 | 5/10 | 9/10 |
+  | f1_locked | 8/10 | 8/10 | 4/10 | 8/10 |
+  | f1_swing (guessing 50%) | 7/10 | 2/10 | 3/10 | 8/10 |
+  | f2_trapped | 8/16 | 6/16 | 3/16 | 0/16 (all cut off) |
+  | f2_way_out | 5/9 | 3/9 | 6/9 | 2/9 |
+  | f5_fs1_exits | 7/16 | 8/16 | 7/16 | 6/16 |
+  | f5_fs1_rule | 3/9 | 5/9 | 2/9 | 0/9 |
+  | f5_fs2_room | 12/16 | 7/16 | 3/16 | 4/16 (11 cut off) |
+
+- Baselines against chance: see point 6 under "Validation" above.
+- Minimal pairs (both halves right, with the picture; 8 pairs per type: locked door / exit swing / sprinkler): Gemma 1 / 1 / 4, Mistral 1 / 1 / 0, Qwen 0 / 1 / 0, Llama 0 / 0 / 0. Pass against fail: Llama never answered ALL CLEAR (0 of 96), so on exit-swing pairs it was right on 7 of 8 failing sheets and 0 of 8 passing ones; Mistral did the same on sprinkler pairs (7 of 8 failing, 0 of 8 passing); Gemma answered ALL CLEAR on all 8 passing sprinkler sheets and on 4 of 8 failing ones. All 16 of Qwen's locked-door pair replies were cut off at its 900-token limit. The video's pair beat uses these counts, not a hand-picked pair.
+- From reading doors to finding the way: not measurable on this sample. 18 of the 25 route questions are linked to door questions about the same doors, but the stratified sample did not include those linked door questions, so the report says "No route question has replies for its linked door questions yet".
+- Difficulty curves: with 96 questions only two bins reached 30 questions: F5 with no locked door and F5 without a two-hop trap, which each hold all 41 F5 questions (so they show nothing beyond the F5 totals); 252 bins are hidden. No difficulty trend can be read from this sample.
+- Human accuracy next to the models on the same questions: humans 83% (74% to 90%) on 90 questions; models on those questions with the picture: Gemma 60%, Mistral 48%, Qwen 39%, Llama 34%.
+- What the models are good and bad at, in two or three sentences: Door reading (F1) is the easiest family for every model (Gemma 73%, Mistral 53%, Llama 40%, Qwen 83%), yet door swing, a two-way choice, was below guessing for Llama and Mistral. On minimal pairs no model reads the one changed fact reliably: each leans on a habit (Llama never says ALL CLEAR, Gemma often does), so a single accuracy number overstates what they read. Walking distance against the printed limit separates them most: Gemma 12 of 16, Llama 3 of 16.
 
 ## Prior art, and what is new
 
@@ -181,6 +193,6 @@ From the teammate's Arch-Factory review (2026-11-29, section 3):
 
 **Libraries.** See `docs/REUSED_COMPONENTS.md` (every package in `uv.lock` with version and licence).
 
-**What humans did.** The team made the decisions in `STUDIO.md` (track, sector, idea, scope, free models, model line-up, sample size); they supplied and kept the API keys in `.env`; they are asked to look at rendered plans and questions; they answer the blind human-check sheets. {{FINAL: names of the people, number of answers and dates for the human check, and for the check of rendered plans, once done}}
+**What humans did.** The team made the decisions in `STUDIO.md` (track, sector, idea, scope, free models, model line-up, sample size); they supplied and kept the API keys in `.env`; they are asked to look at rendered plans and questions; they answer the blind human-check sheets. The three team members (Yash Mehta, Kenisha Lalwani and Ritwik Agarwal) each answered one blind sheet of 30 questions (sheets A, B and C, 90 answers in total), returned on 2 December 2026. The team also looked over rendered plans during development and reported drawing problems; that review was not recorded item by item.
 
 **What was not done by humans or models:** no generated answer was graded by a language model.

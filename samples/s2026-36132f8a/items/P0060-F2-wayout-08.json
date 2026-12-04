@@ -1,0 +1,72 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D9",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f2_way_out/1",
+    "px_per_m": 25,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": false,
+    "viable_doors": 2,
+    "way_out_margin": 0.178
+  },
+  "explanation": "From the dot in R13, the route through D9 is 20.2 m to the nearest exit; through D23 it is 23.7 m (18% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0060/plan.png",
+  "image_pixel_sha256": "8cdc1e2154519241e01ba76cce5ce6b77259bdc8938b79a167e9e2d6ff0db3d9",
+  "item_id": "P0060-F2-wayout-08",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D23"
+    },
+    {
+      "letter": "B",
+      "value": "D26"
+    },
+    {
+      "letter": "C",
+      "value": "D6"
+    },
+    {
+      "letter": "D",
+      "value": "D9"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0060",
+  "qtype": "f2_way_out",
+  "question": "From the dot in R13, which door starts the shortest way to an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R13"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D9",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

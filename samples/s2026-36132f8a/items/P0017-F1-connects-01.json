@@ -1,0 +1,72 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D3",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 0,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 29,
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D3 is the only door in the wall between R6 and H1.",
+  "family": "F1",
+  "image": "plans/P0017/plan.png",
+  "image_pixel_sha256": "d2e80bc123dfe701fe65d166982a2996deb27890167f926f008f79dbe1508fa2",
+  "item_id": "P0017-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D3"
+    },
+    {
+      "letter": "B",
+      "value": "D2"
+    },
+    {
+      "letter": "C",
+      "value": "D8"
+    },
+    {
+      "letter": "D",
+      "value": "D5"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0017",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R6 into H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R6",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D3",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

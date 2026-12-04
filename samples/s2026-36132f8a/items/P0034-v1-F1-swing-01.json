@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R6",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 30,
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D1 are drawn inside R6.",
+  "family": "F1",
+  "image": "plans/P0034-v1/plan.png",
+  "image_pixel_sha256": "cef2e49d05751810bdaa04b20e3e56a444f0789f0546d09ce07c305d4a8bc736",
+  "item_id": "P0034-v1-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R6"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0034-v1",
+  "qtype": "f1_swing",
+  "question": "Door D1 is between R6 and H1. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D1",
+    "space_a": "R6",
+    "space_b": "H1"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R6",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

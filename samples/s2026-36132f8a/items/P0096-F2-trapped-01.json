@@ -1,0 +1,80 @@
+{
+  "answer_letter": "D",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "D",
+    "lock_guess_right": true,
+    "locked_doors": 1,
+    "phrasing": "f2_trapped/1",
+    "px_per_m": 29,
+    "rooms": 17,
+    "scan_strength": 0.0,
+    "trap_kind": "harmless",
+    "two_hop": false
+  },
+  "explanation": "Every room still has a way to an exit; D13 is drawn locked but trap nobody.",
+  "family": "F2",
+  "image": "plans/P0096/plan.png",
+  "image_pixel_sha256": "4b177ef1df58f45fbbeb540c1d10962d62a39618444a871245e73561792eebea",
+  "item_id": "P0096-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0096-F1-connects-01",
+      "P0096-F1-locked-01"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R3"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R16"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R15"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0096",
+  "qtype": "f2_trapped",
+  "question": "Considering the doors drawn locked, which rooms are cut off from every exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

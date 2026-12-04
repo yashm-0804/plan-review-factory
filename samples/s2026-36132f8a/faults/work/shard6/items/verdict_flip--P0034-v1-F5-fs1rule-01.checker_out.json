@@ -1,0 +1,20 @@
+{
+  "answer_value": "ALL CLEAR",
+  "coverage": "full",
+  "distances_m": {
+    "H1": 11.24,
+    "R1": 20.25,
+    "R2": 13.71,
+    "R3": 9.49,
+    "R4": 36.35,
+    "R5": 13.5,
+    "R6": 8.81
+  },
+  "fs2_method": "A",
+  "item_id": "verdict_flip--P0034-v1-F5-fs1rule-01",
+  "limit_m": 45,
+  "ms": 8621,
+  "notes": "9 openings, scale 30.0 px/m; FS1 holds; limit 45 m, method A, farthest 36.4 m",
+  "schema_version": 1,
+  "status": "ok"
+}

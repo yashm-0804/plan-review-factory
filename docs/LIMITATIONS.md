@@ -25,7 +25,7 @@ What this project does not show, and where its numbers are weak. Written 2026-12
 12. **Planted faults prove limited things.** 193 of 193 planted faults were caught on an earlier run, but many picture faults were caught as "unsure", not as a different answer, and 4 of 40 untouched copies were wrongly flagged. The faults are the kinds we thought of.
 13. **Shortcut tests find only the shortcuts we tried.** Sixteen answer-blind guesses and three picture-removed conditions. Review found leaks our own gate missed on 2026-11-23, which were then closed.
 14. **The human check is small.** Three teammates answering about 30 questions each is about 90 answers at most, spread over eight types. It shows questions are answerable by a person; it is not a precise human score. The teammates know the project, so they are not naive readers.
-15. **Test results are as reported by the project lead.** The full suite was reported at 412 passing tests on 2026-12-01; the documentation pass did not rerun it.
+15. **Test results come from one machine.** The last full run (2026-12-03, macOS on Apple silicon) was 420 passed and 1 skipped of 421; the suite has not been run on Windows or on Linux outside Docker.
 
 ## About running it
 

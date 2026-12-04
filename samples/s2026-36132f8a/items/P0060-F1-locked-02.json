@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D12",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_locked/0",
+    "px_per_m": 25,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D12 is drawn as a red bar, so it is the locked door of R5.",
+  "family": "F1",
+  "image": "plans/P0060/plan.png",
+  "image_pixel_sha256": "8cdc1e2154519241e01ba76cce5ce6b77259bdc8938b79a167e9e2d6ff0db3d9",
+  "item_id": "P0060-F1-locked-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D12"
+    },
+    {
+      "letter": "B",
+      "value": "D7"
+    },
+    {
+      "letter": "C",
+      "value": "D14"
+    },
+    {
+      "letter": "D",
+      "value": "D17"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0060",
+  "qtype": "f1_locked",
+  "question": "Which door of R5 is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R5"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D12",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

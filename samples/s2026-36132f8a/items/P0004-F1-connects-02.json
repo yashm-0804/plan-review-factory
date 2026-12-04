@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D2",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 23,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D2 is the only door in the wall between R7 and R10.",
+  "family": "F1",
+  "image": "plans/P0004/plan.png",
+  "image_pixel_sha256": "6fe9800eef6531751f01830e7173abcbe577f63d09f86803d0191041752aca31",
+  "item_id": "P0004-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D19"
+    },
+    {
+      "letter": "B",
+      "value": "D2"
+    },
+    {
+      "letter": "C",
+      "value": "D21"
+    },
+    {
+      "letter": "D",
+      "value": "D23"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0004",
+  "qtype": "f1_connects",
+  "question": "To go straight from R7 to R10, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R7",
+    "space_b": "R10"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

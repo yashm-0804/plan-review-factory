@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D6",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 28,
+    "rooms": 9,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D6 is the only door in the wall between R5 and R7.",
+  "family": "F1",
+  "image": "plans/P0092/plan.png",
+  "image_pixel_sha256": "e84b1fc53d1e045e947620fd75154a29db115c84c8fecfb2386be7d9c6844953",
+  "item_id": "P0092-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D6"
+    },
+    {
+      "letter": "B",
+      "value": "D10"
+    },
+    {
+      "letter": "C",
+      "value": "D12"
+    },
+    {
+      "letter": "D",
+      "value": "D1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0092",
+  "qtype": "f1_connects",
+  "question": "Which door joins R5 and R7?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R5",
+    "space_b": "R7"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D6",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "item_id": "P0037-F1-swing-01",
+  "ms": 0,
+  "notes": "38 openings, scale 22.0 px/m; opening 9 is not an open door between R13 and H1",
+  "schema_version": 1,
+  "status": "unsure"
+}

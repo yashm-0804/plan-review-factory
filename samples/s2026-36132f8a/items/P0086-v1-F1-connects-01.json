@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D24",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 30,
+    "rooms": 14,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D24 is the only door in the wall between R1 and R14.",
+  "family": "F1",
+  "image": "plans/P0086-v1/plan.png",
+  "image_pixel_sha256": "6403f73593bd8a5386ce4fe6a6b869e3f8cf74d422503af46f18df9cd535df37",
+  "item_id": "P0086-v1-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D3"
+    },
+    {
+      "letter": "B",
+      "value": "D5"
+    },
+    {
+      "letter": "C",
+      "value": "D24"
+    },
+    {
+      "letter": "D",
+      "value": "D21"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0086-v1",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R1 into R14?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R1",
+    "space_b": "R14"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D24",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

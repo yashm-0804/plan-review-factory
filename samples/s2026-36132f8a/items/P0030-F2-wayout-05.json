@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D14",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f2_way_out/0",
+    "px_per_m": 27,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "two_hop": false,
+    "viable_doors": 2,
+    "way_out_margin": 0.202
+  },
+  "explanation": "From the dot in R13, the route through D14 is 10.0 m to the nearest exit; through D13 it is 12.0 m (20% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0030/plan.png",
+  "image_pixel_sha256": "2b46fedbb2f4c83eaea2350f7d3dfabc435cef13a4c566d1b4276fbc36b04d6d",
+  "item_id": "P0030-F2-wayout-05",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D13"
+    },
+    {
+      "letter": "B",
+      "value": "D14"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0030",
+  "qtype": "f2_way_out",
+  "question": "Starting at the dot under R13's label, the shortest escape route leaves the room through which door?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R13"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D14",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

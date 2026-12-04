@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R11",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f1_swing/2",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "two_hop": true
+  },
+  "explanation": "The leaf and arc of D4 are drawn inside R11.",
+  "family": "F1",
+  "image": "plans/P0002/plan.png",
+  "image_pixel_sha256": "c92034ea8950433474f201a07ba2361251de7c2efdb240134271d8ed045a1abd",
+  "item_id": "P0002-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R11"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0002",
+  "qtype": "f1_swing",
+  "question": "Between H1 and R11 there is door D4. Into which of the two does it open?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D4",
+    "space_a": "H1",
+    "space_b": "R11"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R11",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

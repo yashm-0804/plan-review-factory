@@ -1,0 +1,12 @@
+{
+  "exterior_wall_px": 7,
+  "font_px": 16,
+  "interior_wall_px": 5,
+  "label_count": 21,
+  "leaf_arc_px": 2,
+  "min_door_opening_px": 24.0,
+  "min_label_cap_px": 11.5,
+  "passes": true,
+  "px_per_m": 30,
+  "scale_bar_px": 600
+}

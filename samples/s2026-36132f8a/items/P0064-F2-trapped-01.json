@@ -1,0 +1,96 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R2",
+    "R9"
+  ],
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "B",
+    "lock_guess_right": false,
+    "locked_doors": 7,
+    "phrasing": "f2_trapped/2",
+    "px_per_m": 23,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": false
+  },
+  "explanation": "With D4, D16, D17, D18, D20, D23, D26 locked, R2, R9 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0064/plan.png",
+  "image_pixel_sha256": "d60e3323b5803bd3141787f04ddaa8f5b61e8fd77ab673e6f47da13dd162a1a5",
+  "item_id": "P0064-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0064-F1-locked-01",
+      "P0064-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R2",
+        "R6",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R16",
+        "R18"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R2",
+        "R9"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R2",
+        "R9",
+        "R10"
+      ]
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0064",
+  "qtype": "f2_trapped",
+  "question": "If the locked doors stay locked, which rooms have no way to reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R2",
+        "R9"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

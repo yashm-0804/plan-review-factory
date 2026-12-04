@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D21",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_locked/0",
+    "px_per_m": 30,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": true
+  },
+  "explanation": "D21 is drawn as a red bar, so it is the locked door of R18.",
+  "family": "F1",
+  "image": "plans/P0001/plan.png",
+  "image_pixel_sha256": "22f5edeb1b729a0fc54655738793b128698529310a5f89aa89273ac9efc19442",
+  "item_id": "P0001-F1-locked-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D4"
+    },
+    {
+      "letter": "B",
+      "value": "D10"
+    },
+    {
+      "letter": "C",
+      "value": "D21"
+    },
+    {
+      "letter": "D",
+      "value": "D22"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0001",
+  "qtype": "f1_locked",
+  "question": "Which door of R18 is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R18"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D21",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

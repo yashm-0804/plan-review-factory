@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R2",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 1,
+    "phrasing": "f1_swing/1",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D19 are drawn inside R2.",
+  "family": "F1",
+  "image": "plans/P0045/plan.png",
+  "image_pixel_sha256": "79c5807c076e0f88617f7e2cc7a33a1160d3be4010447eea4da39945d3dc4683",
+  "item_id": "P0045-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R6"
+    },
+    {
+      "letter": "B",
+      "value": "R2"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0045",
+  "qtype": "f1_swing",
+  "question": "Door D19 sits between R2 and R6. Which of the two spaces does it swing open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D19",
+    "space_a": "R2",
+    "space_b": "R6"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

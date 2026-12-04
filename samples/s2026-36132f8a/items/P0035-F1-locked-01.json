@@ -1,0 +1,68 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D2",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 1,
+    "phrasing": "f1_locked/2",
+    "px_per_m": 26,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D2 is drawn as a red bar, so it is the locked door.",
+  "family": "F1",
+  "image": "plans/P0035/plan.png",
+  "image_pixel_sha256": "c85646cdc79153337dc250512be6ccdb63ca471c4eed5bf093efda502fca84bd",
+  "item_id": "P0035-F1-locked-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D10"
+    },
+    {
+      "letter": "B",
+      "value": "D14"
+    },
+    {
+      "letter": "C",
+      "value": "D2"
+    },
+    {
+      "letter": "D",
+      "value": "D15"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0035",
+  "qtype": "f1_locked",
+  "question": "Which door does the plan show as locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "FS2",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 41.0,
+    "phrasing": "f5_fs1_rule/2",
+    "px_per_m": 27,
+    "remote_room": "fail",
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "Every exit opens outward, but a room has a point beyond the 30 m limit.",
+  "family": "F5",
+  "image": "plans/P0015/plan.png",
+  "image_pixel_sha256": "2ea827aad448a7a295f177fdc76573f32f0c82bf61ad6de5d89227a1979bcdc6",
+  "item_id": "P0015-F5-fs1rule-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "FS1"
+    },
+    {
+      "letter": "B",
+      "value": "FS2"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0015",
+  "qtype": "f5_fs1_rule",
+  "question": "Checking the plan against the rule box, which rule does it violate?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "FS2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

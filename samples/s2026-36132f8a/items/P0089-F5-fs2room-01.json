@@ -1,0 +1,77 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R6",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 36.0,
+    "pair_type": "sprinkler_30_45",
+    "phrasing": "f5_fs2_room/0",
+    "px_per_m": 30,
+    "remote_room": "pair",
+    "rooms": 7,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "With a 30 m limit, R6 has a point farther than that from an exit (R6: 36.0 m, measured through door centres).",
+  "family": "F5",
+  "image": "plans/P0089/plan.png",
+  "image_pixel_sha256": "074c620520ba0cdc74281b48feac19a29a6d58c76c1218f13db8385bf7167bd4",
+  "item_id": "P0089-F5-fs2room-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": "R6"
+    },
+    {
+      "letter": "C",
+      "value": "R2"
+    },
+    {
+      "letter": "D",
+      "value": "R4"
+    }
+  ],
+  "pair_id": "PAIR-P0089-SPK",
+  "pair_role": "fail",
+  "plan_id": "P0089",
+  "qtype": "f5_fs2_room",
+  "question": "Which room contains a point beyond the FS2 limit printed on this sheet?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R6"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

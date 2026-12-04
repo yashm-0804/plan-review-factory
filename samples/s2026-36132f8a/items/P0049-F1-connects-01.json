@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D12",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f1_connects/0",
+    "px_per_m": 25,
+    "rooms": 15,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D12 is the only door in the wall between R12 and H1.",
+  "family": "F1",
+  "image": "plans/P0049/plan.png",
+  "image_pixel_sha256": "6ff1d6a0c3a5a4505eb6be913cb7d2b5080934e024c902c8d25227e76fa50e74",
+  "item_id": "P0049-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D4"
+    },
+    {
+      "letter": "B",
+      "value": "D12"
+    },
+    {
+      "letter": "C",
+      "value": "D8"
+    },
+    {
+      "letter": "D",
+      "value": "D22"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0049",
+  "qtype": "f1_connects",
+  "question": "Which door connects R12 to H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R12",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D12",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

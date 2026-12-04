@@ -1,0 +1,93 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R3",
+    "R4",
+    "R10"
+  ],
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "C",
+    "lock_guess_right": false,
+    "locked_doors": 4,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/0",
+    "px_per_m": 30,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": false
+  },
+  "explanation": "With D1, D8, D11, D17 locked, R3, R4, R10 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0025/plan.png",
+  "image_pixel_sha256": "b27487ab5b8681171f5cd84aff38bfc460d3b7a2c876e9a77224a69684df6f2a",
+  "item_id": "P0025-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0025-F1-locked-01",
+      "P0025-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R3",
+        "R4",
+        "R10"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R8"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R3",
+        "R4",
+        "R6"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0025-D1",
+  "pair_role": "locked",
+  "plan_id": "P0025",
+  "qtype": "f2_trapped",
+  "question": "With the locked doors as drawn, which rooms can no longer reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R3",
+        "R4",
+        "R10"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

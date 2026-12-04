@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D12",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 22,
+    "rooms": 17,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D12 is the only door in the wall between R8 and R16.",
+  "family": "F1",
+  "image": "plans/P0037-v1/plan.png",
+  "image_pixel_sha256": "cb8cb0abf621ccf2f687d5612c7d5544ef1aeb5e9ab8e05a4428e24294d1f0ac",
+  "item_id": "P0037-v1-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D10"
+    },
+    {
+      "letter": "B",
+      "value": "D12"
+    },
+    {
+      "letter": "C",
+      "value": "D16"
+    },
+    {
+      "letter": "D",
+      "value": "D14"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0037-v1",
+  "qtype": "f1_connects",
+  "question": "To go straight from R8 to R16, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R8",
+    "space_b": "R16"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D12",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

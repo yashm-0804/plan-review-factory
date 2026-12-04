@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D11",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 4,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 20,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D11 is the only door in the wall between R16 and H1.",
+  "family": "F1",
+  "image": "plans/P0031/plan.png",
+  "image_pixel_sha256": "5ee52990a535e2027d282032438e5a7a7e1c16e54177fb3d771548774e78bbcc",
+  "item_id": "P0031-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D16"
+    },
+    {
+      "letter": "B",
+      "value": "D22"
+    },
+    {
+      "letter": "C",
+      "value": "D11"
+    },
+    {
+      "letter": "D",
+      "value": "D26"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0031",
+  "qtype": "f1_connects",
+  "question": "To go straight from R16 to H1, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R16",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D11",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

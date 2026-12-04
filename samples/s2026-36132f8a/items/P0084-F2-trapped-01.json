@@ -1,0 +1,95 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R1",
+    "R6",
+    "R19"
+  ],
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "A",
+    "lock_guess_right": false,
+    "locked_doors": 6,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/3",
+    "px_per_m": 28,
+    "rooms": 20,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": true
+  },
+  "explanation": "With D4, D8, D17, D25, D27, D28 locked, R1, R6, R19 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0084/plan.png",
+  "image_pixel_sha256": "4ead7759dc9167249bb73cf8d748251ec640d05d0112b661d4135f882182d55b",
+  "item_id": "P0084-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0084-F1-connects-01",
+      "P0084-F1-locked-01",
+      "P0084-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R13"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R1",
+        "R3",
+        "R6",
+        "R19"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R1",
+        "R6",
+        "R19"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0084-D25",
+  "pair_role": "locked",
+  "plan_id": "P0084",
+  "qtype": "f2_trapped",
+  "question": "Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R1",
+        "R6",
+        "R19"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Review Factory: report</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1c1c1c;--mut:#5f5f5f;--card:#fff;--line:#d9d9d2;--blue:#1f5fa8;--orange:#b85c00;--green:#23744a;--red:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 64px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;gap:20px;flex-wrap:wrap;font-size:16px}
+nav a{color:var(--blue);text-decoration:none;font-weight:600}
+h1{font-size:34px;margin:24px 0 4px}h2{font-size:28px;margin:48px 0 8px;border-top:2px solid var(--line);padding-top:24px}h3{font-size:21px;margin:28px 0 6px}
+.sub{color:var(--mut);margin:0 0 12px}
+.banner{border:3px solid var(--red);background:#fdecea;color:#5a0f0a;padding:14px 18px;border-radius:8px;font-weight:700;margin:16px 0}
+.note{border-left:4px solid var(--blue);background:#eef4fb;padding:10px 14px;margin:12px 0;border-radius:4px}
+.warn{border-left:4px solid var(--orange);background:#fff4e5;padding:10px 14px;margin:12px 0;border-radius:4px}
+.cards{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 20px;min-width:230px;flex:1}
+.big{font-size:56px;font-weight:800;line-height:1.05}.card .lab{color:var(--mut);font-size:15px}
+table{border-collapse:collapse;width:100%;background:var(--card);margin:8px 0 16px;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}th{background:#f0f0ea}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:16px;min-width:220px;background:#eee;border-radius:3px}
+.bar .ci{position:absolute;top:3px;height:10px;background:#9bbbe0;border-radius:2px}
+.bar .pt{position:absolute;top:0;width:4px;height:16px;background:var(--blue);margin-left:-2px}
+.bar .ch{position:absolute;top:-2px;height:20px;border-left:2px dashed #444}
+.badge{display:inline-block;padding:1px 9px;border-radius:12px;font-size:14px;font-weight:700}
+.partial{background:#ffe3c2;color:#7a3b00}.ok{background:#d6f0e0;color:#14502f}.dem{background:#f6d6d3;color:#7a1610}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:18px}
+.pair{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}.pair .imgs{display:flex;gap:8px}
+.pair figure{margin:0;flex:1}.pair img{width:100%;border:1px solid var(--line)}.pair figcaption{font-size:15px;color:var(--mut)}
+img.chart{max-width:100%;border:1px solid var(--line);background:#fff;border-radius:6px}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}pre{white-space:pre-wrap;background:#f3f3ee;padding:8px;border-radius:6px;margin:4px 0}
+.muted{color:var(--mut)}
+</style>
+</head>
+<body>
+<nav><a href="#overview">Overview</a><a href="#needed">Is the picture needed?</a><a href="#validation">Validation</a><a href="#pairs">Minimal pairs</a><a href="#attribution">Local to global</a><a href="#difficulty">Difficulty</a><a href="#human">Human check</a></nav>
+<main>
+<h1>Plan Review Factory: results</h1>
+<p class="sub">Run results id <code>final</code> · 96 questions · report format v1 · no network needed to read this page</p>
+
+
+<h2 id="overview">Overview</h2>
+<div class="note"><strong>Where the replies came from:</strong>
+replayed from saved replies (nothing was asked again).
+Prompt version: p1. Intervals are 95% Wilson intervals. The dashed line is the score from guessing.</div>
+<p class="muted">How this was run (run date, start and end times, model settings, code commit): <a href="run_details.html">run_details.html</a>. That page changes on every run, so <code>prf verify</code> does not cover it; every number on this page is covered.</p><p class="muted">Provider was busy: 330 "busy" replies (not counted as questions asked), about 99 min spent waiting, 67 cool-down pause(s). This only costs time; the answers are the same.</p><div class="warn"><strong>This is a stratified sample of 96 questions from the full set of 1030, not the full set.</strong> Every model and every condition was asked the same 96 questions. Rule: Stratified sample, fixed by hash (sha256 of the item id; no random numbers). Whole minimal pairs first: up to 8 pairs of each of d4_two_hop, sprinkler_30_45, fs1_swing, both halves always together. Then one question at a time to the question type with the fewest items so far, so types are equal except that the pair types hold their pairs. Plans with the fewest items already chosen come first, so no plan dominates.</div>
+<h3>The sample</h3>
+<p><strong>Read per-type and pair rows as hints:</strong> each rests on only 8 to 16 questions, so its 95% interval is wide; rows marked <span class="badge">small n</span> have fewer than 30. The overall rows are the firm result.</p>
+<p>By question type: f1_connects 10, f1_locked 10, f1_swing 10, f2_trapped 16, f2_way_out 9, f5_fs1_exits 16, f5_fs1_rule 9, f5_fs2_room 16. Whole minimal pairs: d4_two_hop 8, fs1_swing 8, sprinkler_30_45 8. Plans: 96 different plans, at most 1 question from one plan. The item ids are in <code>results/final/sample.json</code>.</p>
+
+<div class="note" id="needed"><strong>Is the picture needed?</strong> A model that scores near chance with no picture must be using the picture. For each model we take the <em>upper</em> end of the 95% interval of its no-picture score. If that is no higher than chance plus 5 points, the verdict is <strong>the picture is needed</strong>. If it is higher, the question can be partly answered without the picture, and we say so. This is a statement about each group of questions as a whole; no question is ever removed because of how a model did on it.
+<p><strong>cloudflare/llama-4-scout</strong>: no-image run: <strong>not run</strong>, so no verdict. Options only: not run.</p>
+<p><strong>cloudflare/mistral-small-3.1</strong>: no-image run: <strong>not run</strong>, so no verdict. Options only: not run.</p>
+<p><strong>gemini/gemma-4-26b-a4b-it</strong>: <strong>the picture is needed</strong>: no-image accuracy 14%, upper bound 22%, chance 32% (limit 37%); image minus no image: +46 pts (95% interval +33 pts to +57 pts). Options only: 0%, upper bound 4% (within the chance + 5 point limit).</p>
+<p><strong>groq/qwen3.8-27b</strong>: <strong>the question can be partly answered without the picture</strong>: no-image accuracy 41%, upper bound 51%, chance 32% (limit 37%); image minus no image: -2 pts (95% interval -16 pts to +12 pts). Options only: 36%, upper bound 46% (above the chance + 5 point limit).</p>
+<p class="muted">Details by question type are in the table "Is the picture needed?" further down.</p></div>
+<h3>What each model was asked and answered</h3>
+<p class="muted">"Not run" means that condition was never asked of that model (it is not a score of 0%). "Not answered" are requests that got no reply (daily limit, a stopped run, repeated errors): run the final command again later to continue from the saved replies. "Unparseable" replies had no readable answer line and count as wrong. "Busy" counts replies where the provider said it was too busy; they cost time only.</p>
+<table><tr><th>Model</th><th class="num">image<br><span class="muted">answered / asked</span></th><th class="num">no image<br><span class="muted">answered / asked</span></th><th class="num">options only<br><span class="muted">answered / asked</span></th><th class="num">wrong image<br><span class="muted">answered / asked</span></th><th class="num">Not answered</th><th class="num">Unparseable</th><th class="num">Busy replies</th></tr>
+<tr><td>cloudflare/llama-4-scout </td><td class="num">96 / 96</td><td class="num"><span class="muted">not run</span></td><td class="num"><span class="muted">not run</span></td><td class="num"><span class="muted">not run</span></td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>cloudflare/mistral-small-3.1 </td><td class="num">96 / 96</td><td class="num"><span class="muted">not run</span></td><td class="num"><span class="muted">not run</span></td><td class="num"><span class="muted">not run</span></td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>gemini/gemma-4-26b-a4b-it </td><td class="num">96 / 96</td><td class="num">96 / 96</td><td class="num">96 / 96</td><td class="num">96 / 96</td><td class="num">0</td><td class="num">33</td><td class="num">328 <span class="muted">(99 min)</span></td></tr>
+<tr><td>groq/qwen3.8-27b </td><td class="num">96 / 96</td><td class="num">96 / 96</td><td class="num">96 / 96</td><td class="num"><span class="muted">not run</span></td><td class="num">0</td><td class="num">32</td><td class="num">2 <span class="muted">(0 min)</span></td></tr>
+</table>
+<div class="warn">The two Cloudflare models (Llama 4 Scout and Mistral Small 3.1) share the free plan&#39;s 10,000 neurons a day, about 50 neurons a question, so each can answer only about 100 questions a day. If a count below is short, that limit is the reason, not the model.</div>
+<div class="cards">
+<div class="card"><div class="lab">cloudflare/llama-4-scout, with the plan image</div><div class="big">34%</div>
+<div class="lab">95% interval 26% to 44%, n=96</div>
+<div class="lab">Without the image: <strong>not run</strong> · options only: <strong>not run</strong> · wrong image: <strong>not run</strong></div></div>
+<div class="card"><div class="lab">cloudflare/mistral-small-3.1, with the plan image</div><div class="big">47%</div>
+<div class="lab">95% interval 37% to 57%, n=96</div>
+<div class="lab">Without the image: <strong>not run</strong> · options only: <strong>not run</strong> · wrong image: <strong>not run</strong></div></div>
+<div class="card"><div class="lab">gemini/gemma-4-26b-a4b-it, with the plan image</div><div class="big">59%</div>
+<div class="lab">95% interval 49% to 69%, n=96</div>
+<div class="lab">Without the image: <strong>14%</strong> · options only: <strong>0%</strong> · wrong image: <strong>25%</strong></div></div>
+<div class="card"><div class="lab">groq/qwen3.8-27b, with the plan image</div><div class="big">39%</div>
+<div class="lab">95% interval 29% to 49%, n=96</div>
+<div class="lab">Without the image: <strong>41%</strong> · options only: <strong>36%</strong> · wrong image: <strong>not run</strong></div></div>
+</div>
+
+<h3>Baselines</h3>
+<p class="muted">Scores with no model. If these are near the models' scores, the questions can be solved without the picture.</p>
+<table><tr><th>Baseline</th><th>n</th><th>Accuracy</th></tr>
+<tr><td>heuristic/lock-guess</td><td class="num">16</td><td class="num"><strong>38%</strong> <span class="muted">(18% to 61%)</span></td></tr><tr><td>chance (guessing)</td><td class="num">96</td><td class="num"><strong>32%</strong></td></tr><tr><td>majority letter</td><td class="num">96</td><td class="num"><strong>43%</strong></td></tr></table>
+
+<img class="chart" src="assets/accuracy.png" alt="Chart: accuracy by condition for each model with 95% intervals and a chance line">
+<h3>By question family</h3>
+<table><tr><th>Family</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th>Bar</th></tr>
+<tr><td>F1</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">30</td><td class="num"><strong>40%</strong></td><td>25% to 58%</td><td><div class="bar" role="img" aria-label="accuracy 40%, 95% interval 25% to 58%"><div class="ci" style="left:24.6%;width:33.1%"></div><div class="pt" style="left:40.0%"></div></div></td></tr>
+<tr><td>F1</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">30</td><td class="num"><strong>53%</strong></td><td>36% to 70%</td><td><div class="bar" role="img" aria-label="accuracy 53%, 95% interval 36% to 70%"><div class="ci" style="left:36.1%;width:33.6%"></div><div class="pt" style="left:53.3%"></div></div></td></tr>
+<tr><td>F1</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">30</td><td class="num"><strong>73%</strong></td><td>56% to 86%</td><td><div class="bar" role="img" aria-label="accuracy 73%, 95% interval 56% to 86%"><div class="ci" style="left:55.6%;width:30.3%"></div><div class="pt" style="left:73.3%"></div></div></td></tr>
+<tr><td>F1</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">30</td><td class="num"><strong>0%</strong></td><td>0% to 11%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 11%"><div class="ci" style="left:0.0%;width:11.4%"></div><div class="pt" style="left:0.0%"></div></div></td></tr>
+<tr><td>F1</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">30</td><td class="num"><strong>0%</strong></td><td>0% to 11%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 11%"><div class="ci" style="left:0.0%;width:11.4%"></div><div class="pt" style="left:0.0%"></div></div></td></tr>
+<tr><td>F1</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">30</td><td class="num"><strong>17%</strong></td><td>7% to 34%</td><td><div class="bar" role="img" aria-label="accuracy 17%, 95% interval 7% to 34%"><div class="ci" style="left:7.3%;width:26.2%"></div><div class="pt" style="left:16.7%"></div></div></td></tr>
+<tr><td>F1</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">30</td><td class="num"><strong>83%</strong></td><td>66% to 93%</td><td><div class="bar" role="img" aria-label="accuracy 83%, 95% interval 66% to 93%"><div class="ci" style="left:66.4%;width:26.2%"></div><div class="pt" style="left:83.3%"></div></div></td></tr>
+<tr><td>F1</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">30</td><td class="num"><strong>30%</strong></td><td>17% to 48%</td><td><div class="bar" role="img" aria-label="accuracy 30%, 95% interval 17% to 48%"><div class="ci" style="left:16.7%;width:31.2%"></div><div class="pt" style="left:30.0%"></div></div></td></tr>
+<tr><td>F1</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">30</td><td class="num"><strong>13%</strong></td><td>5% to 30%</td><td><div class="bar" role="img" aria-label="accuracy 13%, 95% interval 5% to 30%"><div class="ci" style="left:5.3%;width:24.4%"></div><div class="pt" style="left:13.3%"></div></div></td></tr>
+<tr><td>F2</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">25</td><td class="num"><strong>36%</strong></td><td>20% to 55%</td><td><div class="bar" role="img" aria-label="accuracy 36%, 95% interval 20% to 55%"><div class="ci" style="left:20.2%;width:35.2%"></div><div class="pt" style="left:36.0%"></div></div></td></tr>
+<tr><td>F2</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">25</td><td class="num"><strong>36%</strong></td><td>20% to 55%</td><td><div class="bar" role="img" aria-label="accuracy 36%, 95% interval 20% to 55%"><div class="ci" style="left:20.2%;width:35.2%"></div><div class="pt" style="left:36.0%"></div></div></td></tr>
+<tr><td>F2</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">25</td><td class="num"><strong>52%</strong></td><td>33% to 70%</td><td><div class="bar" role="img" aria-label="accuracy 52%, 95% interval 33% to 70%"><div class="ci" style="left:33.5%;width:36.5%"></div><div class="pt" style="left:52.0%"></div></div></td></tr>
+<tr><td>F2</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">25</td><td class="num"><strong>12%</strong></td><td>4% to 30%</td><td><div class="bar" role="img" aria-label="accuracy 12%, 95% interval 4% to 30%"><div class="ci" style="left:4.2%;width:25.8%"></div><div class="pt" style="left:12.0%"></div></div></td></tr>
+<tr><td>F2</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">25</td><td class="num"><strong>0%</strong></td><td>0% to 13%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 13%"><div class="ci" style="left:0.0%;width:13.3%"></div><div class="pt" style="left:0.0%"></div></div></td></tr>
+<tr><td>F2</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">25</td><td class="num"><strong>24%</strong></td><td>11% to 43%</td><td><div class="bar" role="img" aria-label="accuracy 24%, 95% interval 11% to 43%"><div class="ci" style="left:11.5%;width:31.9%"></div><div class="pt" style="left:24.0%"></div></div></td></tr>
+<tr><td>F2</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">25</td><td class="num"><strong>8%</strong></td><td>2% to 25%</td><td><div class="bar" role="img" aria-label="accuracy 8%, 95% interval 2% to 25%"><div class="ci" style="left:2.2%;width:22.7%"></div><div class="pt" style="left:8.0%"></div></div></td></tr>
+<tr><td>F2</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">25</td><td class="num"><strong>32%</strong></td><td>17% to 52%</td><td><div class="bar" role="img" aria-label="accuracy 32%, 95% interval 17% to 52%"><div class="ci" style="left:17.2%;width:34.4%"></div><div class="pt" style="left:32.0%"></div></div></td></tr>
+<tr><td>F2</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">25</td><td class="num"><strong>40%</strong></td><td>23% to 59%</td><td><div class="bar" role="img" aria-label="accuracy 40%, 95% interval 23% to 59%"><div class="ci" style="left:23.4%;width:35.9%"></div><div class="pt" style="left:40.0%"></div></div></td></tr>
+<tr><td>F2</td><td>heuristic/lock-guess <span class="badge">baseline</span></td><td>image</td><td class="num">16</td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div></div></td></tr>
+<tr><td>F5</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">41</td><td class="num"><strong>29%</strong></td><td>18% to 44%</td><td><div class="bar" role="img" aria-label="accuracy 29%, 95% interval 18% to 44%"><div class="ci" style="left:17.6%;width:26.9%"></div><div class="pt" style="left:29.3%"></div></div></td></tr>
+<tr><td>F5</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">41</td><td class="num"><strong>49%</strong></td><td>34% to 64%</td><td><div class="bar" role="img" aria-label="accuracy 49%, 95% interval 34% to 64%"><div class="ci" style="left:34.3%;width:29.3%"></div><div class="pt" style="left:48.8%"></div></div></td></tr>
+<tr><td>F5</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td><td><div class="bar" role="img" aria-label="accuracy 54%, 95% interval 39% to 68%"><div class="ci" style="left:38.7%;width:29.2%"></div><div class="pt" style="left:53.7%"></div></div></td></tr>
+<tr><td>F5</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td><td><div class="bar" role="img" aria-label="accuracy 24%, 95% interval 14% to 39%"><div class="ci" style="left:13.8%;width:25.5%"></div><div class="pt" style="left:24.4%"></div></div></td></tr>
+<tr><td>F5</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">41</td><td class="num"><strong>0%</strong></td><td>0% to 9%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 9%"><div class="ci" style="left:0.0%;width:8.6%"></div><div class="pt" style="left:0.0%"></div></div></td></tr>
+<tr><td>F5</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">41</td><td class="num"><strong>32%</strong></td><td>20% to 47%</td><td><div class="bar" role="img" aria-label="accuracy 32%, 95% interval 20% to 47%"><div class="ci" style="left:19.6%;width:27.4%"></div><div class="pt" style="left:31.7%"></div></div></td></tr>
+<tr><td>F5</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td><td><div class="bar" role="img" aria-label="accuracy 24%, 95% interval 14% to 39%"><div class="ci" style="left:13.8%;width:25.5%"></div><div class="pt" style="left:24.4%"></div></div></td></tr>
+<tr><td>F5</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td><td><div class="bar" role="img" aria-label="accuracy 54%, 95% interval 39% to 68%"><div class="ci" style="left:38.7%;width:29.2%"></div><div class="pt" style="left:53.7%"></div></div></td></tr>
+<tr><td>F5</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">41</td><td class="num"><strong>51%</strong></td><td>36% to 66%</td><td><div class="bar" role="img" aria-label="accuracy 51%, 95% interval 36% to 66%"><div class="ci" style="left:36.5%;width:29.3%"></div><div class="pt" style="left:51.2%"></div></div></td></tr>
+</table>
+
+<h3>By question type (dashed line = chance)</h3>
+<table><tr><th>Type</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th><th class="num">Chance</th><th>Bar</th></tr>
+<tr><td>f1_connects</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>24% to 76%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 24% to 76%, chance 25%"><div class="ci" style="left:23.7%;width:52.7%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>60%</strong></td><td>31% to 83%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 60%, 95% interval 31% to 83%, chance 25%"><div class="ci" style="left:31.3%;width:51.9%"></div><div class="pt" style="left:60.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>70%</strong></td><td>40% to 89%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 70%, 95% interval 40% to 89%, chance 25%"><div class="ci" style="left:39.7%;width:49.5%"></div><div class="pt" style="left:70.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 25%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 25%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>10%</strong></td><td>2% to 40%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 10%, 95% interval 2% to 40%, chance 25%"><div class="ci" style="left:1.8%;width:38.6%"></div><div class="pt" style="left:10.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>90%</strong></td><td>60% to 98%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 90%, 95% interval 60% to 98%, chance 25%"><div class="ci" style="left:59.6%;width:38.6%"></div><div class="pt" style="left:90.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>30%</strong></td><td>11% to 60%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 30%, 95% interval 11% to 60%, chance 25%"><div class="ci" style="left:10.8%;width:49.5%"></div><div class="pt" style="left:30.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_connects</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>10%</strong></td><td>2% to 40%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 10%, 95% interval 2% to 40%, chance 25%"><div class="ci" style="left:1.8%;width:38.6%"></div><div class="pt" style="left:10.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>40%</strong></td><td>17% to 69%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 40%, 95% interval 17% to 69%, chance 25%"><div class="ci" style="left:16.8%;width:51.9%"></div><div class="pt" style="left:40.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>80%</strong></td><td>49% to 94%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 80%, 95% interval 49% to 94%, chance 25%"><div class="ci" style="left:49.0%;width:45.3%"></div><div class="pt" style="left:80.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>80%</strong></td><td>49% to 94%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 80%, 95% interval 49% to 94%, chance 25%"><div class="ci" style="left:49.0%;width:45.3%"></div><div class="pt" style="left:80.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 25%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 25%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>10%</strong></td><td>2% to 40%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 10%, 95% interval 2% to 40%, chance 25%"><div class="ci" style="left:1.8%;width:38.6%"></div><div class="pt" style="left:10.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>80%</strong></td><td>49% to 94%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 80%, 95% interval 49% to 94%, chance 25%"><div class="ci" style="left:49.0%;width:45.3%"></div><div class="pt" style="left:80.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>10%</strong></td><td>2% to 40%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 10%, 95% interval 2% to 40%, chance 25%"><div class="ci" style="left:1.8%;width:38.6%"></div><div class="pt" style="left:10.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_locked</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>10%</strong></td><td>2% to 40%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 10%, 95% interval 2% to 40%, chance 25%"><div class="ci" style="left:1.8%;width:38.6%"></div><div class="pt" style="left:10.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>30%</strong></td><td>11% to 60%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 30%, 95% interval 11% to 60%, chance 50%"><div class="ci" style="left:10.8%;width:49.5%"></div><div class="pt" style="left:30.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>20%</strong></td><td>6% to 51%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 20%, 95% interval 6% to 51%, chance 50%"><div class="ci" style="left:5.7%;width:45.3%"></div><div class="pt" style="left:20.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>70%</strong></td><td>40% to 89%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 70%, 95% interval 40% to 89%, chance 50%"><div class="ci" style="left:39.7%;width:49.5%"></div><div class="pt" style="left:70.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 50%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 28%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 28%, chance 50%"><div class="ci" style="left:0.0%;width:27.8%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>30%</strong></td><td>11% to 60%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 30%, 95% interval 11% to 60%, chance 50%"><div class="ci" style="left:10.8%;width:49.5%"></div><div class="pt" style="left:30.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>80%</strong></td><td>49% to 94%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 80%, 95% interval 49% to 94%, chance 50%"><div class="ci" style="left:49.0%;width:45.3%"></div><div class="pt" style="left:80.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>24% to 76%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 24% to 76%, chance 50%"><div class="ci" style="left:23.7%;width:52.7%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f1_swing</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">10 <span class="badge">small n</span></td><td class="num"><strong>20%</strong></td><td>6% to 51%</td><td class="num">50%</td><td><div class="bar" role="img" aria-label="accuracy 20%, 95% interval 6% to 51%, chance 50%"><div class="ci" style="left:5.7%;width:45.3%"></div><div class="pt" style="left:20.0%"></div><div class="ch" style="left:50.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>19%</strong></td><td>7% to 43%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 19%, 95% interval 7% to 43%, chance 25%"><div class="ci" style="left:6.6%;width:36.4%"></div><div class="pt" style="left:18.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%, chance 25%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>28% to 72%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 28% to 72%, chance 25%"><div class="ci" style="left:28.0%;width:44.0%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>19%</strong></td><td>7% to 43%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 19%, 95% interval 7% to 43%, chance 25%"><div class="ci" style="left:6.6%;width:36.4%"></div><div class="pt" style="left:18.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 19%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 19%, chance 25%"><div class="ci" style="left:0.0%;width:19.4%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>19%</strong></td><td>7% to 43%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 19%, 95% interval 7% to 43%, chance 25%"><div class="ci" style="left:6.6%;width:36.4%"></div><div class="pt" style="left:18.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 19%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 19%, chance 25%"><div class="ci" style="left:0.0%;width:19.4%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>31%</strong></td><td>14% to 56%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 31%, 95% interval 14% to 56%, chance 25%"><div class="ci" style="left:14.2%;width:41.4%"></div><div class="pt" style="left:31.2%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%, chance 25%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_trapped</td><td>heuristic/lock-guess <span class="badge">baseline</span></td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%, chance 25%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>35% to 88%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 67%, 95% interval 35% to 88%, chance 44%"><div class="ci" style="left:35.4%;width:52.5%"></div><div class="pt" style="left:66.7%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>12% to 65%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 33%, 95% interval 12% to 65%, chance 44%"><div class="ci" style="left:12.1%;width:52.5%"></div><div class="pt" style="left:33.3%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>56%</strong></td><td>27% to 81%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 56%, 95% interval 27% to 81%, chance 44%"><div class="ci" style="left:26.7%;width:54.5%"></div><div class="pt" style="left:55.6%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 30%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 30%, chance 44%"><div class="ci" style="left:0.0%;width:29.9%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 30%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 30%, chance 44%"><div class="ci" style="left:0.0%;width:29.9%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>12% to 65%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 33%, 95% interval 12% to 65%, chance 44%"><div class="ci" style="left:12.1%;width:52.5%"></div><div class="pt" style="left:33.3%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>22%</strong></td><td>6% to 55%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 22%, 95% interval 6% to 55%, chance 44%"><div class="ci" style="left:6.3%;width:48.4%"></div><div class="pt" style="left:22.2%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>12% to 65%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 33%, 95% interval 12% to 65%, chance 44%"><div class="ci" style="left:12.1%;width:52.5%"></div><div class="pt" style="left:33.3%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f2_way_out</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>44%</strong></td><td>19% to 73%</td><td class="num">44%</td><td><div class="bar" role="img" aria-label="accuracy 44%, 95% interval 19% to 73%, chance 44%"><div class="ci" style="left:18.9%;width:54.5%"></div><div class="pt" style="left:44.4%"></div><div class="ch" style="left:44.4%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>44%</strong></td><td>23% to 67%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 44%, 95% interval 23% to 67%, chance 37%"><div class="ci" style="left:23.1%;width:43.7%"></div><div class="pt" style="left:43.8%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>28% to 72%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 28% to 72%, chance 37%"><div class="ci" style="left:28.0%;width:44.0%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>44%</strong></td><td>23% to 67%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 44%, 95% interval 23% to 67%, chance 37%"><div class="ci" style="left:23.1%;width:43.7%"></div><div class="pt" style="left:43.8%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>31%</strong></td><td>14% to 56%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 31%, 95% interval 14% to 56%, chance 37%"><div class="ci" style="left:14.2%;width:41.4%"></div><div class="pt" style="left:31.2%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 19%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 19%, chance 37%"><div class="ci" style="left:0.0%;width:19.4%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%, chance 37%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>38%</strong></td><td>18% to 61%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 38%, 95% interval 18% to 61%, chance 37%"><div class="ci" style="left:18.5%;width:42.9%"></div><div class="pt" style="left:37.5%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>28% to 72%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 28% to 72%, chance 37%"><div class="ci" style="left:28.0%;width:44.0%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_exits</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>28% to 72%</td><td class="num">37%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 28% to 72%, chance 37%"><div class="ci" style="left:28.0%;width:44.0%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:37.5%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>22%</strong></td><td>6% to 55%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 22%, 95% interval 6% to 55%, chance 33%"><div class="ci" style="left:6.3%;width:48.4%"></div><div class="pt" style="left:22.2%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>56%</strong></td><td>27% to 81%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 56%, 95% interval 27% to 81%, chance 33%"><div class="ci" style="left:26.7%;width:54.5%"></div><div class="pt" style="left:55.6%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>12% to 65%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 33%, 95% interval 12% to 65%, chance 33%"><div class="ci" style="left:12.1%;width:52.5%"></div><div class="pt" style="left:33.3%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>22%</strong></td><td>6% to 55%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 22%, 95% interval 6% to 55%, chance 33%"><div class="ci" style="left:6.3%;width:48.4%"></div><div class="pt" style="left:22.2%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 30%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 30%, chance 33%"><div class="ci" style="left:0.0%;width:29.9%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 30%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 30%, chance 33%"><div class="ci" style="left:0.0%;width:29.9%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 30%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 30%, chance 33%"><div class="ci" style="left:0.0%;width:29.9%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>56%</strong></td><td>27% to 81%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 56%, 95% interval 27% to 81%, chance 33%"><div class="ci" style="left:26.7%;width:54.5%"></div><div class="pt" style="left:55.6%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs1_rule</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">9 <span class="badge">small n</span></td><td class="num"><strong>56%</strong></td><td>27% to 81%</td><td class="num">33%</td><td><div class="bar" role="img" aria-label="accuracy 56%, 95% interval 27% to 81%, chance 33%"><div class="ci" style="left:26.7%;width:54.5%"></div><div class="pt" style="left:55.6%"></div><div class="ch" style="left:33.3%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>19%</strong></td><td>7% to 43%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 19%, 95% interval 7% to 43%, chance 25%"><div class="ci" style="left:6.6%;width:36.4%"></div><div class="pt" style="left:18.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>44%</strong></td><td>23% to 67%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 44%, 95% interval 23% to 67%, chance 25%"><div class="ci" style="left:23.1%;width:43.7%"></div><div class="pt" style="left:43.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>75%</strong></td><td>51% to 90%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 75%, 95% interval 51% to 90%, chance 25%"><div class="ci" style="left:50.5%;width:39.3%"></div><div class="pt" style="left:75.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>19%</strong></td><td>7% to 43%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 19%, 95% interval 7% to 43%, chance 25%"><div class="ci" style="left:6.6%;width:36.4%"></div><div class="pt" style="left:18.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 19%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 0%, 95% interval 0% to 19%, chance 25%"><div class="ci" style="left:0.0%;width:19.4%"></div><div class="pt" style="left:0.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>44%</strong></td><td>23% to 67%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 44%, 95% interval 23% to 67%, chance 25%"><div class="ci" style="left:23.1%;width:43.7%"></div><div class="pt" style="left:43.8%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>25%</strong></td><td>10% to 49%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 25%, 95% interval 10% to 49%, chance 25%"><div class="ci" style="left:10.2%;width:39.3%"></div><div class="pt" style="left:25.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>56%</strong></td><td>33% to 77%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 56%, 95% interval 33% to 77%, chance 25%"><div class="ci" style="left:33.2%;width:43.7%"></div><div class="pt" style="left:56.2%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+<tr><td>f5_fs2_room</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">16 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>28% to 72%</td><td class="num">25%</td><td><div class="bar" role="img" aria-label="accuracy 50%, 95% interval 28% to 72%, chance 25%"><div class="ci" style="left:28.0%;width:44.0%"></div><div class="pt" style="left:50.0%"></div><div class="ch" style="left:25.0%"></div></div></td></tr>
+</table>
+
+
+<h3 id="needed-table">Is the picture needed? (by question type)</h3>
+<p class="muted">For each model: accuracy with no picture and with options only, the upper end of its 95% interval, and the chance level. "Picture needed" means the no-image upper bound is at most chance + 5 points. "Gap" is image accuracy minus no-image accuracy with a 95% interval. Rows marked <span class="badge">small n</span> have fewer than 30 questions in some condition: read them as hints.</p>
+<table><tr><th>Model</th><th>Type</th><th class="num">Chance</th><th>No image</th><th>Options only</th><th>Verdict</th><th>Gap (image minus no image)</th></tr>
+<tr><td>cloudflare/llama-4-scout</td><td>all types</td><td class="num">32%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f1_connects <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f1_locked <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f1_swing <span class="badge">small n</span></td><td class="num">50%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f2_trapped <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f2_way_out <span class="badge">small n</span></td><td class="num">44%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f5_fs1_exits <span class="badge">small n</span></td><td class="num">37%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f5_fs1_rule <span class="badge">small n</span></td><td class="num">33%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/llama-4-scout</span></td><td>f5_fs2_room <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td>cloudflare/mistral-small-3.1</td><td>all types</td><td class="num">32%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f1_connects <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f1_locked <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f1_swing <span class="badge">small n</span></td><td class="num">50%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f2_trapped <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f2_way_out <span class="badge">small n</span></td><td class="num">44%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f5_fs1_exits <span class="badge">small n</span></td><td class="num">37%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f5_fs1_rule <span class="badge">small n</span></td><td class="num">33%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td><span class="muted">cloudflare/mistral-small-3.1</span></td><td>f5_fs2_room <span class="badge">small n</span></td><td class="num">25%</td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">not run</span></td>
+<td><span class="muted">n/a</span></td></tr>
+<tr><td>gemini/gemma-4-26b-a4b-it</td><td>all types</td><td class="num">32%</td>
+<td>14% <span class="muted">(upper 22%, n=96)</span></td>
+<td>0% <span class="muted">(upper 4%, n=96)</span></td>
+<td><strong>picture needed</strong></td>
+<td>+46 pts <span class="muted">(+33 pts to +57 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f1_connects <span class="badge">small n</span></td><td class="num">25%</td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td><strong>picture needed</strong></td>
+<td>+70 pts <span class="muted">(+29 pts to +89 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f1_locked <span class="badge">small n</span></td><td class="num">25%</td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td><strong>picture needed</strong></td>
+<td>+80 pts <span class="muted">(+38 pts to +94 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f1_swing <span class="badge">small n</span></td><td class="num">50%</td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td>0% <span class="muted">(upper 28%, n=10)</span></td>
+<td><strong>picture needed</strong></td>
+<td>+70 pts <span class="muted">(+29 pts to +89 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f2_trapped <span class="badge">small n</span></td><td class="num">25%</td>
+<td>19% <span class="muted">(upper 43%, n=16)</span></td>
+<td>0% <span class="muted">(upper 19%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+31 pts <span class="muted">(-1 pts to +56 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f2_way_out <span class="badge">small n</span></td><td class="num">44%</td>
+<td>0% <span class="muted">(upper 30%, n=9)</span></td>
+<td>0% <span class="muted">(upper 30%, n=9)</span></td>
+<td><strong>picture needed</strong></td>
+<td>+56 pts <span class="muted">(+14 pts to +81 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f5_fs1_exits <span class="badge">small n</span></td><td class="num">37%</td>
+<td>31% <span class="muted">(upper 56%, n=16)</span></td>
+<td>0% <span class="muted">(upper 19%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+12 pts <span class="muted">(-19 pts to +41 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f5_fs1_rule <span class="badge">small n</span></td><td class="num">33%</td>
+<td>22% <span class="muted">(upper 55%, n=9)</span></td>
+<td>0% <span class="muted">(upper 30%, n=9)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+11 pts <span class="muted">(-28 pts to +46 pts)</span></td></tr>
+<tr><td><span class="muted">gemini/gemma-4-26b-a4b-it</span></td><td>f5_fs2_room <span class="badge">small n</span></td><td class="num">25%</td>
+<td>19% <span class="muted">(upper 43%, n=16)</span></td>
+<td>0% <span class="muted">(upper 19%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+56 pts <span class="muted">(+22 pts to +75 pts)</span></td></tr>
+<tr><td>groq/qwen3.8-27b</td><td>all types</td><td class="num">32%</td>
+<td>41% <span class="muted">(upper 51%, n=96)</span></td>
+<td>36% <span class="muted">(upper 46%, n=96)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-2 pts <span class="muted">(-16 pts to +12 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f1_connects <span class="badge">small n</span></td><td class="num">25%</td>
+<td>30% <span class="muted">(upper 60%, n=10)</span></td>
+<td>10% <span class="muted">(upper 40%, n=10)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+60 pts <span class="muted">(+17 pts to +81 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f1_locked <span class="badge">small n</span></td><td class="num">25%</td>
+<td>10% <span class="muted">(upper 40%, n=10)</span></td>
+<td>10% <span class="muted">(upper 40%, n=10)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+70 pts <span class="muted">(+27 pts to +87 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f1_swing <span class="badge">small n</span></td><td class="num">50%</td>
+<td>50% <span class="muted">(upper 76%, n=10)</span></td>
+<td>20% <span class="muted">(upper 51%, n=10)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>+30 pts <span class="muted">(-11 pts to +60 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f2_trapped <span class="badge">small n</span></td><td class="num">25%</td>
+<td>31% <span class="muted">(upper 56%, n=16)</span></td>
+<td>38% <span class="muted">(upper 61%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-31 pts <span class="muted">(-56 pts to -5 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f2_way_out <span class="badge">small n</span></td><td class="num">44%</td>
+<td>33% <span class="muted">(upper 65%, n=9)</span></td>
+<td>44% <span class="muted">(upper 73%, n=9)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-11 pts <span class="muted">(-46 pts to +28 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f5_fs1_exits <span class="badge">small n</span></td><td class="num">37%</td>
+<td>50% <span class="muted">(upper 72%, n=16)</span></td>
+<td>50% <span class="muted">(upper 72%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-12 pts <span class="muted">(-42 pts to +20 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f5_fs1_rule <span class="badge">small n</span></td><td class="num">33%</td>
+<td>56% <span class="muted">(upper 81%, n=9)</span></td>
+<td>56% <span class="muted">(upper 81%, n=9)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-56 pts <span class="muted">(-81 pts to -14 pts)</span></td></tr>
+<tr><td><span class="muted">groq/qwen3.8-27b</span></td><td>f5_fs2_room <span class="badge">small n</span></td><td class="num">25%</td>
+<td>56% <span class="muted">(upper 77%, n=16)</span></td>
+<td>50% <span class="muted">(upper 72%, n=16)</span></td>
+<td><strong>partly answerable without the picture</strong></td>
+<td>-31 pts <span class="muted">(-57 pts to +2 pts)</span></td></tr>
+</table>
+
+<h3>Accuracy by phrasing (with the plan image)</h3>
+<p class="muted">Each question type is asked in several wordings. Does the wording change the answer? In 0 of 32 model and type groups the best and worst wording have intervals that do not overlap. At these sample sizes this is only a hint, not a finding.</p>
+<table><tr><th>Type</th><th>Phrasing</th><th>Model</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+<tr><td>f1_connects</td><td>f1_connects/0</td><td>cloudflare/llama-4-scout</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>75%</strong></td><td>30% to 95%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/1</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 56%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/3</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/0</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 56%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/1</td><td>cloudflare/llama-4-scout</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/2</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/3</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/0</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 56%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/1</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/2</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/3</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/0</td><td>cloudflare/llama-4-scout</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>25%</strong></td><td>5% to 70%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/1</td><td>cloudflare/llama-4-scout</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>17%</strong></td><td>3% to 56%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/2</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/3</td><td>cloudflare/llama-4-scout</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/0</td><td>cloudflare/llama-4-scout</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>15% to 85%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/1</td><td>cloudflare/llama-4-scout</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/2</td><td>cloudflare/llama-4-scout</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/3</td><td>cloudflare/llama-4-scout</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/0</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/1</td><td>cloudflare/llama-4-scout</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>19% to 81%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/2</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/3</td><td>cloudflare/llama-4-scout</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/0</td><td>cloudflare/llama-4-scout</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>25%</strong></td><td>5% to 70%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/1</td><td>cloudflare/llama-4-scout</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/2</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/3</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/0</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/1</td><td>cloudflare/llama-4-scout</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>17%</strong></td><td>3% to 56%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/2</td><td>cloudflare/llama-4-scout</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/3</td><td>cloudflare/llama-4-scout</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>17%</strong></td><td>3% to 56%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>15% to 85%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 56%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>75%</strong></td><td>30% to 95%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>25%</strong></td><td>5% to 70%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>30% to 90%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>15% to 85%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>34% to 100%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/0</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/1</td><td>cloudflare/mistral-small-3.1</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>19% to 81%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/2</td><td>cloudflare/mistral-small-3.1</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/3</td><td>cloudflare/mistral-small-3.1</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>51% to 100%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>75%</strong></td><td>30% to 95%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>15% to 85%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>15% to 85%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>30% to 90%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>25%</strong></td><td>5% to 70%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/0</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/1</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>61% to 100%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/2</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/3</td><td>gemini/gemma-4-26b-a4b-it</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>30% to 90%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/0</td><td>groq/qwen3.8-27b</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>51% to 100%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/1</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_connects</td><td>f1_connects/3</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/0</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/1</td><td>groq/qwen3.8-27b</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/2</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_locked</td><td>f1_locked/3</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/0</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>44% to 100%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/1</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/2</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>34% to 100%</td></tr>
+<tr><td>f1_swing</td><td>f1_swing/3</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>67%</strong></td><td>21% to 94%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/0</td><td>groq/qwen3.8-27b</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/1</td><td>groq/qwen3.8-27b</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 39%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/2</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f2_trapped</td><td>f2_trapped/3</td><td>groq/qwen3.8-27b</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/0</td><td>groq/qwen3.8-27b</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/1</td><td>groq/qwen3.8-27b</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>100%</strong></td><td>21% to 100%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/2</td><td>groq/qwen3.8-27b</td><td class="num">3 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>6% to 79%</td></tr>
+<tr><td>f2_way_out</td><td>f2_way_out/3</td><td>groq/qwen3.8-27b</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/0</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/1</td><td>groq/qwen3.8-27b</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>19% to 81%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/2</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs1_exits</td><td>f5_fs1_exits/3</td><td>groq/qwen3.8-27b</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>33%</strong></td><td>10% to 70%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/0</td><td>groq/qwen3.8-27b</td><td class="num">4 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 49%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/1</td><td>groq/qwen3.8-27b</td><td class="num">1 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 79%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/2</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs1_rule</td><td>f5_fs1_rule/3</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>0%</strong></td><td>0% to 66%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/0</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/1</td><td>groq/qwen3.8-27b</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>17%</strong></td><td>3% to 56%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/2</td><td>groq/qwen3.8-27b</td><td class="num">2 <span class="badge">small n</span></td><td class="num"><strong>50%</strong></td><td>9% to 91%</td></tr>
+<tr><td>f5_fs2_room</td><td>f5_fs2_room/3</td><td>groq/qwen3.8-27b</td><td class="num">6 <span class="badge">small n</span></td><td class="num"><strong>17%</strong></td><td>3% to 56%</td></tr>
+</table>
+<h3>What the models said when wrong (text shown as plain text)</h3>
+<p><strong>groq/qwen3.8-27b</strong> · P0001-F2-trapped-01 · parse: unparseable<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>Let&#39;s analyze the floor plan with the locked doors (red bars) in mind.
+
+Locked doors are:
+- D12 (between R14 and R1)
+- D13 (between R17 and R11)
+- D26 (between R15 and H1 corridor)
+- D21 (between R18 and H1 corridor)
+- D27 (between R16 and R3)
+
+We need to find rooms that have **no way to reach an exit** if these doors stay locked.
+
+Exits are: E1, E2, E3 (on the left), and possibly others? Looking </pre>
+<p><strong>heuristic/lock-guess</strong> · P0001-F2-trapped-01 · parse: ok<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>ANSWER: B</pre>
+<p><strong>cloudflare/llama-4-scout</strong> · P0001-v1-F2-trapped-01 · parse: ok<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>ANSWER: D</pre>
+<p><strong>cloudflare/mistral-small-3.1</strong> · P0001-v1-F2-trapped-01 · parse: ok<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>ANSWER: C</pre>
+<p><strong>gemini/gemma-4-26b-a4b-it</strong> · P0001-v1-F2-trapped-01 · parse: unparseable<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>To determine which rooms have no way to reach an exit if the locked doors remain locked, we must identify the locked doors (indicated by a red bar in the legend) and trace the paths from each room to the exits (E1 and E2).
+
+1.  **Identify Locked Doors:**
+    *   D12 (between R14 and R9)
+    *   D13 (between R17 and the corridor)
+    *   D21 (between R18 and the corridor)
+    *   D27 (between R3 an</pre>
+<p><strong>groq/qwen3.8-27b</strong> · P0001-v1-F2-trapped-01 · parse: unparseable<br><span class="muted">If the locked doors stay locked, which rooms have no way to reach an exit?</span></p><pre>Let&#39;s analyze the floor plan with the locked doors (red bars) in mind.
+
+Locked doors are:
+- D12 (between R14 and R1)
+- D13 (between R17 and R11)
+- D21 (between R18 and corridor H)
+- D27 (between R16 and R3)
+
+We need to find rooms that have **no way to reach an exit** if these doors stay locked.
+
+Exits are: E1, E2 (on the perimeter).
+
+Let’s trace connectivity from each room to an exit, assuming loc</pre>
+<p><strong>cloudflare/llama-4-scout</strong> · P0004-F5-fs1exits-01 · parse: ok<br><span class="muted">Which exit door does not meet FS1?</span></p><pre>ANSWER: A</pre>
+<p><strong>gemini/gemma-4-26b-a4b-it</strong> · P0004-F5-fs1exits-01 · parse: ok<br><span class="muted">Which exit door does not meet FS1?</span></p><pre>To determine which exit door does not meet safety rule FS1, we must examine the door swing arcs.
+
+1.  **FS1 Rule Definition:** &#34;Every exit door opens in the direction of escape.&#34;
+2.  **Identify Exit Doors:** According to the legend, &#34;E&#34; denotes an exit. On the plan, there is one door labeled **E1**.
+3.  **Analyze E1:** The door labeled E1 is located on the far left of the corridor (H1). The arc sh</pre>
+<p><strong>cloudflare/mistral-small-3.1</strong> · P0004-v1-F5-fs1exits-01 · parse: ok<br><span class="muted">Which exit door does not meet FS1?</span></p><pre>ANSWER: B. ALL CLEAR</pre>
+<p><strong>cloudflare/llama-4-scout</strong> · P0005-F5-fs2room-01 · parse: ok<br><span class="muted">Using the FS2 limit shown on this sheet, which room contains a point beyond it?</span></p><pre>ANSWER: D</pre>
+<p><strong>gemini/gemma-4-26b-a4b-it</strong> · P0005-F5-fs2room-01 · parse: ok<br><span class="muted">Using the FS2 limit shown on this sheet, which room contains a point beyond it?</span></p><pre>To determine which room contains a point beyond the FS2 limit, we must use the provided scale and the FS2 rule.
+
+1.  **Identify the FS2 Rule:** &#34;No point is more than 30 m from an exit, walking through door centres (not sprinklered).&#34;
+2.  **Identify the Exit:** The exit is labeled **E1** (located at door **D7**).
+3.  **Use the Scale:** The scale bar shows that 20 meters is represented by a specifi</pre>
+<p><strong>groq/qwen3.8-27b</strong> · P0005-F5-fs2room-01 · parse: unparseable<br><span class="muted">Using the FS2 limit shown on this sheet, which room contains a point beyond it?</span></p><pre>The FS2 rule states: &#34;No point is more than 30 m from an exit, walking through door centres (not sprinklered).&#34;
+
+Looking at the floor plan:
+- The building has exits E1 and E2 (implied by doors D7 and D3, which are likely exits based on context and typical plan conventions).
+- Room R4 is the largest room, located on the far right.
+- The scale bar shows 0 to 20 m. The entire building width is roughl</pre>
+<p><strong>cloudflare/mistral-small-3.1</strong> · P0005-v1-F5-fs2room-01 · parse: ok<br><span class="muted">Using the FS2 limit shown on this sheet, which room contains a point beyond it?</span></p><pre>ANSWER: A</pre>
+<p><strong>heuristic/lock-guess</strong> · P0008-F2-trapped-01 · parse: ok<br><span class="muted">Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?</span></p><pre>ANSWER: C</pre>
+<p><strong>heuristic/lock-guess</strong> · P0023-F2-trapped-01 · parse: ok<br><span class="muted">Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?</span></p><pre>ANSWER: C</pre>
+
+<h2 id="validation">Validation</h2>
+<p class="sub">Is the answer key right? A second program, which never sees the scene file, re-reads the plan image and answers again.</p>
+<h3>Checker agreement and coverage</h3>
+<table><tr><th>Family</th><th>Type</th><th class="num">Checked / kept</th><th class="num">Agreement (agree/checked ok)</th><th class="num">Unsure</th><th class="num">Not supported</th><th class="num">Full coverage</th><th>Status</th></tr>
+<tr><td><strong>F1</strong></td><td>all</td><td class="num">518 / 518</td><td class="num"><strong>100%</strong> <span class="muted">(518/518)</span></td><td class="num">0</td><td class="num">0</td><td class="num">95%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><strong>F2</strong></td><td>all</td><td class="num">298 / 298</td><td class="num"><strong>100%</strong> <span class="muted">(298/298)</span></td><td class="num">0</td><td class="num">0</td><td class="num">99%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><strong>F5</strong></td><td>all</td><td class="num">214 / 214</td><td class="num"><strong>100%</strong> <span class="muted">(214/214)</span></td><td class="num">0</td><td class="num">0</td><td class="num">86%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F1</span></td><td>f1_connects</td><td class="num">286 / 286</td><td class="num"><strong>100%</strong> <span class="muted">(286/286)</span></td><td class="num">0</td><td class="num">0</td><td class="num">94%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F1</span></td><td>f1_locked</td><td class="num">89 / 89</td><td class="num"><strong>100%</strong> <span class="muted">(89/89)</span></td><td class="num">0</td><td class="num">0</td><td class="num">100%</td><td><span class="badge ok">ok</span></td></tr>
+<tr><td><span class="muted">F1</span></td><td>f1_swing</td><td class="num">143 / 143</td><td class="num"><strong>100%</strong> <span class="muted">(143/143)</span></td><td class="num">0</td><td class="num">0</td><td class="num">92%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F2</span></td><td>f2_trapped</td><td class="num">53 / 53</td><td class="num"><strong>100%</strong> <span class="muted">(53/53)</span></td><td class="num">0</td><td class="num">0</td><td class="num">100%</td><td><span class="badge ok">ok</span></td></tr>
+<tr><td><span class="muted">F2</span></td><td>f2_way_out</td><td class="num">245 / 245</td><td class="num"><strong>100%</strong> <span class="muted">(245/245)</span></td><td class="num">0</td><td class="num">0</td><td class="num">99%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F5</span></td><td>f5_fs1_exits</td><td class="num">83 / 83</td><td class="num"><strong>100%</strong> <span class="muted">(83/83)</span></td><td class="num">0</td><td class="num">0</td><td class="num">98%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F5</span></td><td>f5_fs1_rule</td><td class="num">71 / 71</td><td class="num"><strong>100%</strong> <span class="muted">(71/71)</span></td><td class="num">0</td><td class="num">0</td><td class="num">75%</td><td><span class="badge partial">partial</span></td></tr>
+<tr><td><span class="muted">F5</span></td><td>f5_fs2_room</td><td class="num">60 / 60</td><td class="num"><strong>100%</strong> <span class="muted">(60/60)</span></td><td class="num">0</td><td class="num">0</td><td class="num">82%</td><td><span class="badge partial">partial</span></td></tr>
+</table>
+<p class="muted">"Partial" means agreement is below 98%, or the checker did not run on or fully cover every item. "Not run" means the checker has not produced a result for that group; it is never counted as agreement. Partial families are reported as partial, not hidden.</p>
+<img class="chart" src="assets/agreement.png" alt="Chart: checker agreement per family against the 98% target">
+<div class="note">Which-way-out questions: the pixel checker ran on 245 of 245 kept questions (see the f2_way_out row above).</div>
+<h3>Checker resolution test (downscaled copy)</h3>
+<p>The checker was run again on a smaller copy of each plan: checked <strong>1030 / 1030</strong> kept items. <strong>263</strong> of the 1030 checked (F1: 140, F2: 25, F5: 98) did not survive and are marked fragile. This tests the checker's resolution. It does not prove what a model can see.</p><table><tr><th>Model</th><th class="num">Fragile items</th><th class="num">Robust items</th></tr>
+<tr><td>cloudflare/llama-4-scout</td><td class="num">28% (n=29)</td><td class="num">37% (n=67)</td></tr><tr><td>cloudflare/mistral-small-3.1</td><td class="num">45% (n=29)</td><td class="num">48% (n=67)</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td class="num">66% (n=29)</td><td class="num">57% (n=67)</td></tr><tr><td>groq/qwen3.8-27b</td><td class="num">38% (n=29)</td><td class="num">39% (n=67)</td></tr></table>
+<h3>Gate rejections (330 rejected)</h3>
+<table><tr><th>Reason</th><th class="num">Count</th></tr><tr><td>margin</td><td class="num">250</td></tr><tr><td>shortcut</td><td class="num">80</td></tr></table>
+<h3>Planted faults (does the checker catch deliberate mistakes?)</h3>
+<div class="cards"><div class="card"><div class="lab">Catch rate (planted faults found)</div><div class="big">99%</div><div class="lab">190 of 192 planted, 95% interval 96% to 100%</div></div>
+<div class="card"><div class="lab">False-alarm rate (clean items flagged)</div><div class="big">2%</div><div class="lab">1 of 40 clean items</div></div></div>
+<table><tr><th>Fault type</th><th class="num">n planted</th><th class="num">Caught</th><th class="num">False alarms</th><th class="num">Rate</th></tr>
+<tr><td>answer_swap</td><td class="num">40</td><td class="num">40</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>set_shrink</td><td class="num">32</td><td class="num">32</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>verdict_flip</td><td class="num">40</td><td class="num">40</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>picture_lock_removed</td><td class="num">20</td><td class="num">20</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>picture_door_moved</td><td class="num">20</td><td class="num">20</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>picture_scale_label</td><td class="num">20</td><td class="num">20</td><td class="num">0</td><td class="num"><strong>100%</strong></td></tr><tr><td>picture_rule_limit</td><td class="num">20</td><td class="num">18</td><td class="num">0</td><td class="num"><strong>90%</strong></td></tr><tr><td>null <span class="muted">(clean control: rate = false alarms)</span></td><td class="num">40</td><td class="num">0</td><td class="num">1</td><td class="num"><strong>2%</strong></td></tr></table>
+
+<h2 id="pairs">Minimal pairs</h2>
+<p class="sub">Two plans identical except one change: a door locked, an exit door's swing reversed, or the walking-distance limit changed by the sprinkler note. The model must change its answer. "Open" is the half where the rule is met; "locked" is the half where the change takes effect. The row <strong>heuristic/always-ALL-CLEAR</strong> answers ALL CLEAR to everything: because ALL CLEAR is usually right on the open half and wrong on the locked half, it shows a large drop without reading anything. A model's drop means something only where it does better than that row, especially on the locked half.</p>
+<table><tr><th>Model</th><th>Condition</th><th>Pair type</th><th class="num">Pairs</th><th class="num">Both halves right</th><th class="num">Open / pass half</th><th class="num">Locked / fail half</th><th class="num">Open minus locked</th></tr>
+<tr><td>cloudflare/llama-4-scout</td><td>image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">38%</td><td class="num">-38 pts</td></tr><tr><td>cloudflare/llama-4-scout</td><td>image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">38%</td><td class="num">-38 pts</td></tr><tr><td>cloudflare/llama-4-scout</td><td>image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">88%</td><td class="num">-88 pts</td></tr><tr><td>cloudflare/mistral-small-3.1</td><td>image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">25%</td><td class="num">50%</td><td class="num">-25 pts</td></tr><tr><td>cloudflare/mistral-small-3.1</td><td>image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">88%</td><td class="num">-88 pts</td></tr><tr><td>cloudflare/mistral-small-3.1</td><td>image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">38%</td><td class="num">62%</td><td class="num">-25 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">62%</td><td class="num">38%</td><td class="num">+25 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>50%</strong> <span class="muted">(22% to 78%)</span></td><td class="num">100%</td><td class="num">50%</td><td class="num">+50 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">12%</td><td class="num">75%</td><td class="num">-62 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">38%</td><td class="num">0%</td><td class="num">+38 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">38%</td><td class="num">0%</td><td class="num">+38 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">50%</td><td class="num">12%</td><td class="num">+38 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">0%</td><td class="num">+0 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">0%</td><td class="num">+0 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">0%</td><td class="num">+0 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">25%</td><td class="num">12%</td><td class="num">+12 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">88%</td><td class="num">0%</td><td class="num">+88 pts</td></tr><tr><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">12%</td><td class="num">62%</td><td class="num">-50 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">0%</td><td class="num">0%</td><td class="num">+0 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">50%</td><td class="num">0%</td><td class="num">+50 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">12%</td><td class="num">62%</td><td class="num">-50 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>no image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">62%</td><td class="num">0%</td><td class="num">+62 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>no image</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>12%</strong> <span class="muted">(2% to 47%)</span></td><td class="num">100%</td><td class="num">12%</td><td class="num">+88 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>no image</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">75%</td><td class="num">25%</td><td class="num">+50 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>options only</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">75%</td><td class="num">0%</td><td class="num">+75 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>options only</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">100%</td><td class="num">0%</td><td class="num">+100 pts</td></tr><tr><td>groq/qwen3.8-27b</td><td>options only</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">100%</td><td class="num">0%</td><td class="num">+100 pts</td></tr><tr><td>heuristic/lock-guess <span class="badge">baseline</span></td><td>image</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">75%</td><td class="num">0%</td><td class="num">+75 pts</td></tr><tr><td>heuristic/always-ALL-CLEAR <span class="badge">baseline</span></td><td>options only</td><td>d4_two_hop</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">75%</td><td class="num">0%</td><td class="num">+75 pts</td></tr><tr><td>heuristic/always-ALL-CLEAR <span class="badge">baseline</span></td><td>options only</td><td>sprinkler_30_45</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">100%</td><td class="num">0%</td><td class="num">+100 pts</td></tr><tr><td>heuristic/always-ALL-CLEAR <span class="badge">baseline</span></td><td>options only</td><td>fs1_swing</td><td class="num">8 <span class="badge">small n</span></td><td class="num"><strong>0%</strong> <span class="muted">(0% to 32%)</span></td><td class="num">100%</td><td class="num">0%</td><td class="num">+100 pts</td></tr></table>
+<img class="chart" src="assets/pairs.png" alt="Chart: open half, locked half and pair accuracy per model"><h3>Featured pairs</h3>
+<p><strong>Selection rule:</strong> largest measured open-to-locked drop, from logged results. Based on: real models.</p>
+<div class="pairs">
+<div class="pair"><strong>PAIR-P0008-D14</strong> · drop +25 pts<div class="imgs">
+<figure><img src="assets/pairs/pair01_open.png" alt="Open version of PAIR-P0008-D14" loading="lazy"><figcaption>Open / pass: P0008-v1-F2-trapped-01</figcaption></figure>
+<figure><img src="assets/pairs/pair01_locked.png" alt="Locked version of PAIR-P0008-D14" loading="lazy"><figcaption>Locked / fail: P0008-F2-trapped-01</figcaption></figure></div></div>
+<div class="pair"><strong>PAIR-P0010-SPK</strong> · drop +25 pts<div class="imgs">
+<figure><img src="assets/pairs/pair02_open.png" alt="Open version of PAIR-P0010-SPK" loading="lazy"><figcaption>Open / pass: P0010-v1-F5-fs2room-01</figcaption></figure>
+<figure><img src="assets/pairs/pair02_locked.png" alt="Locked version of PAIR-P0010-SPK" loading="lazy"><figcaption>Locked / fail: P0010-F5-fs2room-01</figcaption></figure></div></div>
+<div class="pair"><strong>PAIR-P0023-D11</strong> · drop +25 pts<div class="imgs">
+<figure><img src="assets/pairs/pair03_open.png" alt="Open version of PAIR-P0023-D11" loading="lazy"><figcaption>Open / pass: P0023-v1-F2-trapped-01</figcaption></figure>
+<figure><img src="assets/pairs/pair03_locked.png" alt="Locked version of PAIR-P0023-D11" loading="lazy"><figcaption>Locked / fail: P0023-F2-trapped-01</figcaption></figure></div></div>
+<div class="pair"><strong>PAIR-P0029-SPK</strong> · drop +25 pts<div class="imgs">
+<figure><img src="assets/pairs/pair04_open.png" alt="Open version of PAIR-P0029-SPK" loading="lazy"><figcaption>Open / pass: P0029-F5-fs2room-01</figcaption></figure>
+<figure><img src="assets/pairs/pair04_locked.png" alt="Locked version of PAIR-P0029-SPK" loading="lazy"><figcaption>Locked / fail: P0029-v1-F5-fs2room-01</figcaption></figure></div></div>
+</div>
+
+<h2 id="attribution">From reading doors to finding the way (local to global)</h2>
+<p class="sub">Does a wrong route answer start with a misread door? Each route question (F2) is linked to the door questions (F1) about the doors its answer depends on. "Doors read right" means the model answered <em>all</em> of its linked door questions correctly, in the same condition. 18 of 25 route questions have at least one linked door question; the rest are left out of this table.</p>
+<div class="note">No route question has both its own reply and replies for its linked door questions yet.</div>
+<h2 id="difficulty">Difficulty curves</h2>
+<p class="sub">Accuracy against how hard the plan was made: number of rooms, locked doors drawn, a route that needs two hops, and clean against scanned sheets. Points with fewer than 30 items are hidden (252 hidden, 18 shown).</p>
+<table><tr><th>Family</th><th>Dial</th><th>Bin</th><th>Model</th><th>Condition</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">41</td><td class="num"><strong>29%</strong></td><td>18% to 44%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">41</td><td class="num"><strong>49%</strong></td><td>34% to 64%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">41</td><td class="num"><strong>0%</strong></td><td>0% to 9%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">41</td><td class="num"><strong>32%</strong></td><td>20% to 47%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td></tr>
+<tr><td>F5</td><td>locked_doors</td><td>0 locked</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">41</td><td class="num"><strong>51%</strong></td><td>36% to 66%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>cloudflare/llama-4-scout</td><td>image</td><td class="num">41</td><td class="num"><strong>29%</strong></td><td>18% to 44%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>cloudflare/mistral-small-3.1</td><td>image</td><td class="num">41</td><td class="num"><strong>49%</strong></td><td>34% to 64%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>gemini/gemma-4-26b-a4b-it</td><td>image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>gemini/gemma-4-26b-a4b-it</td><td>no image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>gemini/gemma-4-26b-a4b-it</td><td>options only</td><td class="num">41</td><td class="num"><strong>0%</strong></td><td>0% to 9%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>gemini/gemma-4-26b-a4b-it</td><td>wrong image</td><td class="num">41</td><td class="num"><strong>32%</strong></td><td>20% to 47%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>groq/qwen3.8-27b</td><td>image</td><td class="num">41</td><td class="num"><strong>24%</strong></td><td>14% to 39%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>groq/qwen3.8-27b</td><td>no image</td><td class="num">41</td><td class="num"><strong>54%</strong></td><td>39% to 68%</td></tr>
+<tr><td>F5</td><td>two_hop</td><td>not two-hop</td><td>groq/qwen3.8-27b</td><td>options only</td><td class="num">41</td><td class="num"><strong>51%</strong></td><td>36% to 66%</td></tr>
+</table>
+<h2 id="human">Human check</h2>
+<p class="sub">3 teammate(s) answered 90 questions from a blind sheet (same pictures, same options, no answers shown). Models are scored on exactly the same questions, with the picture.</p>
+<table><tr><th>Who</th><th class="num">Questions</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+<tr><td><strong>Humans (all teammates pooled)</strong></td><td class="num">90</td><td class="num"><strong>83%</strong></td><td>74% to 90%</td></tr>
+<tr><td>cloudflare/llama-4-scout</td><td class="num">90</td><td class="num"><strong>34%</strong></td><td>25% to 45%</td></tr>
+<tr><td>cloudflare/mistral-small-3.1</td><td class="num">90</td><td class="num"><strong>48%</strong></td><td>38% to 58%</td></tr>
+<tr><td>gemini/gemma-4-26b-a4b-it</td><td class="num">90</td><td class="num"><strong>60%</strong></td><td>50% to 70%</td></tr>
+<tr><td>groq/qwen3.8-27b</td><td class="num">90</td><td class="num"><strong>39%</strong></td><td>29% to 49%</td></tr>
+</table>
+<h3>Humans by question type</h3>
+<table><tr><th>Type</th><th class="num">n</th><th class="num">Accuracy</th><th>95% interval</th></tr>
+<tr><td>f1_connects</td><td class="num">10</td><td class="num">100%</td><td>72% to 100%</td></tr>
+<tr><td>f1_locked</td><td class="num">10</td><td class="num">100%</td><td>72% to 100%</td></tr>
+<tr><td>f1_swing</td><td class="num">10</td><td class="num">100%</td><td>72% to 100%</td></tr>
+<tr><td>f2_trapped</td><td class="num">14</td><td class="num">100%</td><td>78% to 100%</td></tr>
+<tr><td>f2_way_out</td><td class="num">9</td><td class="num">89%</td><td>56% to 98%</td></tr>
+<tr><td>f5_fs1_exits</td><td class="num">14</td><td class="num">100%</td><td>78% to 100%</td></tr>
+<tr><td>f5_fs1_rule</td><td class="num">9</td><td class="num">44%</td><td>19% to 73%</td></tr>
+<tr><td>f5_fs2_room</td><td class="num">14</td><td class="num">36%</td><td>16% to 61%</td></tr>
+</table>
+</main>
+</body>
+</html>

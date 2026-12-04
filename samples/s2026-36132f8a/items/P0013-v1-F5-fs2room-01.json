@@ -1,0 +1,74 @@
+{
+  "answer_letter": "C",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 24.7,
+    "phrasing": "f5_fs2_room/3",
+    "px_per_m": 23,
+    "remote_room": null,
+    "rooms": 19,
+    "scan_strength": 0.0,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "Every room's most remote point is within 45 m of an exit (the farthest is R8 at 24.7 m).",
+  "family": "F5",
+  "image": "plans/P0013-v1/plan.png",
+  "image_pixel_sha256": "45ad4abd0ddbd0ed1920dd369d0fb1d9d1c7da3945daa320fa320d515d7027d4",
+  "item_id": "P0013-v1-F5-fs2room-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R12"
+    },
+    {
+      "letter": "B",
+      "value": "R5"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "D",
+      "value": "R8"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0013-v1",
+  "qtype": "f5_fs2_room",
+  "question": "Using the FS2 limit shown on this sheet, which room contains a point beyond it?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

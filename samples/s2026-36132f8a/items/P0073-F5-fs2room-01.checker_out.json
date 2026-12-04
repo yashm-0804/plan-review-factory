@@ -1,0 +1,22 @@
+{
+  "answer_value": [
+    "R5"
+  ],
+  "coverage": "full",
+  "distances_m": {
+    "H1": 10.98,
+    "R1": 11.55,
+    "R2": 15.3,
+    "R3": 10.13,
+    "R4": 22.9,
+    "R5": 40.35,
+    "R6": 15.31
+  },
+  "fs2_method": "A",
+  "item_id": "P0073-F5-fs2room-01",
+  "limit_m": 30,
+  "ms": 119,
+  "notes": "13 openings, scale 30.0 px/m; limit 30 m, method A, farthest 40.3 m",
+  "schema_version": 1,
+  "status": "ok"
+}

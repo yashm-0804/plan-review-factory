@@ -1,0 +1,65 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "H1",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "fragile": true,
+    "locked_doors": 0,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 27,
+    "rooms": 13,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D19 are drawn inside H1.",
+  "family": "F1",
+  "image": "plans/P0021/plan.png",
+  "image_pixel_sha256": "e710c25e92fa08d4f7ce21610c20566eed42cd097533a1c78475f3316c8301da",
+  "item_id": "P0021-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R4"
+    },
+    {
+      "letter": "B",
+      "value": "H1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0021",
+  "qtype": "f1_swing",
+  "question": "Which side of door D19, the door between H1 and R4, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D19",
+    "space_a": "H1",
+    "space_b": "R4"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "H1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

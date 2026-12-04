@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D4",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/0",
+    "px_per_m": 27,
+    "rooms": 14,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D4 is the only door in the wall between R13 and R14.",
+  "family": "F1",
+  "image": "plans/P0088/plan.png",
+  "image_pixel_sha256": "25a5ec6087cec7756c3279e9625b50b6a565bd1816479bb217c03ddaec87d19d",
+  "item_id": "P0088-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D4"
+    },
+    {
+      "letter": "B",
+      "value": "D12"
+    },
+    {
+      "letter": "C",
+      "value": "D2"
+    },
+    {
+      "letter": "D",
+      "value": "D8"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0088",
+  "qtype": "f1_connects",
+  "question": "Which door connects R13 to R14?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R13",
+    "space_b": "R14"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

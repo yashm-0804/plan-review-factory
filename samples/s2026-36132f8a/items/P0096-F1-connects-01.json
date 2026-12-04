@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D26",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 1,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 29,
+    "rooms": 17,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D26 is the only door in the wall between R8 and R9.",
+  "family": "F1",
+  "image": "plans/P0096/plan.png",
+  "image_pixel_sha256": "4b177ef1df58f45fbbeb540c1d10962d62a39618444a871245e73561792eebea",
+  "item_id": "P0096-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D9"
+    },
+    {
+      "letter": "B",
+      "value": "D26"
+    },
+    {
+      "letter": "C",
+      "value": "D13"
+    },
+    {
+      "letter": "D",
+      "value": "D7"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0096",
+  "qtype": "f1_connects",
+  "question": "To go straight from R8 to R9, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R8",
+    "space_b": "R9"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D26",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

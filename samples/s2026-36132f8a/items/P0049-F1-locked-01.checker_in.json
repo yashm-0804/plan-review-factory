@@ -1,0 +1,10 @@
+{
+  "family": "F1",
+  "image": "plans/P0049/plan.png",
+  "item_id": "P0049-F1-locked-01",
+  "qtype": "f1_locked",
+  "schema_version": 1,
+  "targets": {
+    "room": "R3"
+  }
+}

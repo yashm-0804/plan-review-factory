@@ -1,0 +1,71 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D12",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 27,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D12 is the only door in the wall between R5 and H1.",
+  "family": "F1",
+  "image": "plans/P0030/plan.png",
+  "image_pixel_sha256": "2b46fedbb2f4c83eaea2350f7d3dfabc435cef13a4c566d1b4276fbc36b04d6d",
+  "item_id": "P0030-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D19"
+    },
+    {
+      "letter": "B",
+      "value": "D13"
+    },
+    {
+      "letter": "C",
+      "value": "D10"
+    },
+    {
+      "letter": "D",
+      "value": "D12"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0030",
+  "qtype": "f1_connects",
+  "question": "To go straight from R5 to H1, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R5",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D12",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

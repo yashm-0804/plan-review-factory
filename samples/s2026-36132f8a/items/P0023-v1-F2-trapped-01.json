@@ -1,0 +1,85 @@
+{
+  "answer_letter": "B",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "B",
+    "lock_guess_right": true,
+    "locked_doors": 4,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/3",
+    "px_per_m": 30,
+    "rooms": 10,
+    "scan_strength": 0.0,
+    "trap_kind": "harmless",
+    "two_hop": false
+  },
+  "explanation": "Every room still has a way to an exit; D1, D13, D16, D18 are drawn locked but trap nobody.",
+  "family": "F2",
+  "image": "plans/P0023-v1/plan.png",
+  "image_pixel_sha256": "16d302526b2e47da7b49f018cc3f6cafe7f724770b983974fc61dcaeff553073",
+  "item_id": "P0023-v1-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0023-v1-F1-locked-01",
+      "P0023-v1-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R3"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R3",
+        "R5",
+        "R7",
+        "R9"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R3",
+        "R6"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0023-D11",
+  "pair_role": "open",
+  "plan_id": "P0023-v1",
+  "qtype": "f2_trapped",
+  "question": "Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

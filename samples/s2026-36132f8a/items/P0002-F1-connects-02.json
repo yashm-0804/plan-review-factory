@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D11",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "two_hop": true
+  },
+  "explanation": "D11 is the only door in the wall between R8 and R10.",
+  "family": "F1",
+  "image": "plans/P0002/plan.png",
+  "image_pixel_sha256": "c92034ea8950433474f201a07ba2361251de7c2efdb240134271d8ed045a1abd",
+  "item_id": "P0002-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D7"
+    },
+    {
+      "letter": "B",
+      "value": "D11"
+    },
+    {
+      "letter": "C",
+      "value": "D5"
+    },
+    {
+      "letter": "D",
+      "value": "D2"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0002",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R8 into R10?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R8",
+    "space_b": "R10"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D11",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

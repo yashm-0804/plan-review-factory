@@ -1,0 +1,66 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "H1",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "scanned",
+    "fragile": true,
+    "locked_doors": 0,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 22,
+    "rooms": 17,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D17 are drawn inside H1.",
+  "family": "F1",
+  "image": "plans/P0037/plan.png",
+  "image_pixel_sha256": "87820ffd3754f23b8c169794311c65b61f568d635301f9c6d26f9cc6b11a0fe5",
+  "item_id": "P0037-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R13"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0037",
+  "qtype": "f1_swing",
+  "question": "Which side of door D17, the door between R13 and H1, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D17",
+    "space_a": "R13",
+    "space_b": "H1"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "H1",
+      "coverage": "partial",
+      "status": "ok",
+      "via_clean_twin": true
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

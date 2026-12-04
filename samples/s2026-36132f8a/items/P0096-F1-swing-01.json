@@ -1,0 +1,65 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R14",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 1,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 29,
+    "rooms": 17,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D4 are drawn inside R14.",
+  "family": "F1",
+  "image": "plans/P0096/plan.png",
+  "image_pixel_sha256": "4b177ef1df58f45fbbeb540c1d10962d62a39618444a871245e73561792eebea",
+  "item_id": "P0096-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R14"
+    },
+    {
+      "letter": "B",
+      "value": "H1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0096",
+  "qtype": "f1_swing",
+  "question": "Which side of door D4, the door between R14 and H1, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D4",
+    "space_a": "R14",
+    "space_b": "H1"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R14",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

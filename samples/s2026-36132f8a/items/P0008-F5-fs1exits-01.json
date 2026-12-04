@@ -1,0 +1,69 @@
+{
+  "answer_letter": "C",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fs2_limit_m": 30,
+    "locked_doors": 5,
+    "max_travel_m": null,
+    "phrasing": "f5_fs1_exits/0",
+    "px_per_m": 30,
+    "remote_room": null,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "Every exit door is drawn opening outward, in the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0008/plan.png",
+  "image_pixel_sha256": "2cab196b6bb14c01395fe37918ad688fa955415face8b2af4d7075742b331869",
+  "item_id": "P0008-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "E2"
+    },
+    {
+      "letter": "B",
+      "value": "E1"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0008",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit breaks FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

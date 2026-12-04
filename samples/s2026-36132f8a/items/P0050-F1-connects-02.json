@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D5",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D5 is the only door in the wall between R6 and R16.",
+  "family": "F1",
+  "image": "plans/P0050/plan.png",
+  "image_pixel_sha256": "2afbce9fac0e609a54f75e687d672bb89b318aec4afff7beb4e56eb0d2d4b364",
+  "item_id": "P0050-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D5"
+    },
+    {
+      "letter": "B",
+      "value": "D27"
+    },
+    {
+      "letter": "C",
+      "value": "D23"
+    },
+    {
+      "letter": "D",
+      "value": "D25"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0050",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R6 into R16?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R6",
+    "space_b": "R16"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D5",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

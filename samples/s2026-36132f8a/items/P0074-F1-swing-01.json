@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R15",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 1,
+    "phrasing": "f1_swing/1",
+    "px_per_m": 29,
+    "rooms": 15,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D5 are drawn inside R15.",
+  "family": "F1",
+  "image": "plans/P0074/plan.png",
+  "image_pixel_sha256": "d54a696002c4dd9b0ada716a931d264c92afaecc4cfad4ab77cf8294941b644c",
+  "item_id": "P0074-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R15"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0074",
+  "qtype": "f1_swing",
+  "question": "Door D5 sits between H1 and R15. Which of the two spaces does it swing open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D5",
+    "space_a": "H1",
+    "space_b": "R15"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R15",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D24",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f2_way_out/2",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false,
+    "viable_doors": 2,
+    "way_out_margin": 0.634
+  },
+  "explanation": "From the dot in R8, the route through D24 is 15.2 m to the nearest exit; through D25 it is 24.8 m (63% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0050/plan.png",
+  "image_pixel_sha256": "2afbce9fac0e609a54f75e687d672bb89b318aec4afff7beb4e56eb0d2d4b364",
+  "item_id": "P0050-F2-wayout-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D24"
+    },
+    {
+      "letter": "B",
+      "value": "D8"
+    },
+    {
+      "letter": "C",
+      "value": "D14"
+    },
+    {
+      "letter": "D",
+      "value": "D25"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0050",
+  "qtype": "f2_way_out",
+  "question": "Someone stands at the dot under R8's label. Which door of the room is the start of their shortest route to an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R8"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D24",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

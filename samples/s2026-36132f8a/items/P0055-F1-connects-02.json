@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D19",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 20,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D19 is the only door in the wall between R10 and R14.",
+  "family": "F1",
+  "image": "plans/P0055/plan.png",
+  "image_pixel_sha256": "f99e83eddd62cfb7bc1d890f04270b1939e21eb62187ba39677179b649d81ef8",
+  "item_id": "P0055-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D11"
+    },
+    {
+      "letter": "B",
+      "value": "D21"
+    },
+    {
+      "letter": "C",
+      "value": "D19"
+    },
+    {
+      "letter": "D",
+      "value": "D14"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0055",
+  "qtype": "f1_connects",
+  "question": "To go straight from R10 to R14, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R10",
+    "space_b": "R14"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D19",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D8",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 28,
+    "rooms": 6,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D8 is the only door in the wall between R1 and R5.",
+  "family": "F1",
+  "image": "plans/P0094/plan.png",
+  "image_pixel_sha256": "3953dfb7fdc4d1ae95c05638704343c2ab6aca05e47b25060be1a329336c2909",
+  "item_id": "P0094-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D6"
+    },
+    {
+      "letter": "B",
+      "value": "D8"
+    },
+    {
+      "letter": "C",
+      "value": "D4"
+    },
+    {
+      "letter": "D",
+      "value": "D3"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0094",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R1 into R5?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R1",
+    "space_b": "R5"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D8",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

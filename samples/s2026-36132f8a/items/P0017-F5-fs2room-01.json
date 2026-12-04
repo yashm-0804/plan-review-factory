@@ -1,0 +1,77 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R1",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 36.3,
+    "pair_type": "sprinkler_30_45",
+    "phrasing": "f5_fs2_room/1",
+    "px_per_m": 29,
+    "remote_room": "pair",
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "With a 30 m limit, R1 has a point farther than that from an exit (R1: 36.3 m, measured through door centres).",
+  "family": "F5",
+  "image": "plans/P0017/plan.png",
+  "image_pixel_sha256": "d2e80bc123dfe701fe65d166982a2996deb27890167f926f008f79dbe1508fa2",
+  "item_id": "P0017-F5-fs2room-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R5"
+    },
+    {
+      "letter": "B",
+      "value": "R1"
+    },
+    {
+      "letter": "C",
+      "value": "R3"
+    },
+    {
+      "letter": "D",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": "PAIR-P0017-SPK",
+  "pair_role": "fail",
+  "plan_id": "P0017",
+  "qtype": "f5_fs2_room",
+  "question": "According to the FS2 limit printed on this sheet, which room has a point too far from an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R1"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

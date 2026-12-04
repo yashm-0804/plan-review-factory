@@ -1,0 +1,70 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "E1",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 25.7,
+    "pair_type": "fs1_swing",
+    "phrasing": "f5_fs1_exits/1",
+    "px_per_m": 27,
+    "remote_room": null,
+    "rooms": 17,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "E1 is drawn with its swing arc inside the building, against the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0061-v1/plan.png",
+  "image_pixel_sha256": "e42fee12ad753dbf7a068abac732a2e76566ee753cff07b85893be10c539262b",
+  "item_id": "P0061-v1-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": "E1"
+    },
+    {
+      "letter": "C",
+      "value": "E2"
+    }
+  ],
+  "pair_id": "PAIR-P0061-E1",
+  "pair_role": "fail",
+  "plan_id": "P0061-v1",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit door does not meet FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "E1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

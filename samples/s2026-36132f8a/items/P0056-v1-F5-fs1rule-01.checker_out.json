@@ -1,0 +1,20 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "distances_m": {
+    "H1": 10.22,
+    "R1": 13.45,
+    "R2": 8.96,
+    "R3": 12.89,
+    "R4": 35.84,
+    "R5": 9.9,
+    "R6": 18.79
+  },
+  "fs2_method": "A",
+  "item_id": "P0056-v1-F5-fs1rule-01",
+  "limit_m": 45,
+  "ms": 623,
+  "notes": "8 openings, scale 29.0 px/m; exit swings inside but FS2 is not decidable (1 room-sized region(s) with no readable label)",
+  "schema_version": 1,
+  "status": "unsure"
+}

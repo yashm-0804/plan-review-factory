@@ -1,0 +1,71 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D14",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 27,
+    "rooms": 20,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D14 is the only door in the wall between R5 and R11.",
+  "family": "F1",
+  "image": "plans/P0059/plan.png",
+  "image_pixel_sha256": "c9d73d28c58f179c561de7b4eac600e76fe05a50121d8263b6e23f3622682373",
+  "item_id": "P0059-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D24"
+    },
+    {
+      "letter": "B",
+      "value": "D15"
+    },
+    {
+      "letter": "C",
+      "value": "D28"
+    },
+    {
+      "letter": "D",
+      "value": "D14"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0059",
+  "qtype": "f1_connects",
+  "question": "Which door joins R5 and R11?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R5",
+    "space_b": "R11"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D14",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

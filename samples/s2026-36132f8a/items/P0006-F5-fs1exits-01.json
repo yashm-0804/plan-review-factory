@@ -1,0 +1,69 @@
+{
+  "answer_letter": "B",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 6,
+    "max_travel_m": null,
+    "phrasing": "f5_fs1_exits/1",
+    "px_per_m": 29,
+    "remote_room": null,
+    "rooms": 15,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "Every exit door is drawn opening outward, in the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0006/plan.png",
+  "image_pixel_sha256": "9c17b165d49ec32adcff29692ca885bce01ed4cef9289e5f619ebd0db5873f87",
+  "item_id": "P0006-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "E2"
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": "E1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0006",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit door does not meet FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

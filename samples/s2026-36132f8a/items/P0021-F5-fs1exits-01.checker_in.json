@@ -1,0 +1,8 @@
+{
+  "family": "F5",
+  "image": "plans/P0021/plan.png",
+  "item_id": "P0021-F5-fs1exits-01",
+  "qtype": "f5_fs1_exits",
+  "schema_version": 1,
+  "targets": {}
+}

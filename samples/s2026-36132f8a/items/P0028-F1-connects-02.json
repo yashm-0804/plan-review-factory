@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D4",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 30,
+    "rooms": 10,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D4 is the only door in the wall between R6 and R8.",
+  "family": "F1",
+  "image": "plans/P0028/plan.png",
+  "image_pixel_sha256": "9b30bab7bd6ae0182d6c6a828ae6da4bc5599d8c551c43dd3a9d35a89841b206",
+  "item_id": "P0028-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D14"
+    },
+    {
+      "letter": "B",
+      "value": "D6"
+    },
+    {
+      "letter": "C",
+      "value": "D4"
+    },
+    {
+      "letter": "D",
+      "value": "D11"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0028",
+  "qtype": "f1_connects",
+  "question": "Which door joins R6 and R8?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R6",
+    "space_b": "R8"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R8",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "fragile": true,
+    "locked_doors": 6,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D9 are drawn inside R8.",
+  "family": "F1",
+  "image": "plans/P0072/plan.png",
+  "image_pixel_sha256": "a534ba4b30303f7886a9e21ce9b98cb1740e5c2a1e95a195432d50b943940bf3",
+  "item_id": "P0072-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R8"
+    },
+    {
+      "letter": "B",
+      "value": "H1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0072",
+  "qtype": "f1_swing",
+  "question": "Which side of door D9, the door between H1 and R8, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D9",
+    "space_a": "H1",
+    "space_b": "R8"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R8",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D13",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f2_way_out/1",
+    "px_per_m": 30,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "two_hop": false,
+    "viable_doors": 2,
+    "way_out_margin": 0.153
+  },
+  "explanation": "From the dot in R6, the route through D13 is 12.1 m to the nearest exit; through D16 it is 14.0 m (15% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0018/plan.png",
+  "image_pixel_sha256": "79d5e06b6baa10fae4796198647eabe252f32f5de74d7bc8dfb0e5e62c253aeb",
+  "item_id": "P0018-F2-wayout-05",
+  "links": {
+    "probes": [
+      "P0018-F1-connects-01"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D16"
+    },
+    {
+      "letter": "B",
+      "value": "D13"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0018",
+  "qtype": "f2_way_out",
+  "question": "From the dot in R6, which door starts the shortest way to an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R6"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D13",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

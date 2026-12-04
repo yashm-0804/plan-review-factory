@@ -1,0 +1,21 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "distances_m": {
+    "H1": 9.21,
+    "R1": 15.73,
+    "R2": 9.81,
+    "R3": 8.98,
+    "R4": 11.38,
+    "R5": 15.88,
+    "R6": 22.0,
+    "R7": 37.25
+  },
+  "fs2_method": "A",
+  "item_id": "P0022-v1-F5-fs1rule-01",
+  "limit_m": 45,
+  "ms": 603,
+  "notes": "16 openings, scale 30.0 px/m; swing of exit E1 unclear",
+  "schema_version": 1,
+  "status": "unsure"
+}

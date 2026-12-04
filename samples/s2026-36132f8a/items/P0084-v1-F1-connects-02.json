@@ -1,0 +1,72 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D31",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 5,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 28,
+    "rooms": 20,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D31 is the only door in the wall between R14 and H1.",
+  "family": "F1",
+  "image": "plans/P0084-v1/plan.png",
+  "image_pixel_sha256": "70e4e2becb742dd3944b7310e13a33d7836d07cd435b2c5a92300b8d52237a08",
+  "item_id": "P0084-v1-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D31"
+    },
+    {
+      "letter": "B",
+      "value": "D11"
+    },
+    {
+      "letter": "C",
+      "value": "D10"
+    },
+    {
+      "letter": "D",
+      "value": "D23"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0084-v1",
+  "qtype": "f1_connects",
+  "question": "Which door joins R14 and H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R14",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D31",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

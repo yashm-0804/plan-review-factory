@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R13",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 7,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D20 are drawn inside R13.",
+  "family": "F1",
+  "image": "plans/P0050/plan.png",
+  "image_pixel_sha256": "2afbce9fac0e609a54f75e687d672bb89b318aec4afff7beb4e56eb0d2d4b364",
+  "item_id": "P0050-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R13"
+    },
+    {
+      "letter": "B",
+      "value": "R5"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0050",
+  "qtype": "f1_swing",
+  "question": "Door D20 is between R13 and R5. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D20",
+    "space_a": "R13",
+    "space_b": "R5"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R13",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R2",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/2",
+    "px_per_m": 23,
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D1 are drawn inside R2.",
+  "family": "F1",
+  "image": "plans/P0039/plan.png",
+  "image_pixel_sha256": "749a4ecd71675e8f030fcd46b226aa648fd79e42a47f0017aa85cd473927ec02",
+  "item_id": "P0039-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R2"
+    },
+    {
+      "letter": "B",
+      "value": "R4"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0039",
+  "qtype": "f1_swing",
+  "question": "Between R4 and R2 there is door D1. Into which of the two does it open?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D1",
+    "space_a": "R4",
+    "space_b": "R2"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

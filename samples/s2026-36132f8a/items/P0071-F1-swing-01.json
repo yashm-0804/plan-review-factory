@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R4",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 28,
+    "rooms": 12,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D3 are drawn inside R4.",
+  "family": "F1",
+  "image": "plans/P0071/plan.png",
+  "image_pixel_sha256": "3b7c40325d352d53aee2dea1efe974c11941a89d32fc34af0bdaff48f7043906",
+  "item_id": "P0071-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R4"
+    },
+    {
+      "letter": "B",
+      "value": "R10"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0071",
+  "qtype": "f1_swing",
+  "question": "Door D3 is between R4 and R10. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D3",
+    "space_a": "R4",
+    "space_b": "R10"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

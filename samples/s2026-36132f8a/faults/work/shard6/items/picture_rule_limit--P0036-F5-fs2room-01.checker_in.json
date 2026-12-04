@@ -1,0 +1,8 @@
+{
+  "family": "F5",
+  "image": "plans/picture_rule_limit--P0036-F5-fs2room-01/plan.png",
+  "item_id": "picture_rule_limit--P0036-F5-fs2room-01",
+  "qtype": "f5_fs2_room",
+  "schema_version": 1,
+  "targets": {}
+}

@@ -1,0 +1,79 @@
+{
+  "answer_letter": "A",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "A",
+    "lock_guess_right": true,
+    "locked_doors": 1,
+    "phrasing": "f2_trapped/3",
+    "px_per_m": 26,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "trap_kind": "harmless",
+    "two_hop": false
+  },
+  "explanation": "Every room still has a way to an exit; D2 is drawn locked but trap nobody.",
+  "family": "F2",
+  "image": "plans/P0035/plan.png",
+  "image_pixel_sha256": "c85646cdc79153337dc250512be6ccdb63ca471c4eed5bf093efda502fca84bd",
+  "item_id": "P0035-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0035-F1-locked-01"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R13"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R6"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R16"
+      ]
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0035",
+  "qtype": "f2_trapped",
+  "question": "Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

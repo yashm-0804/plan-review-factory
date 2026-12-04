@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D18",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 29,
+    "rooms": 15,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D18 is the only door in the wall between R5 and R9.",
+  "family": "F1",
+  "image": "plans/P0006/plan.png",
+  "image_pixel_sha256": "9c17b165d49ec32adcff29692ca885bce01ed4cef9289e5f619ebd0db5873f87",
+  "item_id": "P0006-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D22"
+    },
+    {
+      "letter": "B",
+      "value": "D21"
+    },
+    {
+      "letter": "C",
+      "value": "D18"
+    },
+    {
+      "letter": "D",
+      "value": "D20"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0006",
+  "qtype": "f1_connects",
+  "question": "Which door joins R5 and R9?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R5",
+    "space_b": "R9"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D18",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

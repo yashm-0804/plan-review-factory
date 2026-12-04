@@ -1,0 +1,88 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R2"
+  ],
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "C",
+    "lock_guess_right": true,
+    "locked_doors": 2,
+    "phrasing": "f2_trapped/1",
+    "px_per_m": 29,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "trap_kind": "simple",
+    "two_hop": false
+  },
+  "explanation": "With D10, D15 locked, R2 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0020/plan.png",
+  "image_pixel_sha256": "e5379f437a3b22f78646d00ec7db7a492faa44f100813daf33a5e9610d11367a",
+  "item_id": "P0020-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0020-F1-connects-02",
+      "P0020-F1-locked-01",
+      "P0020-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R12"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R2",
+        "R13"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R2"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R7"
+      ]
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0020",
+  "qtype": "f2_trapped",
+  "question": "Considering the doors drawn locked, which rooms are cut off from every exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R2"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

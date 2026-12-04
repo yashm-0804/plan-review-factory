@@ -1,0 +1,72 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D27",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 5,
+    "phrasing": "f2_way_out/1",
+    "px_per_m": 22,
+    "rooms": 22,
+    "scan_strength": 0.3,
+    "two_hop": true,
+    "viable_doors": 4,
+    "way_out_margin": 0.268
+  },
+  "explanation": "From the dot in R17, the route through D27 is 7.5 m to the nearest exit; through D33 it is 9.5 m (27% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0016/plan.png",
+  "image_pixel_sha256": "b89a50e04bef546a0f0c71745337f8a77efb022b3011baa9cd582f4a348d6ba4",
+  "item_id": "P0016-F2-wayout-08",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D33"
+    },
+    {
+      "letter": "B",
+      "value": "D27"
+    },
+    {
+      "letter": "C",
+      "value": "D3"
+    },
+    {
+      "letter": "D",
+      "value": "D16"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0016",
+  "qtype": "f2_way_out",
+  "question": "From the dot in R17, which door starts the shortest way to an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R17"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D27",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

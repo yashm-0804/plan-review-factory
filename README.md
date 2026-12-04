@@ -10,7 +10,7 @@ The factory draws commercial floor plans (offices and shops) and asks the questi
 
 Every answer is a printed ID (a room, door or exit) or ALL CLEAR.
 
-**Status, 2026-12-02:** built and tested (412 tests). The final evaluation on the held-out seed 2026 (a fixed 96-question sample, four free models) is in progress. Free-tier daily limits set its pace. When it completes, its results will be committed under `samples/`, so every number in the report replays without keys.
+**Status, 2026-12-04:** built and tested (421 tests). The final evaluation on the held-out seed 2026 (a fixed 96-question sample, four free models) is committed under [`samples/s2026-36132f8a/`](samples/s2026-36132f8a/) with every model reply, so every number in the report replays without keys; every model answered every question it was asked.
 
 ## Results at a glance
 
@@ -21,21 +21,33 @@ Every answer is a printed ID (a room, door or exit) or ALL CLEAR.
 
 **Models** (final evaluation, the same 96 questions for every model):
 
-{{REFRESH: results table, one row per model and condition: accuracy, 95% Wilson interval, answered / asked; mark any model stopped by a free-tier limit}}
+| Model (maker) | With the picture | 95% interval | Answered / asked | Other conditions |
+|---|---:|---|---|---|
+| Gemma 4 26B (Google) | **59%** | 49% to 69% | 96 / 96 | wrong plan's picture 25%; no picture 14% and options only 0%, mostly refusals |
+| Mistral Small 3.1 24B (Mistral) | **47%** | 37% to 57% | 96 / 96 | |
+| Qwen 3.8 27B (Alibaba) | **39%** | 29% to 49% | 96 / 96 | no picture 41%, options only 36%; 32 picture replies cut off at its 900-token limit |
+| Llama 4 Scout 17B (Meta) | **34%** | 26% to 44% | 96 / 96 | |
+
+Guessing scores 32%. On minimal pairs (two sheets that differ by one drawn fact) the models got few pairs fully right, out of 24 each: Gemma 6, Mistral 2, Qwen 1, Llama 0; each leans on a habit, for example Llama never answers ALL CLEAR. The three teammates scored 83% on 90 of the same questions. Findings, per-type tables and caveats: [docs/TECHNICAL_EXPLANATION.md](docs/TECHNICAL_EXPLANATION.md), "Results"; the full report: [`samples/s2026-36132f8a/report/`](samples/s2026-36132f8a/report/).
 
 What the validation does and does not prove, and the pilot results, are in [docs/TECHNICAL_EXPLANATION.md](docs/TECHNICAL_EXPLANATION.md).
 
 ## Two-minute check (no keys, no network)
 
-This works once the final results are committed under `samples/` (checklist item DOC-4):
+The final evaluation is committed in `samples/`: the run folder (plans, questions, checker results, planted faults, model results, report and manifest) and every model reply it used, in `samples/cache/`.
 
 ```
 uv sync
-uv run prf verify --run-dir {{REFRESH: samples/<run_id>, once DOC-4 is committed}}
-{{REFRESH: the exact replay command for the committed results, e.g. uv run prf final --mode replay with the samples cache, once DOC-4 is committed}}
+uv run prf verify --run-dir samples/s2026-36132f8a
+uv run prf final --out samples --cache-dir samples/cache --mode replay
+git status --short samples
 ```
 
-`prf verify` recomputes the SHA-256 hash of every output file against the run's manifest. The replay rebuilds every score and chart from the saved model replies, and it stops on a missing reply rather than inventing one. Then open {{REFRESH: path to report/index.html in samples/}}.
+1. `prf verify` recomputes the SHA-256 hash of every file and checks it against the run's manifest.
+2. The replay rebuilds every score, table and chart from the saved replies. It calls no model and needs no key; it stops on a missing reply rather than inventing one, and ends with `DONE`.
+3. `git status` then shows that the replay changed {{GIT_STATUS_RESULT}}.
+
+Then open `samples/s2026-36132f8a/report/index.html` in a browser.
 
 ## What a judge can inspect
 
@@ -119,7 +131,7 @@ docker build -t plan-review-factory .
 docker run --rm --network none plan-review-factory
 ```
 
-The image never contains `.env`, `out/`, `cache/` or the human-check answer key. The default command replays the committed results offline. It was built and run on linux/arm64; the amd64 build is untested.
+The image never contains `.env`, `out/`, `cache/` or the human-check answer key. The default command replays the committed final evaluation (`samples/`) offline, with no key, and ends with `DONE`. {{DOCKER_TESTED}}
 
 ## Human check
 

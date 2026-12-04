@@ -1,0 +1,20 @@
+{
+  "answer_value": "FS2",
+  "coverage": "full",
+  "distances_m": {
+    "H1": 10.25,
+    "R1": 41.09,
+    "R2": 8.21,
+    "R3": 16.2,
+    "R4": 14.69,
+    "R5": 12.55,
+    "R6": 22.64
+  },
+  "fs2_method": "A",
+  "item_id": "P0085-F5-fs1rule-01",
+  "limit_m": 30,
+  "ms": 691,
+  "notes": "10 openings, scale 30.0 px/m; FS1 holds; limit 30 m, method A, farthest 41.1 m",
+  "schema_version": 1,
+  "status": "ok"
+}

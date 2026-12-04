@@ -1,0 +1,22 @@
+{
+  "answer_value": [
+    "R2"
+  ],
+  "coverage": "full",
+  "distances_m": {
+    "H1": 12.71,
+    "R1": 14.77,
+    "R2": 35.51,
+    "R3": 9.14,
+    "R4": 16.04,
+    "R5": 11.46,
+    "R6": 21.29
+  },
+  "fs2_method": "A",
+  "item_id": "verdict_flip--P0075-v1-F5-fs2room-01",
+  "limit_m": 30,
+  "ms": 7700,
+  "notes": "8 openings, scale 30.0 px/m; limit 30 m, method A, farthest 35.5 m",
+  "schema_version": 1,
+  "status": "ok"
+}

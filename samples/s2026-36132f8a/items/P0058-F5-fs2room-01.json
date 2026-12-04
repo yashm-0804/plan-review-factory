@@ -1,0 +1,75 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R3",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.25,
+    "condition": "clean",
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 41.0,
+    "phrasing": "f5_fs2_room/2",
+    "px_per_m": 28,
+    "remote_room": "fail",
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "With a 30 m limit, R3 has a point farther than that from an exit (R3: 41.0 m, measured through door centres).",
+  "family": "F5",
+  "image": "plans/P0058/plan.png",
+  "image_pixel_sha256": "1d78859bab2fc6ad32b81808481096a0a05cf756db1238c2eba62d9ffe957d8c",
+  "item_id": "P0058-F5-fs2room-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R3"
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": "R5"
+    },
+    {
+      "letter": "D",
+      "value": "R6"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0058",
+  "qtype": "f5_fs2_room",
+  "question": "Which room has a point that is farther from an exit than the FS2 limit on this sheet allows?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R3"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

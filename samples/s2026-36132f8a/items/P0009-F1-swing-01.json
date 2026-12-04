@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R10",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 24,
+    "rooms": 16,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D8 are drawn inside R10.",
+  "family": "F1",
+  "image": "plans/P0009/plan.png",
+  "image_pixel_sha256": "0331b14599eaab9b1ff7c923184edfc58319bd651359622d637503fc5ae1b071",
+  "item_id": "P0009-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R10"
+    },
+    {
+      "letter": "B",
+      "value": "R11"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0009",
+  "qtype": "f1_swing",
+  "question": "Door D8 is between R11 and R10. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D8",
+    "space_a": "R11",
+    "space_b": "R10"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R10",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

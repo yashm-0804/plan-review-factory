@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D4",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_locked/3",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D4 is drawn as a red bar, so it is the locked door of R13.",
+  "family": "F1",
+  "image": "plans/P0072/plan.png",
+  "image_pixel_sha256": "a534ba4b30303f7886a9e21ce9b98cb1740e5c2a1e95a195432d50b943940bf3",
+  "item_id": "P0072-F1-locked-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D4"
+    },
+    {
+      "letter": "B",
+      "value": "D12"
+    },
+    {
+      "letter": "C",
+      "value": "D19"
+    },
+    {
+      "letter": "D",
+      "value": "D20"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0072",
+  "qtype": "f1_locked",
+  "question": "Looking at the doors of R13, which one is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R13"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

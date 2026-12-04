@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R13",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 27,
+    "rooms": 17,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D16 are drawn inside R13.",
+  "family": "F1",
+  "image": "plans/P0061/plan.png",
+  "image_pixel_sha256": "ab318b01464b96c674beeaa19ad449ef301da430f1954501cdfce9a77d082d1a",
+  "item_id": "P0061-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R13"
+    },
+    {
+      "letter": "B",
+      "value": "R14"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0061",
+  "qtype": "f1_swing",
+  "question": "Door D16 is between R14 and R13. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D16",
+    "space_a": "R14",
+    "space_b": "R13"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R13",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

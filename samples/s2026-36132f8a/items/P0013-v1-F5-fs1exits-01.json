@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "E1",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 24.7,
+    "pair_type": "fs1_swing",
+    "phrasing": "f5_fs1_exits/3",
+    "px_per_m": 23,
+    "remote_room": null,
+    "rooms": 19,
+    "scan_strength": 0.0,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "E1 is drawn with its swing arc inside the building, against the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0013-v1/plan.png",
+  "image_pixel_sha256": "45ad4abd0ddbd0ed1920dd369d0fb1d9d1c7da3945daa320fa320d515d7027d4",
+  "item_id": "P0013-v1-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "E2"
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": "E1"
+    }
+  ],
+  "pair_id": "PAIR-P0013-E1",
+  "pair_role": "fail",
+  "plan_id": "P0013-v1",
+  "qtype": "f5_fs1_exits",
+  "question": "Checking the exits against FS1, which one fails?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "E1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

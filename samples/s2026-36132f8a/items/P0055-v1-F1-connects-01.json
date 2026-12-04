@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D20",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/0",
+    "px_per_m": 20,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D20 is the only door in the wall between R2 and R8.",
+  "family": "F1",
+  "image": "plans/P0055-v1/plan.png",
+  "image_pixel_sha256": "dbeab2f22ce3897a57d1c1343fec878a933482bae5acbb938adc08be7e420593",
+  "item_id": "P0055-v1-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D27"
+    },
+    {
+      "letter": "B",
+      "value": "D20"
+    },
+    {
+      "letter": "C",
+      "value": "D5"
+    },
+    {
+      "letter": "D",
+      "value": "D21"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0055-v1",
+  "qtype": "f1_connects",
+  "question": "Which door connects R2 to R8?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R2",
+    "space_b": "R8"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D20",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

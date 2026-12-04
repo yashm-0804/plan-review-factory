@@ -1,0 +1,11 @@
+{
+  "family": "F1",
+  "image": "plans/picture_door_moved--P0013-F1-connects-02/plan.png",
+  "item_id": "picture_door_moved--P0013-F1-connects-02",
+  "qtype": "f1_connects",
+  "schema_version": 1,
+  "targets": {
+    "space_a": "R10",
+    "space_b": "H1"
+  }
+}
