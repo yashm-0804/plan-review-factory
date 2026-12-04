@@ -1,0 +1,9 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "item_id": "P0062-F1-connects-01",
+  "ms": 3613,
+  "notes": "30 openings, scale 20.0 px/m; 0 openings between R1 and R3",
+  "schema_version": 1,
+  "status": "unsure"
+}

@@ -1,0 +1,10 @@
+{
+  "family": "F2",
+  "image": "plans/P0092/plan.png",
+  "item_id": "P0092-F2-wayout-01",
+  "qtype": "f2_way_out",
+  "schema_version": 1,
+  "targets": {
+    "room": "R9"
+  }
+}

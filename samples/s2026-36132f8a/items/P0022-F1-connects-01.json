@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D2",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 30,
+    "rooms": 7,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D2 is the only door in the wall between R3 and R4.",
+  "family": "F1",
+  "image": "plans/P0022/plan.png",
+  "image_pixel_sha256": "45f15bb91e0d38a1ff4c7edc4783b8935ee4d16269bfe7156c705fbcebce5bff",
+  "item_id": "P0022-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D2"
+    },
+    {
+      "letter": "B",
+      "value": "D4"
+    },
+    {
+      "letter": "C",
+      "value": "D7"
+    },
+    {
+      "letter": "D",
+      "value": "D3"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0022",
+  "qtype": "f1_connects",
+  "question": "Which door joins R3 and R4?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R3",
+    "space_b": "R4"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

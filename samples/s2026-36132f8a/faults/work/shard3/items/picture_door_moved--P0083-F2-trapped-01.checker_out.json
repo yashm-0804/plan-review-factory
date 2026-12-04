@@ -1,0 +1,14 @@
+{
+  "answer_value": [
+    "R1",
+    "R5",
+    "R11",
+    "R12"
+  ],
+  "coverage": "full",
+  "item_id": "picture_door_moved--P0083-F2-trapped-01",
+  "ms": 6843,
+  "notes": "17 openings, scale 28.0 px/m; 12 rooms read, 4 cut off",
+  "schema_version": 1,
+  "status": "ok"
+}

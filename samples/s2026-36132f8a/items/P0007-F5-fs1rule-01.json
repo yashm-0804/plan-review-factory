@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "FS2",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "scanned",
+    "fragile": true,
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 44.2,
+    "phrasing": "f5_fs1_rule/3",
+    "px_per_m": 30,
+    "remote_room": "fail",
+    "rooms": 7,
+    "scan_strength": 0.3,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "Every exit opens outward, but a room has a point beyond the 30 m limit.",
+  "family": "F5",
+  "image": "plans/P0007/plan.png",
+  "image_pixel_sha256": "15d949f5a9a947de2d44b9078ee943f0d7a654c48278d960d7a54ab1d6ae8ddc",
+  "item_id": "P0007-F5-fs1rule-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "FS2"
+    },
+    {
+      "letter": "B",
+      "value": "FS1"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0007",
+  "qtype": "f5_fs1_rule",
+  "question": "Which rule listed in the box is not met by this drawing?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "FS2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

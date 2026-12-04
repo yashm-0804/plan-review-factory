@@ -1,0 +1,300 @@
+{
+  "busy": {
+    "cloudflare/llama-4-scout": {
+      "busy_replies": 0,
+      "busy_wait_s": 0.0,
+      "cooldowns": 0
+    },
+    "cloudflare/mistral-small-3.1": {
+      "busy_replies": 0,
+      "busy_wait_s": 0.0,
+      "cooldowns": 0
+    },
+    "gemini/gemma-4-26b-a4b-it": {
+      "busy_replies": 328,
+      "busy_wait_s": 5937.2,
+      "cooldowns": 67
+    },
+    "groq/qwen3.8-27b": {
+      "busy_replies": 2,
+      "busy_wait_s": 13.0,
+      "cooldowns": 0
+    }
+  },
+  "cache_hits": 3898,
+  "calls": 662,
+  "est_cost_usd": 0.0,
+  "failed": [],
+  "jobs_ok": 628,
+  "misses": [],
+  "mode": "replay",
+  "parts": {
+    "cloudflare/llama-4-scout|image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "cloudflare/mistral-small-3.1|image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "gemini/gemma-4-26b-a4b-it|image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "gemini/gemma-4-26b-a4b-it|no_image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "gemini/gemma-4-26b-a4b-it|options_only": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "gemini/gemma-4-26b-a4b-it|wrong_image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "groq/qwen3.8-27b|image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "groq/qwen3.8-27b|no_image": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    },
+    "groq/qwen3.8-27b|options_only": {
+      "answered": 96,
+      "missing": 0,
+      "requested": 96
+    }
+  },
+  "prompt_version": "p1",
+  "renderer_version": "r1",
+  "run_meta": {
+    "ended_utc": "2026-12-04T18:07:10Z",
+    "git": {
+      "commit": "9d7371ea3082af18f04e5c99715bcd61ee8ac940",
+      "dirty": true
+    },
+    "invocations": [
+      {
+        "ended_utc": "2026-12-01T07:12:40Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-01T06:26:07Z"
+      },
+      {
+        "ended_utc": "2026-12-01T08:15:47Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-01T07:12:40Z"
+      },
+      {
+        "ended_utc": "2026-12-02T07:41:54Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-02T06:46:41Z"
+      },
+      {
+        "ended_utc": "2026-12-02T07:41:57Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-02T07:41:54Z"
+      },
+      {
+        "ended_utc": "2026-12-02T09:45:55Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b"
+        ],
+        "started_utc": "2026-12-02T07:41:57Z"
+      },
+      {
+        "ended_utc": "2026-12-02T16:08:13Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-02T15:47:11Z"
+      },
+      {
+        "ended_utc": "2026-12-02T16:08:16Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-02T16:08:13Z"
+      },
+      {
+        "ended_utc": "2026-12-02T16:08:16Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b"
+        ],
+        "started_utc": "2026-12-02T16:08:16Z"
+      },
+      {
+        "ended_utc": "2026-12-03T07:46:48Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-03T07:15:47Z"
+      },
+      {
+        "ended_utc": "2026-12-03T07:46:50Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-03T07:46:48Z"
+      },
+      {
+        "ended_utc": "2026-12-03T07:46:50Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b"
+        ],
+        "started_utc": "2026-12-03T07:46:50Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:05:28Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-04T18:04:25Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:05:29Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-04T18:05:28Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:05:29Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b"
+        ],
+        "started_utc": "2026-12-04T18:05:29Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:07:09Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b",
+          "cloudflare/llama-4-scout",
+          "cloudflare/mistral-small-3.1"
+        ],
+        "started_utc": "2026-12-04T18:07:08Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:07:10Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it"
+        ],
+        "started_utc": "2026-12-04T18:07:09Z"
+      },
+      {
+        "ended_utc": "2026-12-04T18:07:10Z",
+        "models": [
+          "gemini/gemma-4-26b-a4b-it",
+          "groq/qwen3.8-27b"
+        ],
+        "started_utc": "2026-12-04T18:07:10Z"
+      }
+    ],
+    "models": [
+      {
+        "adapter": "gemini",
+        "adapter_version": "gemini-adapter-1",
+        "deadline_s": 300.0,
+        "max_output_tokens": 4096,
+        "media_resolution": "HIGH",
+        "model_id": "gemma-4-26b-a4b-it",
+        "ref": "gemini/gemma-4-26b-a4b-it",
+        "sdk": "google-genai",
+        "sdk_timeout_s": 120.0,
+        "sdk_version": "3.6.1",
+        "temperature": 0,
+        "thinking": "off"
+      },
+      {
+        "adapter": "groq",
+        "adapter_version": "groq-adapter-1",
+        "deadline_s": 300.0,
+        "max_output_tokens": 900,
+        "media_resolution": "adapter default",
+        "model_id": "qwen/qwen3.8-27b",
+        "ref": "groq/qwen3.8-27b",
+        "sdk": "urllib (python standard library)",
+        "sdk_timeout_s": 120.0,
+        "sdk_version": "groq-adapter-1",
+        "temperature": 0,
+        "thinking": "off"
+      },
+      {
+        "adapter": "cloudflare",
+        "adapter_version": "cloudflare-adapter-1",
+        "deadline_s": 300.0,
+        "max_output_tokens": 400,
+        "media_resolution": "adapter default",
+        "model_id": "@cf/meta/llama-4-scout-17b-16e-instruct",
+        "ref": "cloudflare/llama-4-scout",
+        "sdk": "urllib (python standard library)",
+        "sdk_timeout_s": 120.0,
+        "sdk_version": "cloudflare-adapter-1",
+        "temperature": 0,
+        "thinking": "off"
+      },
+      {
+        "adapter": "cloudflare",
+        "adapter_version": "cloudflare-adapter-1",
+        "deadline_s": 300.0,
+        "max_output_tokens": 400,
+        "media_resolution": "adapter default",
+        "model_id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+        "ref": "cloudflare/mistral-small-3.1",
+        "sdk": "urllib (python standard library)",
+        "sdk_timeout_s": 120.0,
+        "sdk_version": "cloudflare-adapter-1",
+        "temperature": 0,
+        "thinking": "off"
+      }
+    ],
+    "prompt_version": "p1",
+    "renderer_version": "r1",
+    "retry": {
+      "backoff_base_s": 2.0,
+      "backoff_cap_s": 120.0,
+      "max_attempts": 8
+    },
+    "started_utc": "2026-12-01T06:26:07Z"
+  },
+  "skipped": 0,
+  "stop_reason": null,
+  "warnings": []
+}

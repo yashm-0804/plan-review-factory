@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "FS1",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 24.7,
+    "phrasing": "f5_fs1_rule/3",
+    "px_per_m": 23,
+    "remote_room": null,
+    "rooms": 19,
+    "scan_strength": 0.0,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "E1 opens inward; every room is within the 45 m limit.",
+  "family": "F5",
+  "image": "plans/P0013-v1/plan.png",
+  "image_pixel_sha256": "45ad4abd0ddbd0ed1920dd369d0fb1d9d1c7da3945daa320fa320d515d7027d4",
+  "item_id": "P0013-v1-F5-fs1rule-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "FS1"
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": "FS2"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0013-v1",
+  "qtype": "f5_fs1_rule",
+  "question": "Which rule listed in the box is not met by this drawing?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "FS1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

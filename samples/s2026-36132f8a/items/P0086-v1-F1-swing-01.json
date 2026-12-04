@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R12",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/2",
+    "px_per_m": 30,
+    "rooms": 14,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D12 are drawn inside R12.",
+  "family": "F1",
+  "image": "plans/P0086-v1/plan.png",
+  "image_pixel_sha256": "6403f73593bd8a5386ce4fe6a6b869e3f8cf74d422503af46f18df9cd535df37",
+  "item_id": "P0086-v1-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R10"
+    },
+    {
+      "letter": "B",
+      "value": "R12"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0086-v1",
+  "qtype": "f1_swing",
+  "question": "Between R12 and R10 there is door D12. Into which of the two does it open?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D12",
+    "space_a": "R12",
+    "space_b": "R10"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R12",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

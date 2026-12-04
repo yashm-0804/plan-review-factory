@@ -1,0 +1,65 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R4",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "scanned",
+    "fragile": true,
+    "locked_doors": 0,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 30,
+    "rooms": 10,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D18 are drawn inside R4.",
+  "family": "F1",
+  "image": "plans/P0079-v1/plan.png",
+  "image_pixel_sha256": "ea60c40e280f85f24780140eef2a42f3d2cd0feed8feef67b3ff507d706ffd5e",
+  "item_id": "P0079-v1-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R7"
+    },
+    {
+      "letter": "B",
+      "value": "R4"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0079-v1",
+  "qtype": "f1_swing",
+  "question": "Door D18 is between R7 and R4. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D18",
+    "space_a": "R7",
+    "space_b": "R4"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

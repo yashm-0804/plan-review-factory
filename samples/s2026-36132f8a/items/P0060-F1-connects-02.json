@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D5",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 25,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D5 is the only door in the wall between R6 and H1.",
+  "family": "F1",
+  "image": "plans/P0060/plan.png",
+  "image_pixel_sha256": "8cdc1e2154519241e01ba76cce5ce6b77259bdc8938b79a167e9e2d6ff0db3d9",
+  "item_id": "P0060-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D8"
+    },
+    {
+      "letter": "B",
+      "value": "D5"
+    },
+    {
+      "letter": "C",
+      "value": "D21"
+    },
+    {
+      "letter": "D",
+      "value": "D30"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0060",
+  "qtype": "f1_connects",
+  "question": "Which door joins R6 and H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R6",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D5",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D24",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_connects/0",
+    "px_per_m": 30,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": true
+  },
+  "explanation": "D24 is the only door in the wall between R4 and R7.",
+  "family": "F1",
+  "image": "plans/P0001/plan.png",
+  "image_pixel_sha256": "22f5edeb1b729a0fc54655738793b128698529310a5f89aa89273ac9efc19442",
+  "item_id": "P0001-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D5"
+    },
+    {
+      "letter": "B",
+      "value": "D20"
+    },
+    {
+      "letter": "C",
+      "value": "D24"
+    },
+    {
+      "letter": "D",
+      "value": "D2"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0001",
+  "qtype": "f1_connects",
+  "question": "Which door connects R4 to R7?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R4",
+    "space_b": "R7"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D24",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

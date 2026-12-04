@@ -1,0 +1,74 @@
+{
+  "answer_letter": "C",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.25,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 36.6,
+    "pair_type": "sprinkler_30_45",
+    "phrasing": "f5_fs2_room/1",
+    "px_per_m": 28,
+    "remote_room": "pair",
+    "rooms": 6,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "Every room's most remote point is within 45 m of an exit (the farthest is R6 at 36.6 m).",
+  "family": "F5",
+  "image": "plans/P0094-v1/plan.png",
+  "image_pixel_sha256": "a738b1a63904c2fd91c7b50e384c584f2c68bee38666d355045800e910fa171a",
+  "item_id": "P0094-v1-F5-fs2room-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R4"
+    },
+    {
+      "letter": "B",
+      "value": "R5"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "D",
+      "value": "R6"
+    }
+  ],
+  "pair_id": "PAIR-P0094-SPK",
+  "pair_role": "pass",
+  "plan_id": "P0094-v1",
+  "qtype": "f5_fs2_room",
+  "question": "According to the FS2 limit printed on this sheet, which room has a point too far from an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

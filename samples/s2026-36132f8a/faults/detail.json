@@ -1,0 +1,58 @@
+{
+  "answer_swap": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 38,
+    "flagged_by_unsure": 2,
+    "plant_errors": 0,
+    "requested": 40
+  },
+  "null": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 0,
+    "flagged_by_unsure": 1,
+    "plant_errors": 0,
+    "requested": 40
+  },
+  "picture_door_moved": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 10,
+    "flagged_by_unsure": 10,
+    "plant_errors": 0,
+    "requested": 20
+  },
+  "picture_lock_removed": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 8,
+    "flagged_by_unsure": 12,
+    "plant_errors": 0,
+    "requested": 20
+  },
+  "picture_rule_limit": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 18,
+    "flagged_by_unsure": 0,
+    "plant_errors": 0,
+    "requested": 20
+  },
+  "picture_scale_label": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 0,
+    "flagged_by_unsure": 20,
+    "plant_errors": 0,
+    "requested": 20
+  },
+  "set_shrink": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 32,
+    "flagged_by_unsure": 0,
+    "plant_errors": 0,
+    "requested": 40
+  },
+  "verdict_flip": {
+    "checker_errors": 0,
+    "flagged_by_disagreement": 33,
+    "flagged_by_unsure": 7,
+    "plant_errors": 0,
+    "requested": 40
+  }
+}

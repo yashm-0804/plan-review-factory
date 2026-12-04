@@ -1,0 +1,64 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R1",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/1",
+    "px_per_m": 30,
+    "rooms": 6,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D4 are drawn inside R1.",
+  "family": "F1",
+  "image": "plans/P0073/plan.png",
+  "image_pixel_sha256": "6c11af60ade8998bb3d11d5892b23c4edf8f94b5889a01efab44d0735ecf1cfc",
+  "item_id": "P0073-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R1"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0073",
+  "qtype": "f1_swing",
+  "question": "Door D4 sits between H1 and R1. Which of the two spaces does it swing open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D4",
+    "space_a": "H1",
+    "space_b": "R1"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

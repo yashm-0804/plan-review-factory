@@ -1,0 +1,71 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D4",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/2",
+    "px_per_m": 30,
+    "rooms": 6,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D4 is the only door in the wall between R3 and R5.",
+  "family": "F1",
+  "image": "plans/P0085/plan.png",
+  "image_pixel_sha256": "27259126b277faf329786bdaacf826d508129077ee0e5450545ee4dae8b179e7",
+  "item_id": "P0085-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D2"
+    },
+    {
+      "letter": "B",
+      "value": "D1"
+    },
+    {
+      "letter": "C",
+      "value": "D7"
+    },
+    {
+      "letter": "D",
+      "value": "D4"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0085",
+  "qtype": "f1_connects",
+  "question": "To go straight from R3 to R5, which door do you pass through?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R3",
+    "space_b": "R5"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D4",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R10",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 30,
+    "rooms": 10,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D12 are drawn inside R10.",
+  "family": "F1",
+  "image": "plans/P0028/plan.png",
+  "image_pixel_sha256": "9b30bab7bd6ae0182d6c6a828ae6da4bc5599d8c551c43dd3a9d35a89841b206",
+  "item_id": "P0028-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R10"
+    },
+    {
+      "letter": "B",
+      "value": "R9"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0028",
+  "qtype": "f1_swing",
+  "question": "Which side of door D12, the door between R10 and R9, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D12",
+    "space_a": "R10",
+    "space_b": "R9"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R10",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

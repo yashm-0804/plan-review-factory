@@ -1,0 +1,15 @@
+{
+  "answer_value": [
+    "R2",
+    "R4",
+    "R7",
+    "R12",
+    "R13"
+  ],
+  "coverage": "full",
+  "item_id": "set_shrink--P0069-F2-trapped-01",
+  "ms": 7627,
+  "notes": "19 openings, scale 30.0 px/m; 13 rooms read, 5 cut off",
+  "schema_version": 1,
+  "status": "ok"
+}

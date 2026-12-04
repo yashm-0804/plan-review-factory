@@ -1,0 +1,30 @@
+{
+  "answer_value": "ALL CLEAR",
+  "coverage": "full",
+  "distances_m": {
+    "H1": 22.41,
+    "R1": 13.09,
+    "R10": 12.21,
+    "R11": 11.21,
+    "R12": 15.29,
+    "R13": 8.47,
+    "R14": 8.27,
+    "R15": 8.79,
+    "R16": 22.25,
+    "R2": 24.07,
+    "R3": 16.25,
+    "R4": 15.88,
+    "R5": 24.44,
+    "R6": 15.24,
+    "R7": 21.85,
+    "R8": 25.5,
+    "R9": 22.89
+  },
+  "fs2_method": "A",
+  "item_id": "P0055-F5-fs1rule-01",
+  "limit_m": 45,
+  "ms": 651,
+  "notes": "27 openings, scale 20.0 px/m; FS1 holds; limit 45 m, method A, farthest 25.5 m",
+  "schema_version": 1,
+  "status": "ok"
+}

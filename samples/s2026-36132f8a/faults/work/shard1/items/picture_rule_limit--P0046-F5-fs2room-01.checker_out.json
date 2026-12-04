@@ -1,0 +1,21 @@
+{
+  "answer_value": "ALL CLEAR",
+  "coverage": "full",
+  "distances_m": {
+    "H1": 12.77,
+    "R1": 34.29,
+    "R2": 20.38,
+    "R3": 7.53,
+    "R4": 12.64,
+    "R5": 15.24,
+    "R6": 11.08,
+    "R7": 15.91
+  },
+  "fs2_method": "A",
+  "item_id": "picture_rule_limit--P0046-F5-fs2room-01",
+  "limit_m": 45,
+  "ms": 12140,
+  "notes": "10 openings, scale 30.0 px/m; limit 45 m, method A, farthest 34.3 m",
+  "schema_version": 1,
+  "status": "ok"
+}

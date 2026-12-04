@@ -1,0 +1,9 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "item_id": "P0062-F2-wayout-07",
+  "ms": 13,
+  "notes": "30 openings, scale 20.0 px/m; no door of R2 leads to an exit",
+  "schema_version": 1,
+  "status": "unsure"
+}

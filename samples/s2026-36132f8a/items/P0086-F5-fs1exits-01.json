@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 19.0,
+    "pair_type": "fs1_swing",
+    "phrasing": "f5_fs1_exits/3",
+    "px_per_m": 30,
+    "remote_room": null,
+    "rooms": 14,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "Every exit door is drawn opening outward, in the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0086/plan.png",
+  "image_pixel_sha256": "271e5d0331d171d4e38c04bab0d1e16d601130c36e0146f12d1a5a57e4700d04",
+  "item_id": "P0086-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "E2"
+    },
+    {
+      "letter": "B",
+      "value": "E1"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": "PAIR-P0086-E1",
+  "pair_role": "pass",
+  "plan_id": "P0086",
+  "qtype": "f5_fs1_exits",
+  "question": "Checking the exits against FS1, which one fails?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

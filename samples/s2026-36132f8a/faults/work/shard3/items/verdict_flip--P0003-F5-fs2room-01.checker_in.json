@@ -1,0 +1,8 @@
+{
+  "family": "F5",
+  "image": "../../../plans/P0003/plan.png",
+  "item_id": "verdict_flip--P0003-F5-fs2room-01",
+  "qtype": "f5_fs2_room",
+  "schema_version": 1,
+  "targets": {}
+}

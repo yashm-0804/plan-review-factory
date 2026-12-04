@@ -1,0 +1,66 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "R22",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "fragile": true,
+    "locked_doors": 5,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 22,
+    "rooms": 22,
+    "scan_strength": 0.3,
+    "two_hop": true
+  },
+  "explanation": "The leaf and arc of D18 are drawn inside R22.",
+  "family": "F1",
+  "image": "plans/P0016/plan.png",
+  "image_pixel_sha256": "b89a50e04bef546a0f0c71745337f8a77efb022b3011baa9cd582f4a348d6ba4",
+  "item_id": "P0016-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R16"
+    },
+    {
+      "letter": "B",
+      "value": "R22"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0016",
+  "qtype": "f1_swing",
+  "question": "Door D18 is between R22 and R16. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D18",
+    "space_a": "R22",
+    "space_b": "R16"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R22",
+      "coverage": "partial",
+      "status": "ok",
+      "via_clean_twin": true
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

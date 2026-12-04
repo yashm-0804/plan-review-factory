@@ -1,0 +1,13 @@
+{
+  "answer_value": [
+    "R5",
+    "R19",
+    "R20"
+  ],
+  "coverage": "full",
+  "item_id": "verdict_flip--P0016-F2-trapped-01",
+  "ms": 37269,
+  "notes": "43 openings, scale 22.0 px/m; 22 rooms read, 3 cut off",
+  "schema_version": 1,
+  "status": "ok"
+}

@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "clean",
+    "fragile": true,
+    "fs2_limit_m": 30,
+    "locked_doors": 0,
+    "max_travel_m": 19.9,
+    "phrasing": "f5_fs1_rule/1",
+    "px_per_m": 30,
+    "remote_room": null,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "sprinklered": false,
+    "two_hop": false
+  },
+  "explanation": "Every exit opens outward and every room is within the limit.",
+  "family": "F5",
+  "image": "plans/P0018/plan.png",
+  "image_pixel_sha256": "79d5e06b6baa10fae4796198647eabe252f32f5de74d7bc8dfb0e5e62c253aeb",
+  "item_id": "P0018-F5-fs1rule-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "FS2"
+    },
+    {
+      "letter": "B",
+      "value": "FS1"
+    },
+    {
+      "letter": "C",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0018",
+  "qtype": "f5_fs1_rule",
+  "question": "Which of the rules in the rule box is broken by this plan?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

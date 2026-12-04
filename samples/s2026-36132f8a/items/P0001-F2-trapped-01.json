@@ -1,0 +1,93 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R9",
+    "R11",
+    "R14"
+  ],
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "B",
+    "lock_guess_right": false,
+    "locked_doors": 5,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/2",
+    "px_per_m": 30,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": true
+  },
+  "explanation": "With D12, D13, D21, D26, D27 locked, R9, R11, R14 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0001/plan.png",
+  "image_pixel_sha256": "22f5edeb1b729a0fc54655738793b128698529310a5f89aa89273ac9efc19442",
+  "item_id": "P0001-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0001-F1-locked-01",
+      "P0001-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R9",
+        "R11",
+        "R14"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R10"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R9",
+        "R14",
+        "R18"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0001-D26",
+  "pair_role": "locked",
+  "plan_id": "P0001",
+  "qtype": "f2_trapped",
+  "question": "If the locked doors stay locked, which rooms have no way to reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R9",
+        "R11",
+        "R14"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

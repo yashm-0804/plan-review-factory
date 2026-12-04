@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "E2",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.3333,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 26.9,
+    "pair_type": "fs1_swing",
+    "phrasing": "f5_fs1_exits/2",
+    "px_per_m": 27,
+    "remote_room": null,
+    "rooms": 13,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "E2 is drawn with its swing arc inside the building, against the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0021-v1/plan.png",
+  "image_pixel_sha256": "fdc6adf3ac866d4bcada0126a93d2f9dc5c88d5a14c2e7cc61d33630111d6f46",
+  "item_id": "P0021-v1-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": "E1"
+    },
+    {
+      "letter": "C",
+      "value": "E2"
+    }
+  ],
+  "pair_id": "PAIR-P0021-E2",
+  "pair_role": "fail",
+  "plan_id": "P0021-v1",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit on this plan violates FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "E2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

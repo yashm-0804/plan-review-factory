@@ -167,9 +167,12 @@ def run_final(argv: list[str] | None = None) -> int:
     refs = list(dict.fromkeys(m for st in plan for m in st["models"]))
     lines, _ = estimate(models_cfg, plan, n)
     print(f"Final evaluation: sample of {n} questions, results id '{args.eval_id}', mode {args.mode}.")
-    print("Estimated time per model (the slowest model decides when it is all done; models run side by side):")
-    for ln in lines:
-        print("  " + ln)
+    if args.mode == "replay":  # the live-run estimates (hours for Qwen) would mislead someone checking the saved results
+        print("Replay: no model is called and no key is needed; every answer comes from the saved replies. This usually takes a minute or two.")
+    else:
+        print("Estimated time per model (the slowest model decides when it is all done; models run side by side):")
+        for ln in lines:
+            print("  " + ln)
     if args.mode == "record":
         problems = preflight(models_cfg, refs)
         if problems:

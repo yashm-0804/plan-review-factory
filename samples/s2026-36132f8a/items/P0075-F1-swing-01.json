@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "R1",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f1_swing/3",
+    "px_per_m": 30,
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D5 are drawn inside R1.",
+  "family": "F1",
+  "image": "plans/P0075/plan.png",
+  "image_pixel_sha256": "66b13f8373469bc15cf5a808586afd30bd46df625c5cb004d91f0c19c5ac6e1e",
+  "item_id": "P0075-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "R1"
+    },
+    {
+      "letter": "B",
+      "value": "R3"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0075",
+  "qtype": "f1_swing",
+  "question": "Which side of door D5, the door between R1 and R3, does the door open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D5",
+    "space_a": "R1",
+    "space_b": "R3"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "R1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

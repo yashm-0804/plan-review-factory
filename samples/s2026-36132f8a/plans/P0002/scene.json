@@ -1,0 +1,1482 @@
+{
+  "building": {
+    "footprint_cm": {
+      "x0": 0,
+      "x1": 2450,
+      "y0": 0,
+      "y1": 1920
+    },
+    "occupancy": "Mercantile",
+    "sprinklered": false
+  },
+  "derived": {
+    "critical_doors": [
+      "D1",
+      "D2",
+      "D4",
+      "D6",
+      "D10",
+      "D12",
+      "D14",
+      "D16",
+      "D19",
+      "D21"
+    ],
+    "door_exit_dist_m": {},
+    "reachable": {
+      "H1": true,
+      "R1": false,
+      "R10": true,
+      "R11": true,
+      "R12": true,
+      "R13": false,
+      "R2": false,
+      "R3": true,
+      "R4": false,
+      "R5": true,
+      "R6": false,
+      "R7": true,
+      "R8": true,
+      "R9": true
+    },
+    "remote_pt_cm": {},
+    "room_max_travel_m": {},
+    "trapped": [
+      "R1",
+      "R2",
+      "R4",
+      "R6",
+      "R13"
+    ]
+  },
+  "dimensions": [],
+  "doors": [
+    {
+      "between": [
+        "R2",
+        "H1"
+      ],
+      "center_cm": [
+        250,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D12",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "H1",
+      "wall_id": "W2",
+      "width_cm": 100
+    },
+    {
+      "between": [
+        "R13",
+        "H1"
+      ],
+      "center_cm": [
+        650,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D21",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R13",
+      "wall_id": "W4",
+      "width_cm": 120
+    },
+    {
+      "between": [
+        "R11",
+        "H1"
+      ],
+      "center_cm": [
+        1110,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D4",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R11",
+      "wall_id": "W6",
+      "width_cm": 80
+    },
+    {
+      "between": [
+        "R3",
+        "H1"
+      ],
+      "center_cm": [
+        1410,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D19",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "H1",
+      "wall_id": "W8",
+      "width_cm": 80
+    },
+    {
+      "between": [
+        "R9",
+        "H1"
+      ],
+      "center_cm": [
+        1850,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D10",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R9",
+      "wall_id": "W10",
+      "width_cm": 120
+    },
+    {
+      "between": [
+        "R5",
+        "H1"
+      ],
+      "center_cm": [
+        2245,
+        500
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D14",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "H1",
+      "wall_id": "W11",
+      "width_cm": 110
+    },
+    {
+      "between": [
+        "R12",
+        "H1"
+      ],
+      "center_cm": [
+        280,
+        720
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D5",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R12",
+      "wall_id": "W14",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R7",
+        "R12"
+      ],
+      "center_cm": [
+        120,
+        1120
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D2",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R12",
+      "wall_id": "W12",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R8",
+        "R7"
+      ],
+      "center_cm": [
+        100,
+        1520
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D7",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R8",
+      "wall_id": "W15",
+      "width_cm": 120
+    },
+    {
+      "between": [
+        "R10",
+        "H1"
+      ],
+      "center_cm": [
+        830,
+        720
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D16",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R10",
+      "wall_id": "W19",
+      "width_cm": 80
+    },
+    {
+      "between": [
+        "R1",
+        "H1"
+      ],
+      "center_cm": [
+        1510,
+        720
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D1",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R1",
+      "wall_id": "W22",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R6",
+        "H1"
+      ],
+      "center_cm": [
+        2265,
+        720
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D6",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R6",
+      "wall_id": "W24",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R4",
+        "R6"
+      ],
+      "center_cm": [
+        1900,
+        1320
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D9",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R4",
+      "wall_id": "W23",
+      "width_cm": 80
+    },
+    {
+      "between": [
+        "R2",
+        "R13"
+      ],
+      "center_cm": [
+        450,
+        215
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D3",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R13",
+      "wall_id": "W1",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R12",
+        "R10"
+      ],
+      "center_cm": [
+        550,
+        905
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D13",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R12",
+      "wall_id": "W13",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R7",
+        "R10"
+      ],
+      "center_cm": [
+        550,
+        1370
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D17",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R10",
+      "wall_id": "W16",
+      "width_cm": 100
+    },
+    {
+      "between": [
+        "R8",
+        "R10"
+      ],
+      "center_cm": [
+        550,
+        1815
+      ],
+      "exit_id": null,
+      "hinge": "high",
+      "id": "D11",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R8",
+      "wall_id": "W17",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "R1",
+        "R6"
+      ],
+      "center_cm": [
+        1800,
+        1035
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D15",
+      "is_exit": false,
+      "kind": "door",
+      "locked": true,
+      "swings_into": "R6",
+      "wall_id": "W20",
+      "width_cm": 100
+    },
+    {
+      "between": [
+        "R1",
+        "R4"
+      ],
+      "center_cm": [
+        1800,
+        1550
+      ],
+      "exit_id": null,
+      "hinge": "low",
+      "id": "D8",
+      "is_exit": false,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "R4",
+      "wall_id": "W21",
+      "width_cm": 90
+    },
+    {
+      "between": [
+        "H1",
+        "OUTSIDE"
+      ],
+      "center_cm": [
+        0,
+        610
+      ],
+      "exit_id": "E2",
+      "hinge": "high",
+      "id": "D20",
+      "is_exit": true,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "OUTSIDE",
+      "wall_id": "W42",
+      "width_cm": 100
+    },
+    {
+      "between": [
+        "H1",
+        "OUTSIDE"
+      ],
+      "center_cm": [
+        2450,
+        610
+      ],
+      "exit_id": "E1",
+      "hinge": "low",
+      "id": "D18",
+      "is_exit": true,
+      "kind": "door",
+      "locked": false,
+      "swings_into": "OUTSIDE",
+      "wall_id": "W43",
+      "width_cm": 110
+    }
+  ],
+  "grid": {
+    "columns": [],
+    "x_lines": [],
+    "y_lines": []
+  },
+  "plan": {
+    "archetype": "shop",
+    "generator_version": "0.1.0",
+    "plan_id": "P0002",
+    "plan_seed": 985603349,
+    "remote_room": null,
+    "run_seed": 2026,
+    "schema_version": 1,
+    "variant_change": null,
+    "variant_of": null
+  },
+  "rule_box": {
+    "fs2_limit_m": 30,
+    "rules": [
+      {
+        "id": "FS1",
+        "limit_m": null,
+        "text": "Every exit door opens in the direction of escape."
+      },
+      {
+        "id": "FS2",
+        "limit_m": 30,
+        "text": "No point is more than 30 m from an exit, walking through door centres (not sprinklered)."
+      }
+    ],
+    "sprinkler_note": false
+  },
+  "sheet": {
+    "clutter": 0,
+    "condition": "clean",
+    "height_px": 896,
+    "north_deg": 0,
+    "plan_origin_px": [
+      144,
+      698
+    ],
+    "px_per_m": 30,
+    "scale_bar": {
+      "divisions": 4,
+      "length_m": 20,
+      "pos_px": [
+        144,
+        815
+      ]
+    },
+    "scan_strength": 0.0,
+    "title_block": {
+      "project_code": "5349",
+      "sheet_no": "02"
+    },
+    "width_px": 1344
+  },
+  "spaces": [
+    {
+      "has_window": true,
+      "id": "R2",
+      "kind": "room",
+      "label_pt_cm": [
+        225,
+        250
+      ],
+      "rect_cm": {
+        "x0": 0,
+        "x1": 450,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": true,
+      "id": "R13",
+      "kind": "room",
+      "label_pt_cm": [
+        650,
+        250
+      ],
+      "rect_cm": {
+        "x0": 450,
+        "x1": 850,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": true,
+      "id": "R11",
+      "kind": "room",
+      "label_pt_cm": [
+        1050,
+        250
+      ],
+      "rect_cm": {
+        "x0": 850,
+        "x1": 1250,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": false,
+      "id": "R3",
+      "kind": "room",
+      "label_pt_cm": [
+        1450,
+        250
+      ],
+      "rect_cm": {
+        "x0": 1250,
+        "x1": 1650,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": true,
+      "id": "R9",
+      "kind": "room",
+      "label_pt_cm": [
+        1850,
+        250
+      ],
+      "rect_cm": {
+        "x0": 1650,
+        "x1": 2050,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": false,
+      "id": "R5",
+      "kind": "room",
+      "label_pt_cm": [
+        2250,
+        250
+      ],
+      "rect_cm": {
+        "x0": 2050,
+        "x1": 2450,
+        "y0": 0,
+        "y1": 500
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": false,
+      "id": "R12",
+      "kind": "room",
+      "label_pt_cm": [
+        275,
+        920
+      ],
+      "rect_cm": {
+        "x0": 0,
+        "x1": 550,
+        "y0": 720,
+        "y1": 1120
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": false,
+      "id": "R7",
+      "kind": "room",
+      "label_pt_cm": [
+        275,
+        1320
+      ],
+      "rect_cm": {
+        "x0": 0,
+        "x1": 550,
+        "y0": 1120,
+        "y1": 1520
+      },
+      "use": "store"
+    },
+    {
+      "has_window": true,
+      "id": "R8",
+      "kind": "room",
+      "label_pt_cm": [
+        275,
+        1720
+      ],
+      "rect_cm": {
+        "x0": 0,
+        "x1": 550,
+        "y0": 1520,
+        "y1": 1920
+      },
+      "use": "store"
+    },
+    {
+      "has_window": true,
+      "id": "R10",
+      "kind": "room",
+      "label_pt_cm": [
+        875,
+        1320
+      ],
+      "rect_cm": {
+        "x0": 550,
+        "x1": 1200,
+        "y0": 720,
+        "y1": 1920
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": true,
+      "id": "R1",
+      "kind": "room",
+      "label_pt_cm": [
+        1500,
+        1320
+      ],
+      "rect_cm": {
+        "x0": 1200,
+        "x1": 1800,
+        "y0": 720,
+        "y1": 1920
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": false,
+      "id": "R6",
+      "kind": "room",
+      "label_pt_cm": [
+        2125,
+        1020
+      ],
+      "rect_cm": {
+        "x0": 1800,
+        "x1": 2450,
+        "y0": 720,
+        "y1": 1320
+      },
+      "use": "shop"
+    },
+    {
+      "has_window": true,
+      "id": "R4",
+      "kind": "room",
+      "label_pt_cm": [
+        2125,
+        1620
+      ],
+      "rect_cm": {
+        "x0": 1800,
+        "x1": 2450,
+        "y0": 1320,
+        "y1": 1920
+      },
+      "use": "store"
+    },
+    {
+      "has_window": false,
+      "id": "H1",
+      "kind": "corridor",
+      "label_pt_cm": [
+        2050,
+        610
+      ],
+      "rect_cm": {
+        "x0": 0,
+        "x1": 2450,
+        "y0": 500,
+        "y1": 720
+      },
+      "use": "corridor"
+    }
+  ],
+  "walls": [
+    {
+      "a_cm": [
+        450,
+        0
+      ],
+      "b_cm": [
+        450,
+        500
+      ],
+      "id": "W1",
+      "kind": "interior",
+      "spaces": [
+        "R2",
+        "R13"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        500
+      ],
+      "b_cm": [
+        450,
+        500
+      ],
+      "id": "W2",
+      "kind": "interior",
+      "spaces": [
+        "R2",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        850,
+        0
+      ],
+      "b_cm": [
+        850,
+        500
+      ],
+      "id": "W3",
+      "kind": "interior",
+      "spaces": [
+        "R13",
+        "R11"
+      ]
+    },
+    {
+      "a_cm": [
+        450,
+        500
+      ],
+      "b_cm": [
+        850,
+        500
+      ],
+      "id": "W4",
+      "kind": "interior",
+      "spaces": [
+        "R13",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        1250,
+        0
+      ],
+      "b_cm": [
+        1250,
+        500
+      ],
+      "id": "W5",
+      "kind": "interior",
+      "spaces": [
+        "R11",
+        "R3"
+      ]
+    },
+    {
+      "a_cm": [
+        850,
+        500
+      ],
+      "b_cm": [
+        1250,
+        500
+      ],
+      "id": "W6",
+      "kind": "interior",
+      "spaces": [
+        "R11",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        1650,
+        0
+      ],
+      "b_cm": [
+        1650,
+        500
+      ],
+      "id": "W7",
+      "kind": "interior",
+      "spaces": [
+        "R3",
+        "R9"
+      ]
+    },
+    {
+      "a_cm": [
+        1250,
+        500
+      ],
+      "b_cm": [
+        1650,
+        500
+      ],
+      "id": "W8",
+      "kind": "interior",
+      "spaces": [
+        "R3",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        2050,
+        0
+      ],
+      "b_cm": [
+        2050,
+        500
+      ],
+      "id": "W9",
+      "kind": "interior",
+      "spaces": [
+        "R9",
+        "R5"
+      ]
+    },
+    {
+      "a_cm": [
+        1650,
+        500
+      ],
+      "b_cm": [
+        2050,
+        500
+      ],
+      "id": "W10",
+      "kind": "interior",
+      "spaces": [
+        "R9",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        2050,
+        500
+      ],
+      "b_cm": [
+        2450,
+        500
+      ],
+      "id": "W11",
+      "kind": "interior",
+      "spaces": [
+        "R5",
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        1120
+      ],
+      "b_cm": [
+        550,
+        1120
+      ],
+      "id": "W12",
+      "kind": "interior",
+      "spaces": [
+        "R12",
+        "R7"
+      ]
+    },
+    {
+      "a_cm": [
+        550,
+        720
+      ],
+      "b_cm": [
+        550,
+        1120
+      ],
+      "id": "W13",
+      "kind": "interior",
+      "spaces": [
+        "R12",
+        "R10"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        720
+      ],
+      "b_cm": [
+        550,
+        720
+      ],
+      "id": "W14",
+      "kind": "interior",
+      "spaces": [
+        "H1",
+        "R12"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        1520
+      ],
+      "b_cm": [
+        550,
+        1520
+      ],
+      "id": "W15",
+      "kind": "interior",
+      "spaces": [
+        "R7",
+        "R8"
+      ]
+    },
+    {
+      "a_cm": [
+        550,
+        1120
+      ],
+      "b_cm": [
+        550,
+        1520
+      ],
+      "id": "W16",
+      "kind": "interior",
+      "spaces": [
+        "R7",
+        "R10"
+      ]
+    },
+    {
+      "a_cm": [
+        550,
+        1520
+      ],
+      "b_cm": [
+        550,
+        1920
+      ],
+      "id": "W17",
+      "kind": "interior",
+      "spaces": [
+        "R8",
+        "R10"
+      ]
+    },
+    {
+      "a_cm": [
+        1200,
+        720
+      ],
+      "b_cm": [
+        1200,
+        1920
+      ],
+      "id": "W18",
+      "kind": "interior",
+      "spaces": [
+        "R10",
+        "R1"
+      ]
+    },
+    {
+      "a_cm": [
+        550,
+        720
+      ],
+      "b_cm": [
+        1200,
+        720
+      ],
+      "id": "W19",
+      "kind": "interior",
+      "spaces": [
+        "H1",
+        "R10"
+      ]
+    },
+    {
+      "a_cm": [
+        1800,
+        720
+      ],
+      "b_cm": [
+        1800,
+        1320
+      ],
+      "id": "W20",
+      "kind": "interior",
+      "spaces": [
+        "R1",
+        "R6"
+      ]
+    },
+    {
+      "a_cm": [
+        1800,
+        1320
+      ],
+      "b_cm": [
+        1800,
+        1920
+      ],
+      "id": "W21",
+      "kind": "interior",
+      "spaces": [
+        "R1",
+        "R4"
+      ]
+    },
+    {
+      "a_cm": [
+        1200,
+        720
+      ],
+      "b_cm": [
+        1800,
+        720
+      ],
+      "id": "W22",
+      "kind": "interior",
+      "spaces": [
+        "H1",
+        "R1"
+      ]
+    },
+    {
+      "a_cm": [
+        1800,
+        1320
+      ],
+      "b_cm": [
+        2450,
+        1320
+      ],
+      "id": "W23",
+      "kind": "interior",
+      "spaces": [
+        "R6",
+        "R4"
+      ]
+    },
+    {
+      "a_cm": [
+        1800,
+        720
+      ],
+      "b_cm": [
+        2450,
+        720
+      ],
+      "id": "W24",
+      "kind": "interior",
+      "spaces": [
+        "H1",
+        "R6"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        0
+      ],
+      "b_cm": [
+        0,
+        500
+      ],
+      "id": "W25",
+      "kind": "exterior",
+      "spaces": [
+        "R2"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        0
+      ],
+      "b_cm": [
+        450,
+        0
+      ],
+      "id": "W26",
+      "kind": "exterior",
+      "spaces": [
+        "R2"
+      ]
+    },
+    {
+      "a_cm": [
+        450,
+        0
+      ],
+      "b_cm": [
+        850,
+        0
+      ],
+      "id": "W27",
+      "kind": "exterior",
+      "spaces": [
+        "R13"
+      ]
+    },
+    {
+      "a_cm": [
+        850,
+        0
+      ],
+      "b_cm": [
+        1250,
+        0
+      ],
+      "id": "W28",
+      "kind": "exterior",
+      "spaces": [
+        "R11"
+      ]
+    },
+    {
+      "a_cm": [
+        1250,
+        0
+      ],
+      "b_cm": [
+        1650,
+        0
+      ],
+      "id": "W29",
+      "kind": "exterior",
+      "spaces": [
+        "R3"
+      ]
+    },
+    {
+      "a_cm": [
+        1650,
+        0
+      ],
+      "b_cm": [
+        2050,
+        0
+      ],
+      "id": "W30",
+      "kind": "exterior",
+      "spaces": [
+        "R9"
+      ]
+    },
+    {
+      "a_cm": [
+        2450,
+        0
+      ],
+      "b_cm": [
+        2450,
+        500
+      ],
+      "id": "W31",
+      "kind": "exterior",
+      "spaces": [
+        "R5"
+      ]
+    },
+    {
+      "a_cm": [
+        2050,
+        0
+      ],
+      "b_cm": [
+        2450,
+        0
+      ],
+      "id": "W32",
+      "kind": "exterior",
+      "spaces": [
+        "R5"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        720
+      ],
+      "b_cm": [
+        0,
+        1120
+      ],
+      "id": "W33",
+      "kind": "exterior",
+      "spaces": [
+        "R12"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        1120
+      ],
+      "b_cm": [
+        0,
+        1520
+      ],
+      "id": "W34",
+      "kind": "exterior",
+      "spaces": [
+        "R7"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        1520
+      ],
+      "b_cm": [
+        0,
+        1920
+      ],
+      "id": "W35",
+      "kind": "exterior",
+      "spaces": [
+        "R8"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        1920
+      ],
+      "b_cm": [
+        550,
+        1920
+      ],
+      "id": "W36",
+      "kind": "exterior",
+      "spaces": [
+        "R8"
+      ]
+    },
+    {
+      "a_cm": [
+        550,
+        1920
+      ],
+      "b_cm": [
+        1200,
+        1920
+      ],
+      "id": "W37",
+      "kind": "exterior",
+      "spaces": [
+        "R10"
+      ]
+    },
+    {
+      "a_cm": [
+        1200,
+        1920
+      ],
+      "b_cm": [
+        1800,
+        1920
+      ],
+      "id": "W38",
+      "kind": "exterior",
+      "spaces": [
+        "R1"
+      ]
+    },
+    {
+      "a_cm": [
+        2450,
+        720
+      ],
+      "b_cm": [
+        2450,
+        1320
+      ],
+      "id": "W39",
+      "kind": "exterior",
+      "spaces": [
+        "R6"
+      ]
+    },
+    {
+      "a_cm": [
+        2450,
+        1320
+      ],
+      "b_cm": [
+        2450,
+        1920
+      ],
+      "id": "W40",
+      "kind": "exterior",
+      "spaces": [
+        "R4"
+      ]
+    },
+    {
+      "a_cm": [
+        1800,
+        1920
+      ],
+      "b_cm": [
+        2450,
+        1920
+      ],
+      "id": "W41",
+      "kind": "exterior",
+      "spaces": [
+        "R4"
+      ]
+    },
+    {
+      "a_cm": [
+        0,
+        500
+      ],
+      "b_cm": [
+        0,
+        720
+      ],
+      "id": "W42",
+      "kind": "exterior",
+      "spaces": [
+        "H1"
+      ]
+    },
+    {
+      "a_cm": [
+        2450,
+        500
+      ],
+      "b_cm": [
+        2450,
+        720
+      ],
+      "id": "W43",
+      "kind": "exterior",
+      "spaces": [
+        "H1"
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "center_cm": [
+        300,
+        0
+      ],
+      "id": "WN1",
+      "wall_id": "W26",
+      "width_cm": 150
+    },
+    {
+      "center_cm": [
+        670,
+        0
+      ],
+      "id": "WN2",
+      "wall_id": "W27",
+      "width_cm": 120
+    },
+    {
+      "center_cm": [
+        1025,
+        0
+      ],
+      "id": "WN3",
+      "wall_id": "W28",
+      "width_cm": 150
+    },
+    {
+      "center_cm": [
+        1785,
+        0
+      ],
+      "id": "WN4",
+      "wall_id": "W30",
+      "width_cm": 150
+    },
+    {
+      "center_cm": [
+        185,
+        1920
+      ],
+      "id": "WN5",
+      "wall_id": "W36",
+      "width_cm": 180
+    },
+    {
+      "center_cm": [
+        725,
+        1920
+      ],
+      "id": "WN6",
+      "wall_id": "W37",
+      "width_cm": 150
+    },
+    {
+      "center_cm": [
+        1550,
+        1920
+      ],
+      "id": "WN7",
+      "wall_id": "W38",
+      "width_cm": 180
+    },
+    {
+      "center_cm": [
+        2165,
+        1920
+      ],
+      "id": "WN8",
+      "wall_id": "W41",
+      "width_cm": 150
+    }
+  ]
+}

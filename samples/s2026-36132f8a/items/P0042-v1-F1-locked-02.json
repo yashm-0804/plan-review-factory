@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D10",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 5,
+    "phrasing": "f1_locked/1",
+    "px_per_m": 24,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D10 is drawn as a red bar, so it is the locked door of R10.",
+  "family": "F1",
+  "image": "plans/P0042-v1/plan.png",
+  "image_pixel_sha256": "7c75d7b2f502f18dde93a811ff58380412b11abe9767ffc9ea261887a515a775",
+  "item_id": "P0042-v1-F1-locked-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D10"
+    },
+    {
+      "letter": "B",
+      "value": "D24"
+    },
+    {
+      "letter": "C",
+      "value": "D2"
+    },
+    {
+      "letter": "D",
+      "value": "D28"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0042-v1",
+  "qtype": "f1_locked",
+  "question": "Which door of R10 is marked as locked on this sheet?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R10"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D10",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

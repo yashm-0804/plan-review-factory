@@ -1,0 +1,12 @@
+{
+  "answer_value": [
+    "R1",
+    "R4"
+  ],
+  "coverage": "full",
+  "item_id": "P0014-F2-trapped-01",
+  "ms": 9,
+  "notes": "29 openings, scale 28.0 px/m; 15 rooms read, 2 cut off",
+  "schema_version": 1,
+  "status": "ok"
+}

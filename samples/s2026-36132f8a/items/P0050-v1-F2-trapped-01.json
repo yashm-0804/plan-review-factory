@@ -1,0 +1,91 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R4",
+    "R12"
+  ],
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "A",
+    "lock_guess_right": false,
+    "locked_doors": 6,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/1",
+    "px_per_m": 28,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": false
+  },
+  "explanation": "With D8, D11, D12, D14, D18, D27 locked, R4, R12 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0050-v1/plan.png",
+  "image_pixel_sha256": "34431ddf08c7404530d327b437c5fc8ab58d2eb4fda762a94a814aa0aa2699f0",
+  "item_id": "P0050-v1-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0050-v1-F1-locked-01",
+      "P0050-v1-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R16"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R4",
+        "R9",
+        "R12",
+        "R15"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R4",
+        "R12"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0050-D4",
+  "pair_role": "open",
+  "plan_id": "P0050-v1",
+  "qtype": "f2_trapped",
+  "question": "Considering the doors drawn locked, which rooms are cut off from every exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R4",
+        "R12"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D9",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 4,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 30,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D9 is the only door in the wall between R3 and H1.",
+  "family": "F1",
+  "image": "plans/P0008-v1/plan.png",
+  "image_pixel_sha256": "5649395cefab7cb3c3789e88fddeac849e1210f1b5f178e55f874aa66da80762",
+  "item_id": "P0008-v1-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D14"
+    },
+    {
+      "letter": "B",
+      "value": "D17"
+    },
+    {
+      "letter": "C",
+      "value": "D15"
+    },
+    {
+      "letter": "D",
+      "value": "D9"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0008-v1",
+  "qtype": "f1_connects",
+  "question": "Which door joins R3 and H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R3",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D9",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "distances_m": {
+    "H1": 10.07,
+    "R1": 9.44,
+    "R2": 11.34,
+    "R3": 14.97,
+    "R4": 37.54,
+    "R5": 21.44,
+    "R6": 14.41
+  },
+  "fs2_method": "A",
+  "item_id": "P0005-F5-fs2room-01",
+  "limit_m": 30,
+  "ms": 569,
+  "notes": "13 openings, scale 30.0 px/m; 2 room-sized region(s) with no readable label",
+  "schema_version": 1,
+  "status": "unsure"
+}

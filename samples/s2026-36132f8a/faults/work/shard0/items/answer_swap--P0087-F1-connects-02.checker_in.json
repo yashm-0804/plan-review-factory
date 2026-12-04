@@ -1,0 +1,11 @@
+{
+  "family": "F1",
+  "image": "../../../plans/P0087/plan.png",
+  "item_id": "answer_swap--P0087-F1-connects-02",
+  "qtype": "f1_connects",
+  "schema_version": 1,
+  "targets": {
+    "space_a": "R5",
+    "space_b": "R6"
+  }
+}

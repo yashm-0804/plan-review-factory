@@ -1,0 +1,8 @@
+{
+  "family": "F5",
+  "image": "plans/P0005-v1/plan.png",
+  "item_id": "P0005-v1-F5-fs1rule-01",
+  "qtype": "f5_fs1_rule",
+  "schema_version": 1,
+  "targets": {}
+}

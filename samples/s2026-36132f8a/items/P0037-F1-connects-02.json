@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D20",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 22,
+    "rooms": 17,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D20 is the only door in the wall between R2 and R15.",
+  "family": "F1",
+  "image": "plans/P0037/plan.png",
+  "image_pixel_sha256": "87820ffd3754f23b8c169794311c65b61f568d635301f9c6d26f9cc6b11a0fe5",
+  "item_id": "P0037-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D20"
+    },
+    {
+      "letter": "B",
+      "value": "D21"
+    },
+    {
+      "letter": "C",
+      "value": "D30"
+    },
+    {
+      "letter": "D",
+      "value": "D25"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0037",
+  "qtype": "f1_connects",
+  "question": "Which door joins R2 and R15?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R2",
+    "space_b": "R15"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D20",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

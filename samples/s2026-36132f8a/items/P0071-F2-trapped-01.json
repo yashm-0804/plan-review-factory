@@ -1,0 +1,88 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R6"
+  ],
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "lock_guess_letter": "C",
+    "lock_guess_right": true,
+    "locked_doors": 6,
+    "phrasing": "f2_trapped/0",
+    "px_per_m": 28,
+    "rooms": 12,
+    "scan_strength": 0.3,
+    "trap_kind": "simple",
+    "two_hop": false
+  },
+  "explanation": "With D4, D5, D12, D16, D18, D21 locked, R6 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0071/plan.png",
+  "image_pixel_sha256": "3b7c40325d352d53aee2dea1efe974c11941a89d32fc34af0bdaff48f7043906",
+  "item_id": "P0071-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0071-F1-connects-02",
+      "P0071-F1-locked-01",
+      "P0071-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R5",
+        "R8"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R5"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R6"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R8"
+      ]
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0071",
+  "qtype": "f2_trapped",
+  "question": "With the locked doors as drawn, which rooms can no longer reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R6"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

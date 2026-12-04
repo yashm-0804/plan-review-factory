@@ -1,0 +1,9 @@
+{
+  "answer_value": "E1",
+  "coverage": "full",
+  "item_id": "verdict_flip--P0055-v1-F5-fs1exits-01",
+  "ms": 1201,
+  "notes": "27 openings, scale 20.0 px/m; 2 exits, 1 swing inside",
+  "schema_version": 1,
+  "status": "ok"
+}

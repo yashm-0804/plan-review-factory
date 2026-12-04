@@ -1,0 +1,8 @@
+{
+  "family": "F1",
+  "image": "plans/P0096/plan.png",
+  "item_id": "P0096-F1-locked-01",
+  "qtype": "f1_locked",
+  "schema_version": 1,
+  "targets": {}
+}

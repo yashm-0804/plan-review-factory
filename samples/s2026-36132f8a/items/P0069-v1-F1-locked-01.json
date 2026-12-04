@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D3",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 3,
+    "phrasing": "f1_locked/1",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D3 is drawn as a red bar, so it is the locked door of R7.",
+  "family": "F1",
+  "image": "plans/P0069-v1/plan.png",
+  "image_pixel_sha256": "671691b40b03cdc2897515dce555bc10f7207e0e429745ffe4d4a791c08c2b08",
+  "item_id": "P0069-v1-F1-locked-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D3"
+    },
+    {
+      "letter": "B",
+      "value": "D4"
+    },
+    {
+      "letter": "C",
+      "value": "D19"
+    },
+    {
+      "letter": "D",
+      "value": "D17"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0069-v1",
+  "qtype": "f1_locked",
+  "question": "Which door of R7 is marked as locked on this sheet?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R7"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D3",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D23",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 5,
+    "phrasing": "f1_connects/3",
+    "px_per_m": 30,
+    "rooms": 18,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D23 is the only door in the wall between R1 and R6.",
+  "family": "F1",
+  "image": "plans/P0043/plan.png",
+  "image_pixel_sha256": "84d8c6aeef543f0057dc2b85ded72aaf558f4b4c704cc11df9c1c5380c73a496",
+  "item_id": "P0043-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D23"
+    },
+    {
+      "letter": "B",
+      "value": "D4"
+    },
+    {
+      "letter": "C",
+      "value": "D10"
+    },
+    {
+      "letter": "D",
+      "value": "D15"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0043",
+  "qtype": "f1_connects",
+  "question": "Which door joins R1 and R6?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R1",
+    "space_b": "R6"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D23",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

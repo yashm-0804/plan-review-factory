@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D19",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 5,
+    "phrasing": "f1_locked/2",
+    "px_per_m": 27,
+    "rooms": 16,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D19 is drawn as a red bar, so it is the locked door of R10.",
+  "family": "F1",
+  "image": "plans/P0052/plan.png",
+  "image_pixel_sha256": "8c4ab3b398990de5cc732676d3addcd13347e3071dd79654e1037a13dc4f377e",
+  "item_id": "P0052-F1-locked-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D19"
+    },
+    {
+      "letter": "B",
+      "value": "D13"
+    },
+    {
+      "letter": "C",
+      "value": "D21"
+    },
+    {
+      "letter": "D",
+      "value": "D23"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0052",
+  "qtype": "f1_locked",
+  "question": "Which door of R10 does the plan show as locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R10"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D19",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

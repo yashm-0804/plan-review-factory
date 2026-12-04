@@ -1,0 +1,64 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "H1",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_swing/0",
+    "px_per_m": 30,
+    "rooms": 14,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "The leaf and arc of D16 are drawn inside H1.",
+  "family": "F1",
+  "image": "plans/P0091/plan.png",
+  "image_pixel_sha256": "e028a9fe5b2fba1ebd5326a6c6938a48a9437cd7f61d3af214548c831817b7d5",
+  "item_id": "P0091-F1-swing-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "H1"
+    },
+    {
+      "letter": "B",
+      "value": "R12"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0091",
+  "qtype": "f1_swing",
+  "question": "Door D16 is between H1 and R12. Which side does it open into?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "door": "D16",
+    "space_a": "H1",
+    "space_b": "R12"
+  },
+  "tier": "SHOULD",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "H1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

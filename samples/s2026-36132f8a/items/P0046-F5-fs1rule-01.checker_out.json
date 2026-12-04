@@ -1,0 +1,21 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "distances_m": {
+    "H1": 12.78,
+    "R1": 34.53,
+    "R2": 20.51,
+    "R3": 7.51,
+    "R4": 12.67,
+    "R5": 15.25,
+    "R6": 11.11,
+    "R7": 15.9
+  },
+  "fs2_method": "A",
+  "item_id": "P0046-F5-fs1rule-01",
+  "limit_m": 30,
+  "ms": 611,
+  "notes": "13 openings, scale 30.0 px/m; FS1 holds; FS2 not decidable: 1 room-sized region(s) with no readable label",
+  "schema_version": 1,
+  "status": "unsure"
+}

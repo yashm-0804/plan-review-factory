@@ -1,0 +1,8 @@
+{
+  "family": "F2",
+  "image": "plans/picture_lock_removed--P0031-F2-trapped-01/plan.png",
+  "item_id": "picture_lock_removed--P0031-F2-trapped-01",
+  "qtype": "f2_trapped",
+  "schema_version": 1,
+  "targets": {}
+}

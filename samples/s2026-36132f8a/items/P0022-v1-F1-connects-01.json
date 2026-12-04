@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D2",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 0,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 30,
+    "rooms": 7,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D2 is the only door in the wall between R3 and R4.",
+  "family": "F1",
+  "image": "plans/P0022-v1/plan.png",
+  "image_pixel_sha256": "0e3f03d00f8a73c8326647be4e61e53f1c2faddea8c4418dfabe70afebf6b021",
+  "item_id": "P0022-v1-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D7"
+    },
+    {
+      "letter": "B",
+      "value": "D2"
+    },
+    {
+      "letter": "C",
+      "value": "D3"
+    },
+    {
+      "letter": "D",
+      "value": "D4"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0022-v1",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R3 into R4?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R3",
+    "space_b": "R4"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

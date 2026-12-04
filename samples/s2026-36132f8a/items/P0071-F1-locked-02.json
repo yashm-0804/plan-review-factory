@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D5",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 6,
+    "phrasing": "f1_locked/3",
+    "px_per_m": 28,
+    "rooms": 12,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D5 is drawn as a red bar, so it is the locked door of R3.",
+  "family": "F1",
+  "image": "plans/P0071/plan.png",
+  "image_pixel_sha256": "3b7c40325d352d53aee2dea1efe974c11941a89d32fc34af0bdaff48f7043906",
+  "item_id": "P0071-F1-locked-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D7"
+    },
+    {
+      "letter": "B",
+      "value": "D1"
+    },
+    {
+      "letter": "C",
+      "value": "D5"
+    },
+    {
+      "letter": "D",
+      "value": "D3"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0071",
+  "qtype": "f1_locked",
+  "question": "Looking at the doors of R3, which one is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R3"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D5",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

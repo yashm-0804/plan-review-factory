@@ -1,0 +1,12 @@
+{
+  "family": "F1",
+  "image": "plans/P0019/plan.png",
+  "item_id": "P0019-F1-swing-01",
+  "qtype": "f1_swing",
+  "schema_version": 1,
+  "targets": {
+    "door": "D8",
+    "space_a": "R6",
+    "space_b": "R5"
+  }
+}

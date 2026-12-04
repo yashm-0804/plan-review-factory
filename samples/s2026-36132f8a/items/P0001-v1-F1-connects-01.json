@@ -1,0 +1,71 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D17",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 4,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 30,
+    "rooms": 18,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D17 is the only door in the wall between R5 and R13.",
+  "family": "F1",
+  "image": "plans/P0001-v1/plan.png",
+  "image_pixel_sha256": "3c350fb8ebc5d1fdc2e46a020656d832c52c41fd85df7dab02e2b1d75e0be91a",
+  "item_id": "P0001-v1-F1-connects-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D17"
+    },
+    {
+      "letter": "B",
+      "value": "D11"
+    },
+    {
+      "letter": "C",
+      "value": "D7"
+    },
+    {
+      "letter": "D",
+      "value": "D4"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0001-v1",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R5 into R13?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R5",
+    "space_b": "R13"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D17",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

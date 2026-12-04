@@ -1,0 +1,10 @@
+{
+  "family": "F2",
+  "image": "../../../plans/P0081/plan.png",
+  "item_id": "answer_swap--P0081-F2-wayout-02",
+  "qtype": "f2_way_out",
+  "schema_version": 1,
+  "targets": {
+    "room": "R13"
+  }
+}

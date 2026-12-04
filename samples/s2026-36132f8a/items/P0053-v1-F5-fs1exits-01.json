@@ -1,0 +1,65 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "E1",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 1,
+    "chance": 0.5,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 38.1,
+    "phrasing": "f5_fs1_exits/0",
+    "px_per_m": 27,
+    "remote_room": "pair",
+    "rooms": 6,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "E1 is drawn with its swing arc inside the building, against the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0053-v1/plan.png",
+  "image_pixel_sha256": "8c54b783b8baea953eae12287745ca0937297b5745ed4970a6caaeba937a09df",
+  "item_id": "P0053-v1-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "E1"
+    },
+    {
+      "letter": "B",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0053-v1",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit breaks FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "E1",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "answer_letter": "C",
+  "answer_type": "id",
+  "answer_value": "D8",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "locked_doors": 4,
+    "phrasing": "f1_locked/0",
+    "px_per_m": 27,
+    "rooms": 20,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D8 is drawn as a red bar, so it is the locked door of R16.",
+  "family": "F1",
+  "image": "plans/P0059-v1/plan.png",
+  "image_pixel_sha256": "589aa38b235c617459ef54daa1d4d73d4edec3d259e3ad6f952371eae829d493",
+  "item_id": "P0059-v1-F1-locked-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D7"
+    },
+    {
+      "letter": "B",
+      "value": "D25"
+    },
+    {
+      "letter": "C",
+      "value": "D8"
+    },
+    {
+      "letter": "D",
+      "value": "D3"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0059-v1",
+  "qtype": "f1_locked",
+  "question": "Which door of R16 is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "room": "R16"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D8",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

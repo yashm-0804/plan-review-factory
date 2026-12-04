@@ -1,0 +1,70 @@
+{
+  "answer_letter": "A",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "bad_exits": 0,
+    "chance": 0.3333,
+    "condition": "scanned",
+    "fs2_limit_m": 45,
+    "locked_doors": 0,
+    "max_travel_m": 26.9,
+    "pair_type": "fs1_swing",
+    "phrasing": "f5_fs1_exits/2",
+    "px_per_m": 27,
+    "remote_room": null,
+    "rooms": 13,
+    "scan_strength": 0.3,
+    "sprinklered": true,
+    "two_hop": false
+  },
+  "explanation": "Every exit door is drawn opening outward, in the direction of escape.",
+  "family": "F5",
+  "image": "plans/P0021/plan.png",
+  "image_pixel_sha256": "e710c25e92fa08d4f7ce21610c20566eed42cd097533a1c78475f3316c8301da",
+  "item_id": "P0021-F5-fs1exits-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": "E1"
+    },
+    {
+      "letter": "C",
+      "value": "E2"
+    }
+  ],
+  "pair_id": "PAIR-P0021-E2",
+  "pair_role": "pass",
+  "plan_id": "P0021",
+  "qtype": "f5_fs1_exits",
+  "question": "Which exit on this plan violates FS1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

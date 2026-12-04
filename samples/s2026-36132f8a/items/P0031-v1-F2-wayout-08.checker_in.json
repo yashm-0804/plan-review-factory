@@ -1,0 +1,10 @@
+{
+  "family": "F2",
+  "image": "plans/P0031-v1/plan.png",
+  "item_id": "P0031-v1-F2-wayout-08",
+  "qtype": "f2_way_out",
+  "schema_version": 1,
+  "targets": {
+    "room": "R16"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "family": "F2",
+  "image": "../../../plans/P0072/plan.png",
+  "item_id": "set_shrink--P0072-F2-trapped-01",
+  "qtype": "f2_trapped",
+  "schema_version": 1,
+  "targets": {}
+}

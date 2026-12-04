@@ -1,0 +1,11 @@
+{
+  "family": "F1",
+  "image": "plans/P0078/plan.png",
+  "item_id": "P0078-F1-connects-02",
+  "qtype": "f1_connects",
+  "schema_version": 1,
+  "targets": {
+    "space_a": "R8",
+    "space_b": "H1"
+  }
+}

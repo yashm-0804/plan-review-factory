@@ -1,0 +1,71 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D17",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 5,
+    "phrasing": "f1_connects/0",
+    "px_per_m": 22,
+    "rooms": 22,
+    "scan_strength": 0.3,
+    "two_hop": true
+  },
+  "explanation": "D17 is the only door in the wall between R3 and H1.",
+  "family": "F1",
+  "image": "plans/P0016/plan.png",
+  "image_pixel_sha256": "b89a50e04bef546a0f0c71745337f8a77efb022b3011baa9cd582f4a348d6ba4",
+  "item_id": "P0016-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D31"
+    },
+    {
+      "letter": "B",
+      "value": "D17"
+    },
+    {
+      "letter": "C",
+      "value": "D23"
+    },
+    {
+      "letter": "D",
+      "value": "D12"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0016",
+  "qtype": "f1_connects",
+  "question": "Which door connects R3 to H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R3",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D17",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

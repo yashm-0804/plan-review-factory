@@ -1,0 +1,72 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D16",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "fragile": true,
+    "locked_doors": 0,
+    "phrasing": "f1_connects/1",
+    "px_per_m": 23,
+    "rooms": 19,
+    "scan_strength": 0.0,
+    "two_hop": false
+  },
+  "explanation": "D16 is the only door in the wall between R10 and H1.",
+  "family": "F1",
+  "image": "plans/P0013/plan.png",
+  "image_pixel_sha256": "b0ef10b810486c182dff9455138df08ce08c7ad7082bd37293c4a6de63554465",
+  "item_id": "P0013-F1-connects-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D3"
+    },
+    {
+      "letter": "B",
+      "value": "D16"
+    },
+    {
+      "letter": "C",
+      "value": "D30"
+    },
+    {
+      "letter": "D",
+      "value": "D5"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0013",
+  "qtype": "f1_connects",
+  "question": "Which door leads directly from R10 into H1?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {
+    "space_a": "R10",
+    "space_b": "H1"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D16",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "fail",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

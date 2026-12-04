@@ -1,0 +1,98 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R4",
+    "R12",
+    "R13"
+  ],
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "A",
+    "lock_guess_right": false,
+    "locked_doors": 3,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/0",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "trap_kind": "hard",
+    "two_hop": false
+  },
+  "explanation": "With D2, D3, D16 locked, R4, R12, R13 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0069-v1/plan.png",
+  "image_pixel_sha256": "671691b40b03cdc2897515dce555bc10f7207e0e429745ffe4d4a791c08c2b08",
+  "item_id": "P0069-v1-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0069-v1-F1-connects-02",
+      "P0069-v1-F1-locked-01",
+      "P0069-v1-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R13"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R5"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R2",
+        "R4",
+        "R7",
+        "R12",
+        "R13"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R4",
+        "R12",
+        "R13"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0069-D9",
+  "pair_role": "open",
+  "plan_id": "P0069-v1",
+  "qtype": "f2_trapped",
+  "question": "With the locked doors as drawn, which rooms can no longer reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R4",
+        "R12",
+        "R13"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

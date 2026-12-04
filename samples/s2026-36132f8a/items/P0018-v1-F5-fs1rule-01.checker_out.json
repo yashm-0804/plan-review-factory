@@ -1,0 +1,25 @@
+{
+  "answer_value": "FS1",
+  "coverage": "full",
+  "distances_m": {
+    "H1": 14.11,
+    "R1": 11.69,
+    "R10": 14.69,
+    "R11": 9.8,
+    "R2": 20.39,
+    "R3": 9.38,
+    "R4": 8.32,
+    "R5": 13.85,
+    "R6": 15.5,
+    "R7": 12.65,
+    "R8": 16.97,
+    "R9": 13.86
+  },
+  "fs2_method": "A",
+  "item_id": "P0018-v1-F5-fs1rule-01",
+  "limit_m": 30,
+  "ms": 619,
+  "notes": "16 openings, scale 30.0 px/m; 2 exits, 1 swing inside",
+  "schema_version": 1,
+  "status": "ok"
+}

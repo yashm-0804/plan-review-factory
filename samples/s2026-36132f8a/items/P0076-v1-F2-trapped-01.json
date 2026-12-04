@@ -1,0 +1,85 @@
+{
+  "answer_letter": "A",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "A",
+    "lock_guess_right": true,
+    "locked_doors": 3,
+    "pair_type": "d4_two_hop",
+    "phrasing": "f2_trapped/1",
+    "px_per_m": 30,
+    "rooms": 11,
+    "scan_strength": 0.0,
+    "trap_kind": "harmless",
+    "two_hop": false
+  },
+  "explanation": "Every room still has a way to an exit; D2, D7, D13 are drawn locked but trap nobody.",
+  "family": "F2",
+  "image": "plans/P0076-v1/plan.png",
+  "image_pixel_sha256": "f58f0c89066709323f4dd361b8762776f6dc10f3ab694f7f8484cd1a95105499",
+  "item_id": "P0076-v1-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0076-v1-F1-connects-01",
+      "P0076-v1-F1-connects-02",
+      "P0076-v1-F1-locked-01",
+      "P0076-v1-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "ALL CLEAR"
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R6",
+        "R9"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R5"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R5",
+        "R9"
+      ]
+    }
+  ],
+  "pair_id": "PAIR-P0076-D15",
+  "pair_role": "open",
+  "plan_id": "P0076-v1",
+  "qtype": "f2_trapped",
+  "question": "Considering the doors drawn locked, which rooms are cut off from every exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "answer_letter": "D",
+  "answer_type": "id",
+  "answer_value": "D20",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "locked_doors": 1,
+    "phrasing": "f1_locked/3",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.3,
+    "two_hop": false
+  },
+  "explanation": "D20 is drawn as a red bar, so it is the locked door.",
+  "family": "F1",
+  "image": "plans/P0045/plan.png",
+  "image_pixel_sha256": "79c5807c076e0f88617f7e2cc7a33a1160d3be4010447eea4da39945d3dc4683",
+  "item_id": "P0045-F1-locked-01",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D7"
+    },
+    {
+      "letter": "B",
+      "value": "D19"
+    },
+    {
+      "letter": "C",
+      "value": "D17"
+    },
+    {
+      "letter": "D",
+      "value": "D20"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0045",
+  "qtype": "f1_locked",
+  "question": "Looking at the doors on this sheet, which one is drawn locked?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "read",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D20",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

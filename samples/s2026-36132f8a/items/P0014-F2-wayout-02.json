@@ -1,0 +1,68 @@
+{
+  "answer_letter": "A",
+  "answer_type": "id",
+  "answer_value": "D21",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.3333,
+    "condition": "scanned",
+    "locked_doors": 4,
+    "phrasing": "f2_way_out/0",
+    "px_per_m": 28,
+    "rooms": 15,
+    "scan_strength": 0.3,
+    "two_hop": true,
+    "viable_doors": 3,
+    "way_out_margin": 0.185
+  },
+  "explanation": "From the dot in R12, the route through D21 is 15.8 m to the nearest exit; through D4 it is 18.7 m (18% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0014/plan.png",
+  "image_pixel_sha256": "c6ece13341176c280649548290bca478cc190692db400dd0b6572f4672d2b4b7",
+  "item_id": "P0014-F2-wayout-02",
+  "links": {
+    "probes": []
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D21"
+    },
+    {
+      "letter": "B",
+      "value": "D4"
+    },
+    {
+      "letter": "C",
+      "value": "D11"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0014",
+  "qtype": "f2_way_out",
+  "question": "Starting at the dot under R12's label, the shortest escape route leaves the room through which door?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R12"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D21",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

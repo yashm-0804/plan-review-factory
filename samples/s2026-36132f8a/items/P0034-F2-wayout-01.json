@@ -1,0 +1,66 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id",
+  "answer_value": "D2",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.5,
+    "condition": "clean",
+    "locked_doors": 0,
+    "phrasing": "f2_way_out/2",
+    "px_per_m": 30,
+    "rooms": 6,
+    "scan_strength": 0.0,
+    "two_hop": false,
+    "viable_doors": 2,
+    "way_out_margin": 1.631
+  },
+  "explanation": "From the dot in R3, the route through D2 is 5.4 m to the nearest exit; through D8 it is 14.2 m (163% longer). Distances run through door centres.",
+  "family": "F2",
+  "image": "plans/P0034/plan.png",
+  "image_pixel_sha256": "c2cdc9b96198f3430fe9ac5fdd5ff5d79954ac754e07899b2f3d5b6b0d5033bd",
+  "item_id": "P0034-F2-wayout-01",
+  "links": {
+    "probes": [
+      "P0034-F1-connects-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": "D8"
+    },
+    {
+      "letter": "B",
+      "value": "D2"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0034",
+  "qtype": "f2_way_out",
+  "question": "Someone stands at the dot under R3's label. Which door of the room is the start of their shortest route to an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {
+    "room": "R3"
+  },
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "D2",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

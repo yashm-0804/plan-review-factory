@@ -1,0 +1,97 @@
+{
+  "answer_letter": "B",
+  "answer_type": "id_set",
+  "answer_value": [
+    "R1"
+  ],
+  "dials": {
+    "archetype": "office",
+    "chance": 0.25,
+    "condition": "clean",
+    "lock_guess_letter": "B",
+    "lock_guess_right": true,
+    "locked_doors": 6,
+    "phrasing": "f2_trapped/3",
+    "px_per_m": 30,
+    "rooms": 13,
+    "scan_strength": 0.0,
+    "trap_kind": "simple",
+    "two_hop": false
+  },
+  "explanation": "With D7, D8, D9, D17, D20, D22 locked, R1 cannot reach an exit.",
+  "family": "F2",
+  "image": "plans/P0033/plan.png",
+  "image_pixel_sha256": "dd3ea6754678a2a35516e8c4057bef231f4707e06591e49a698a367eb0f384e5",
+  "item_id": "P0033-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0033-F1-connects-01",
+      "P0033-F1-connects-02",
+      "P0033-F1-locked-01",
+      "P0033-F1-locked-02"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R3",
+        "R5"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R1"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R1",
+        "R3",
+        "R4",
+        "R5",
+        "R7",
+        "R8",
+        "R9",
+        "R13"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": [
+        "R1",
+        "R5"
+      ]
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0033",
+  "qtype": "f2_trapped",
+  "question": "Given the doors drawn as locked, which rooms are trapped, unable to reach any exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": [
+        "R1"
+      ],
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

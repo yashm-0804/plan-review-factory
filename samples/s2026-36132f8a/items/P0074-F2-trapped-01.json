@@ -1,0 +1,79 @@
+{
+  "answer_letter": "D",
+  "answer_type": "all_clear",
+  "answer_value": "ALL CLEAR",
+  "dials": {
+    "archetype": "shop",
+    "chance": 0.25,
+    "condition": "scanned",
+    "lock_guess_letter": "D",
+    "lock_guess_right": true,
+    "locked_doors": 1,
+    "phrasing": "f2_trapped/2",
+    "px_per_m": 29,
+    "rooms": 15,
+    "scan_strength": 0.3,
+    "trap_kind": "harmless",
+    "two_hop": false
+  },
+  "explanation": "Every room still has a way to an exit; D17 is drawn locked but trap nobody.",
+  "family": "F2",
+  "image": "plans/P0074/plan.png",
+  "image_pixel_sha256": "d54a696002c4dd9b0ada716a931d264c92afaecc4cfad4ab77cf8294941b644c",
+  "item_id": "P0074-F2-trapped-01",
+  "links": {
+    "probes": [
+      "P0074-F1-locked-01"
+    ]
+  },
+  "options": [
+    {
+      "letter": "A",
+      "value": [
+        "R6"
+      ]
+    },
+    {
+      "letter": "B",
+      "value": [
+        "R3"
+      ]
+    },
+    {
+      "letter": "C",
+      "value": [
+        "R2"
+      ]
+    },
+    {
+      "letter": "D",
+      "value": "ALL CLEAR"
+    }
+  ],
+  "pair_id": null,
+  "pair_role": null,
+  "plan_id": "P0074",
+  "qtype": "f2_trapped",
+  "question": "If the locked doors stay locked, which rooms have no way to reach an exit?",
+  "schema_version": 1,
+  "seed": 2026,
+  "tag": "derived",
+  "targets": {},
+  "tier": "MUST",
+  "validation": {
+    "checker": {
+      "agree": true,
+      "answer_value": "ALL CLEAR",
+      "coverage": "full",
+      "status": "ok"
+    },
+    "gates": {
+      "balance": "pass",
+      "downscale_65": "pass",
+      "legibility": "pass",
+      "margin": "pass",
+      "unique": "pass"
+    },
+    "status": "kept"
+  }
+}

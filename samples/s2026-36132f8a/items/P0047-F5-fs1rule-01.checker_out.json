@@ -1,0 +1,30 @@
+{
+  "answer_value": null,
+  "coverage": "partial",
+  "distances_m": {
+    "H1": 27.83,
+    "R1": 10.68,
+    "R10": 14.65,
+    "R11": 31.38,
+    "R12": 30.35,
+    "R13": 28.0,
+    "R14": 24.61,
+    "R15": 33.04,
+    "R16": 10.72,
+    "R2": 30.16,
+    "R3": 25.38,
+    "R4": 6.67,
+    "R5": 14.98,
+    "R6": 12.68,
+    "R7": 20.15,
+    "R8": 23.32,
+    "R9": 16.55
+  },
+  "fs2_method": "A",
+  "item_id": "P0047-F5-fs1rule-01",
+  "limit_m": 45,
+  "ms": 616,
+  "notes": "31 openings, scale 30.0 px/m; FS1 holds; FS2 not decidable: 1 room-sized region(s) with no readable label",
+  "schema_version": 1,
+  "status": "unsure"
+}
