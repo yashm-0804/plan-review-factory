@@ -45,7 +45,7 @@ git status --short samples
 
 1. `prf verify` recomputes the SHA-256 hash of every file and checks it against the run's manifest.
 2. The replay rebuilds every score, table and chart from the saved replies. It calls no model and needs no key; it stops on a missing reply rather than inventing one, and ends with `DONE`.
-3. `git status` then shows that the replay changed {{GIT_STATUS_RESULT}}.
+3. `git status` then lists only three bookkeeping files: `results/final/run_summary.json` (the run log, which records the replay as one more command), its hash in `manifest.json`, and `report/run_details.html` (dates and times). Every answer, score, table and chart is byte-for-byte unchanged. Checked on a fresh clone with no keys on 2026-12-04: the verify and the replay took 12 seconds.
 
 Then open `samples/s2026-36132f8a/report/index.html` in a browser.
 
@@ -131,7 +131,7 @@ docker build -t plan-review-factory .
 docker run --rm --network none plan-review-factory
 ```
 
-The image never contains `.env`, `out/`, `cache/` or the human-check answer key. The default command replays the committed final evaluation (`samples/`) offline, with no key, and ends with `DONE`. {{DOCKER_TESTED}}
+The image never contains `.env`, `out/`, `cache/` or the human-check answer key. The default command replays the committed final evaluation (`samples/`) offline, with no key, and ends with `DONE`. Checked on 2026-12-04 on linux/arm64 (Apple silicon) from a fresh clone, with `--network none`: it ended with `DONE` in 9 seconds. The amd64 build is untested.
 
 ## Human check
 
