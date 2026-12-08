@@ -1,6 +1,6 @@
-# Hugging Face Space for the Plan Review Factory live demo, in hosted mode: replay only, no API keys, one session per visitor.
+# Any Docker host (note: Hugging Face now charges for Docker Spaces; deploy/huggingface/ uses a free Gradio Space). Live demo, hosted mode: replay only, no API keys, one session per visitor.
 # It builds the public GitHub repository at a fixed commit (COMMIT), so the Space runs exactly the published code.
-# To deploy: copy this file and README.md (with its settings header) into a Docker Space, and set COMMIT to the commit to run.
+# To deploy: build this file on the host (docker build -t prf-demo . && docker run -p 7860:7860 prf-demo); set COMMIT to the commit to run.
 FROM python:3.14-slim-bookworm
 
 COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /bin/uv

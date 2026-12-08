@@ -3,8 +3,9 @@ title: Plan Review Factory
 emoji: 🏢
 colorFrom: yellow
 colorTo: gray
-sdk: docker
-app_port: 7860
+sdk: gradio
+app_file: app.py
+python_version: "3.14"
 pinned: false
 license: apache-2.0
 short_description: Floor-plan questions that test if AI can read drawings
@@ -20,4 +21,4 @@ This Space runs the demo page of https://github.com/yashm-0804/plan-review-facto
 - **Needs your own API keys, on your own computer:** asking the models live. No keys are stored on this public server, so live calls are switched off here. Steps: `docs/INSTALL.md`, step 7, in the GitHub repository.
 - **What does not work here** is listed precisely on the page, in "About this live demo".
 
-The `Dockerfile` builds the public GitHub repository at a fixed commit, so this Space runs exactly the published code.
+`app.py` downloads the public GitHub repository at a fixed commit, installs its locked dependencies with uv and starts the project's own demo server, so this Space runs exactly the published code. (The Space uses the Gradio SDK only to get Hugging Face's free CPU; Gradio itself is not used.)
