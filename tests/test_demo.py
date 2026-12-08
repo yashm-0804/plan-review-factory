@@ -462,3 +462,101 @@ def test_art_files_are_served_as_svg_and_nothing_else(generated_root, tmp_path):
             assert call(base, bad)[0] == 404
     finally:
         server.shutdown()
+
+
+# ---- hosted mode: the public live demo (2026-12-08) ----
+
+def test_bind_address_is_local_unless_hosted():
+    from demo.server import bind_address
+    assert bind_address(False, 8765) == ("127.0.0.1", 8765)
+    assert bind_address(True, 7860) == ("0.0.0.0", 7860)
+
+
+def test_hosted_refuses_live_calls_and_reports_replay_only(generated_root, tmp_path, monkeypatch):
+    set_keys(monkeypatch)
+    adapters = all_ok_adapters()
+    app = fresh_app(generated_root, tmp_path, adapters)
+    app.hosted = True
+    code, obj = app.start_test(False)
+    assert code == 403 and "switched off" in obj["error"] and "INSTALL.md" in obj["error"]
+    assert all(a.calls == 0 for a in adapters.values())
+    st = app.status()
+    assert st["hosted"] is True and st["replay_only"] is True and st["repo"].startswith("https://github.com/")
+
+
+def test_hosted_generation_reuses_an_existing_plan_set(generated_root, tmp_path, monkeypatch):
+    import factory.pipeline
+    root = tmp_path / "repo"
+    shutil.copytree(generated_root, root)
+
+    def must_not_run(*a, **k):
+        raise AssertionError("generate_run should not run for a plan set that already exists")
+    monkeypatch.setattr(factory.pipeline, "generate_run", must_not_run)
+    app = DemoApp(repo_root=root, sync=True, hosted=True)
+    assert app.start_generate(4, 7)[0] == 200  # the fixture generated 4 plans with seed 7
+    assert app.gen["state"] == "done", app.gen
+
+
+def test_sessions_are_separate_and_bounded(generated_root, tmp_path):
+    from demo.server import SessionPool
+    root = tmp_path / "repo"
+    shutil.copytree(generated_root, root)
+    pool = SessionPool(lambda: DemoApp(repo_root=root, sync=True, hosted=True), limit=2)
+    a, b = pool.get("a" * 32), pool.get("b" * 32)
+    assert a is not b and pool.get("a" * 32) is a
+    assert a.start_generate(4, 7)[0] == 200 and a.status()["generate"]["state"] == "done"
+    assert b.status()["generate"]["state"] == "idle"  # another visitor's plans never show up here
+    pool.get("c" * 32)  # over the limit: the least recently used idle session (b) is dropped
+    assert set(pool.apps) == {"a" * 32, "c" * 32}
+
+
+def test_hosted_server_keeps_visitors_apart_over_http(generated_root, tmp_path):
+    from http.server import ThreadingHTTPServer
+    from demo.server import SessionPool, make_handler
+    root = tmp_path / "repo"
+    shutil.copytree(generated_root, root)
+    base = DemoApp(repo_root=root, sync=True, hosted=True)
+    pool = SessionPool(lambda: DemoApp(repo_root=root, sync=True, hosted=True))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(base, pool))  # tests stay on 127.0.0.1
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        sa, sb = {"X-Demo-Session": "a" * 32}, {"X-Demo-Session": "b" * 32}
+        assert call(base_url, "/api/generate", {"count": 4, "seed": 7}, sa)[0] == 200
+        code, body = call(base_url, "/api/test", {"replay_only": False}, sa)
+        assert code == 403 and b"switched off" in body
+        status_b = json.loads(urllib.request.urlopen(urllib.request.Request(base_url + "/api/status", headers=sb), timeout=20).read())
+        status_a = json.loads(urllib.request.urlopen(urllib.request.Request(base_url + "/api/status", headers=sa), timeout=20).read())
+        assert status_a["generate"]["state"] == "done" and status_b["generate"]["state"] == "idle"
+        assert status_a["hosted"] is True
+    finally:
+        server.shutdown()
+
+
+def test_final_report_route_serves_only_the_committed_report(tmp_path):
+    root = tmp_path / "repo"
+    shutil.copytree(REPO / "config", root / "config")
+    rep = root / "samples" / "s1-abc" / "report"
+    (rep / "assets").mkdir(parents=True)
+    (rep / "index.html").write_text("<h1>final</h1>")
+    Image.new("RGB", (2, 2)).save(rep / "assets" / "a.png")
+    (root / "samples" / "s1-abc" / "secret.txt").write_text("no")
+    app = DemoApp(repo_root=root, sync=True)
+    server, base = serve(app)
+    try:
+        assert call(base, "/final-report/")[0] == 200 and b"final" in call(base, "/final-report/")[1]
+        assert call(base, "/final-report/assets/a.png")[0] == 200
+        assert call(base, "/final-report/../secret.txt")[0] == 404
+        assert call(base, "/final-report/%2e%2e/secret.txt")[0] == 404
+        req = urllib.request.Request(base + "/final-report")
+        with urllib.request.urlopen(req, timeout=20) as r:  # follows the redirect to the folder
+            assert r.status == 200 and r.url.endswith("/final-report/")
+    finally:
+        server.shutdown()
+
+
+def test_page_has_the_hosted_panel_and_sends_the_session_on_every_request():
+    page = (REPO / "src" / "demo" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="about"' in page and "About this live demo" in page and "What does not work here, exactly" in page
+    assert page.count("X-Demo-Session") >= 2 and "{headers: HDR}" in page
+    assert "docs/INSTALL.md#step-7" in page and 'href="/final-report/"' in page

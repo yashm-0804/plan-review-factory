@@ -207,6 +207,16 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
 #lb p{position:fixed;top:14px;right:20px;color:#fff;margin:0;font-size:14px}
 
 /* tablet and phone */
+[hidden]{display:none!important}
+/* hosted live demo: the "About this live demo" panel */
+.about-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.acard{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;border-top:4px solid var(--line)}
+.acard.a-ok{border-top-color:var(--ok)}.acard.a-key{border-top-color:var(--bronze)}.acard.a-lim{border-top-color:var(--bad)}
+.acard h3{font-size:22px;margin-bottom:10px}
+.acard ul{margin:0;padding-left:18px}.acard li{margin:0 0 10px;line-height:1.5;font-size:14.5px}
+.acard a{color:var(--bronze-ink)}
+.about-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+@media (max-width:980px){.about-grid{grid-template-columns:1fr}}
 @media (max-width:980px){
   .links{display:none}
   .hero .wrap,.band .intro{grid-template-columns:1fr;gap:48px}
@@ -242,7 +252,7 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
  <a class="brand" href="#top" aria-label="Plan Review Factory, top of page">
   <svg viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 25V11a9 9 0 0 1 18 0v14z"/><path d="M6.5 25V12a4.5 4.5 0 0 1 9 0v13"/></svg>
   Plan Review Factory</a>
- <nav class="links" aria-label="Sections"><a href="#top">Home</a><a href="#plans" data-go="plans">Plans</a><a href="#test" data-go="test">Test</a><a href="#results" data-go="results">Results</a></nav>
+ <nav class="links" aria-label="Sections"><a href="#top">Home</a><a href="#plans" data-go="plans">Plans</a><a href="#test" data-go="test">Test</a><a href="#results" data-go="results">Results</a><a href="#about" id="navAbout" hidden>About this demo</a><a href="/final-report/" id="navFinal" hidden>Final report</a></nav>
  <button class="btn" id="navGen" type="button">Generate plans</button>
 </div></header>
 
@@ -264,6 +274,33 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
   </div>
   <p class="arch-caption">A generated plan, styled for display. The models see the plain drawing.</p>
  </div>
+</div></section>
+
+<section class="section" id="about" style="padding-top:24px" hidden><div class="wrap">
+ <div class="shead"><div><h2>About this live demo</h2><p>This page runs the project's real code on a free Hugging Face server. Nothing here needs an API key, and nothing you do here calls an AI model: the models' answers are replayed from the saved results.</p></div></div>
+ <div class="about-grid">
+  <div class="acard a-ok"><h3>Works here, no key needed</h3><ul>
+   <li><b>Generate plans</b> runs the real plan generator: new floor plans and questions for any seed, 4 to 24 plans. Every answer is computed from the building data. A new seed takes a few seconds; a set that someone already generated appears at once.</li>
+   <li><b>Start the test</b> replays the saved answers of three models (Qwen 3.8, Llama 4 Scout, Mistral Small 3.1) for the default set, 16 plans with seed 7: 24 questions each, marked RIGHT or WRONG, with each model's own reasoning.</li>
+   <li><b>View report</b> compares the three models on those 24 demo questions (Llama 16, Qwen 13, Mistral 12 right).</li>
+   <li><b>The final results:</b> the full report of the final evaluation (held-out seed 2026, 96 questions, four models, with the pixel-checker, planted-fault and human-check results): <a href="/final-report/">open the final report</a>.</li>
+  </ul></div>
+  <div class="acard a-key"><h3>Needs your own API key, on your computer</h3><ul>
+   <li><b>Asking the models live</b>, about new plans or about any set other than 16 plans with seed 7. This is switched off here, because no keys are stored on a public server.</li>
+   <li>The keys (all free, no card): a <b>Groq</b> API key for Qwen 3.8; a <b>Cloudflare</b> account ID and API token for Llama 4 Scout and Mistral Small 3.1; a <b>Google AI Studio</b> key for Gemma 4 (used by the full evaluation, not by this page).</li>
+   <li>How: install the project and put the keys in its <code>.env</code> file (<a href="https://github.com/yashm-0804/plan-review-factory/blob/main/docs/INSTALL.md#step-7-optional-ask-the-models-live-with-your-own-free-keys" target="_blank" rel="noopener">step-by-step guide, step 7</a>). A live test of the demo set takes about 24 minutes, because Groq's free plan allows about one question a minute.</li>
+   <li>No key is needed to <b>re-check the final results</b> on your computer: the replay rebuilds every score from the saved replies in seconds (<a href="https://github.com/yashm-0804/plan-review-factory#two-minute-check-no-keys-no-network" target="_blank" rel="noopener">two-minute check</a>).</li>
+  </ul></div>
+  <div class="acard a-lim"><h3>What does not work here, exactly</h3><ul>
+   <li><b>Other seeds or plan counts have no saved answers.</b> Generating works, but Start the test then shows "Not in the saved answers (replay only, no API call was made)" on every card. Use 16 plans and seed 7 to see answers.</li>
+   <li><b>16 plans shows 22 plan cards.</b> The 6 extra cards are minimal-pair twins (the same plan with one lock, exit swing or sprinkler note changed), added automatically. Other settings add a different number of twins.</li>
+   <li><b>5 of Qwen's 24 demo replies are cut off</b> at the 900-token reply limit we set for Groq's free plan, before the answer line. They show as unparseable and count as wrong. Llama and Mistral have no cut-offs.</li>
+   <li><b>Demo scores are not the results.</b> The demo asks the models to explain first, on a development seed; the evaluation used an answer-only prompt on the held-out seed. Compare models only in the final report.</li>
+   <li><b>The pixel checker and the planted-fault test do not run here</b> (about 15 minutes for 96 plans). Their results are in the final report: 1,030 of 1,030 answers confirmed from the pixels, 190 of 192 planted mistakes caught.</li>
+   <li><b>Free-server limits.</b> The server sleeps after 48 hours without visitors; the first visit then takes about 1 to 2 minutes. Each browser tab gets its own session; sessions reset when the server restarts, and at most 40 are kept (the least recently used idle one is dropped).</li>
+  </ul></div>
+ </div>
+ <div class="about-links"><a class="btn" href="/final-report/">Open the final report</a><a class="btn ghost" href="https://github.com/yashm-0804/plan-review-factory" target="_blank" rel="noopener">Source code on GitHub</a></div>
 </div></section>
 
 <section class="section" id="toolkit" style="padding-top:24px"><div class="wrap">
@@ -296,7 +333,7 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
  <div class="shead"><div><h2>Test the models</h2><p>The same questions go to three models from three makers. Click a card to read every answer and the reasoning behind it.</p></div></div>
  <div class="panel controls">
   <button class="btn" id="testBtn" type="button" disabled>Start the test</button>
-  <label class="check"><input id="replay" type="checkbox"> replay only (no API calls)</label>
+  <label class="check" id="replayLbl"><input id="replay" type="checkbox"><span id="replayTxt"> replay only (no API calls)</span></label>
   <span id="testMsg" class="msg" role="status" aria-live="polite"></span>
  </div>
  <div id="cards" class="cards"></div>
@@ -319,20 +356,26 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
   <div id="reportOut" class="report" aria-live="polite"></div>
  </div></section>
 </div>
-<footer><div class="wrap"><span>Plan Review Factory &middot; runs on this computer only</span><span>Plans are generated fresh; the full run's answers are pixel-checked separately by <code>prf validate</code>.</span></div></footer>
+<footer><div class="wrap"><span id="footNote">Plan Review Factory &middot; runs on this computer only</span><span>Plans are generated fresh; the full run's answers are pixel-checked separately by <code>prf validate</code>.</span></div></footer>
 
 <div id="lb" role="dialog" aria-modal="true" aria-label="Plan, full size"><p>Click anywhere or press Esc to close</p><img id="lbimg" alt="plan, full size"></div>
 <script>
-var S = null, sel = null, reportOpen = false, lastSig = '', lastModelSig = '', genBusy = false, testBusy = false;
+var S = null, sel = null, reportOpen = false, lastSig = '', lastModelSig = '', genBusy = false, testBusy = false, hostedSet = false;
+// One session per browser tab on the hosted demo, so visitors never see each other's plans or tests. Ignored when run locally.
+var SID = (function () {
+  try { var v = sessionStorage.getItem('prf_sid'); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); sessionStorage.setItem('prf_sid', v); } return v; }
+  catch (e) { return (Math.random().toString(16).slice(2) + Date.now().toString(16) + '0000000000000000').slice(0, 32); }
+})();
+var HDR = {'X-Demo-Session': SID};
 function $(id) { return document.getElementById(id); }
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function post(path, body) {
-  return fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Demo': '1'}, body: JSON.stringify(body || {})})
+  return fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Demo': '1', 'X-Demo-Session': SID}, body: JSON.stringify(body || {})})
     .then(function (r) { return r.json(); });
 }
 // The only place HTML is inserted. The server escapes every model reply and error before sending these pieces.
 function setFragment(node, url, wrapCls) {
-  fetch(url).then(function (r) { return r.text(); }).then(function (t) { node.innerHTML = wrapCls ? '<div class="' + wrapCls + '">' + t + '</div>' : t; })
+  fetch(url, {headers: HDR}).then(function (r) { return r.text(); }).then(function (t) { node.innerHTML = wrapCls ? '<div class="' + wrapCls + '">' + t + '</div>' : t; })
     .catch(function () { node.textContent = 'Could not load this. Check that the demo is still running, then click again.'; });
 }
 function scrollToId(id) { var n = $(id); if (n) n.scrollIntoView({behavior: 'smooth', block: 'start'}); }
@@ -437,8 +480,18 @@ function renderPlans(g) {
   });
 }
 
+// The hosted live demo: show the "About" panel, keep replay only on, and say where the page runs.
+function setupHosted(s) {
+  if (hostedSet || !s.hosted) return;
+  hostedSet = true;
+  $('about').hidden = false; $('navAbout').hidden = false; $('navFinal').hidden = false;
+  $('replay').checked = true; $('replay').disabled = true;
+  $('replayTxt').textContent = ' replay only (always on here: asking the models live needs API keys, see "About this live demo")';
+  $('footNote').textContent = 'Plan Review Factory · hosted live demo: replay only, no API calls';
+}
 function render(force) {
   var s = S, g = s.generate;
+  setupHosted(s);
   busyUi();
   if (!genBusy) {
     $('genMsg').className = 'msg' + (g.state === 'failed' ? ' bad' : '');
@@ -447,7 +500,7 @@ function render(force) {
   $('reportBtn').disabled = !s.all_finished;
   $('reportHint').textContent = s.all_finished ? (reportOpen ? '' : 'All three models are done. Open the comparison.') : (s.testing ? 'The test is running. The report unlocks when all three are done.' : 'Finish a test to unlock the comparison.');
   if (!s.all_finished && reportOpen) { reportOpen = false; $('reportOut').textContent = ''; syncReportBtn(); }
-  if (!testBusy) { $('testMsg').className = 'msg'; $('testMsg').textContent = s.testing ? 'Testing the three models...' : (g.state === 'done' ? 'Ready. The saved answers are reused if you ran this set before.' : 'Generate plans first.'); }
+  if (!testBusy) { $('testMsg').className = 'msg'; $('testMsg').textContent = s.testing ? 'Testing the three models...' : (g.state === 'done' ? (s.hosted ? 'Ready. The answers are replayed from the saved results (no API calls).' : 'Ready. The saved answers are reused if you ran this set before.') : 'Generate plans first.'); }
   renderPlans(g);
   var sig = JSON.stringify([s.models, sel]);
   if (force || sig !== lastSig) {
@@ -477,6 +530,6 @@ function render(force) {
   var msig = JSON.stringify(s.models.map(function (m) { return [m.done, m.state]; }));
   if (msig !== lastModelSig) { var first = lastModelSig === ''; lastModelSig = msig; if (!first) { if (sel) openModel(sel); if (reportOpen) setFragment($('reportOut'), '/fragment/report'); } }
 }
-function poll() { fetch('/api/status').then(function (r) { return r.json(); }).then(function (j) { S = j; render(); }).catch(function () {}); }
+function poll() { fetch('/api/status', {headers: HDR}).then(function (r) { return r.json(); }).then(function (j) { S = j; render(); }).catch(function () {}); }
 poll(); setInterval(poll, 1000);
 </script></body></html>
