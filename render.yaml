@@ -1,0 +1,13 @@
+# Render Blueprint for the live demo (free web service). The same settings can be entered by hand in the Render dashboard.
+services:
+  - type: web
+    name: plan-review-factory
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PRF_DEMO_HOSTED
+        value: "1"

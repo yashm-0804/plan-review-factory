@@ -277,10 +277,10 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
 </div></section>
 
 <section class="section" id="about" style="padding-top:24px" hidden><div class="wrap">
- <div class="shead"><div><h2>About this live demo</h2><p>This page runs the project's real code on a free Hugging Face server. Nothing here needs an API key, and nothing you do here calls an AI model: the models' answers are replayed from the saved results.</p></div></div>
+ <div class="shead"><div><h2>About this live demo</h2><p>This page runs the project's real code on a free Render server. Nothing here needs an API key, and nothing you do here calls an AI model: the models' answers are replayed from the saved results.</p></div></div>
  <div class="about-grid">
   <div class="acard a-ok"><h3>Works here, no key needed</h3><ul>
-   <li><b>Generate plans</b> runs the real plan generator: new floor plans and questions for any seed, 4 to 24 plans. Every answer is computed from the building data. A new seed takes a few seconds; a set that someone already generated appears at once.</li>
+   <li><b>Generate plans</b> runs the real plan generator: new floor plans and questions for any seed, 4 to 24 plans. Every answer is computed from the building data. On this free server a new seed takes about 30 seconds; a set that someone already generated appears at once.</li>
    <li><b>Start the test</b> replays the saved answers of three models (Qwen 3.8, Llama 4 Scout, Mistral Small 3.1) for the default set, 16 plans with seed 7: 24 questions each, marked RIGHT or WRONG, with each model's own reasoning.</li>
    <li><b>View report</b> compares the three models on those 24 demo questions (Llama 16, Qwen 13, Mistral 12 right).</li>
    <li><b>The final results:</b> the full report of the final evaluation (held-out seed 2026, 96 questions, four models, with the pixel-checker, planted-fault and human-check results): <a href="/final-report/">open the final report</a>.</li>
@@ -297,7 +297,7 @@ img.zoom,.plan img,.card img{cursor:zoom-in}
    <li><b>5 of Qwen's 24 demo replies are cut off</b> at the 900-token reply limit we set for Groq's free plan, before the answer line. They show as unparseable and count as wrong. Llama and Mistral have no cut-offs.</li>
    <li><b>Demo scores are not the results.</b> The demo asks the models to explain first, on a development seed; the evaluation used an answer-only prompt on the held-out seed. Compare models only in the final report.</li>
    <li><b>The pixel checker and the planted-fault test do not run here</b> (about 15 minutes for 96 plans). Their results are in the final report: 1,030 of 1,030 answers confirmed from the pixels, 190 of 192 planted mistakes caught.</li>
-   <li><b>Free-server limits.</b> The server sleeps after 48 hours without visitors; the first visit then takes about 1 to 2 minutes. Each browser tab gets its own session; sessions reset when the server restarts, and at most 40 are kept (the least recently used idle one is dropped).</li>
+   <li><b>Free-server limits.</b> The server sleeps after 15 minutes without visitors; the next visit wakes it, which takes about a minute, and the default plan set is ready about a minute after that. Each browser tab gets its own session; sessions reset when the server restarts, and at most 40 are kept (the least recently used idle one is dropped).</li>
   </ul></div>
  </div>
  <div class="about-links"><a class="btn" href="/final-report/">Open the final report</a><a class="btn ghost" href="https://github.com/yashm-0804/plan-review-factory" target="_blank" rel="noopener">Source code on GitHub</a></div>
