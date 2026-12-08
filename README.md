@@ -109,6 +109,22 @@ Every model reply is cached. `--mode replay` reads the cache and makes no networ
 
 Copy `.env.example` to `.env` and fill in the keys you have. Never commit `.env`; a pre-commit hook blocks it. Free tiers are slow or busy at times: busy replies do not count as calls, the model waits and retries, and a stopped run continues from the cache. See "Free models" and "Busy providers" in HOW_IT_WORKS.
 
+## Live demo
+
+**https://plan-review-factory.onrender.com** (free server: if nobody has visited for 15 minutes it is asleep, and the first visit wakes it in about a minute).
+
+The live page runs this repository's demo in **hosted mode** (`deploy/render/`):
+
+| | On the live page | On your own computer |
+|---|---|---|
+| Generate plans (any seed, 4 to 24 plans) | Yes, no key | Yes, no key |
+| Replay three models' saved answers (16 plans, seed 7) | Yes, no key | Yes, no key |
+| The final report (held-out seed 2026, 96 questions, four models) | Yes: `/final-report/` | `samples/s2026-36132f8a/report/index.html` |
+| Ask the models live about new plans | No: no keys are stored on a public server | Yes, with your own free keys ([docs/INSTALL.md](docs/INSTALL.md), step 7) |
+| Re-check every final score | Read the report | `prf verify` and the replay ("Two-minute check" above), no key |
+
+The page's "About this live demo" panel lists exactly what works, what needs a key and what does not work there.
+
 ## The demo page
 
 ```
